@@ -63,7 +63,7 @@ export function TaskForm({ task, users, onSave, onCancel }: Props) {
   return (
     <div className="p-8 max-w-2xl">
       <div className="flex items-center gap-3 mb-6">
-        <h3 className="text-[18px] font-bold text-slate-800">{task ? '업무 수정' : '새 업무 작성'}</h3>
+        <h3 className="text-[18px] font-bold text-slate-800 dark:text-slate-100">{task ? '업무 수정' : '새 업무 작성'}</h3>
         <button onClick={onCancel} className="ml-auto text-slate-400 hover:text-slate-600 text-[13px] border border-slate-200 px-3 py-1 rounded-lg transition">취소</button>
       </div>
 

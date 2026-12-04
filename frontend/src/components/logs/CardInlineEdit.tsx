@@ -5,7 +5,7 @@ import type { Editor } from '@tiptap/core';
 import type { CardCategory, LogCard } from '../../types/log';
 import { LinkSearchModal } from './LinkSearchModal';
 import type { CardLinkResult } from '../../types/log';
-import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell } from '../../lib/editorExtensions';
+import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast } from '../../lib/editorExtensions';
 import { Image } from '@tiptap/extension-image';
 import { handleImagePaste } from './editorImagePaste';
 
@@ -29,9 +29,12 @@ export function CardInlineEdit({ card, categories, isSubmitting, onSave, onCance
   const isMountedRef = useRef(true);
 
   const editor = useEditor({
+    // 1. · - · > · # · --- · ~~ 처럼 직접 친 기호가 목록·제목·취소선 등으로 바뀌며 사라지지 않게 자동 변환을 끈다
+    // (목록·굵게 등은 툴바 버튼으로, 붙여넣은 서식은 그대로 유지)
+    enableInputRules: false,
     extensions: [
       StarterKit.configure({ underline: false }),
-      TextStyle, FontSize, Underline, Color,
+      TextStyle, FontSize, Underline, Color, SwContrast,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Image.configure({ inline: false, allowBase64: true }),

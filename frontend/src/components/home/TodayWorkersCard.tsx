@@ -57,7 +57,7 @@ function ShiftRows({ day, groups, editTarget, onEditTarget, getName }: ShiftRows
                   <span className={worker.isLeave ? 'line-through text-slate-300 dark:text-slate-600' : 'text-slate-700 dark:text-slate-300'}>
                     {worker.name}
                   </span>
-                  {worker.isLeave && <span className="text-[10px] bg-green-100 text-green-600 px-1 rounded">휴</span>}
+                  {worker.isLeave && <span className="text-[10px] bg-green-100 text-green-600 px-1 rounded dark:bg-green-500/15 dark:text-green-300">휴</span>}
                 </span>
               ) : (
                 <span className="text-slate-300 dark:text-slate-600">
@@ -108,7 +108,7 @@ export function TodayWorkersCard({ allUsers, shiftGroups, tomorrowShiftGroups, t
         <UsersIcon />
         근무자 현황
         {(todayShiftInfo.isChanged || tomorrowShiftInfo.isChanged) && (
-          <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-[11px] font-semibold">
+          <span className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-[11px] font-semibold dark:bg-amber-500/15 dark:text-amber-300">
             ⚠️ 변경됨
           </span>
         )}

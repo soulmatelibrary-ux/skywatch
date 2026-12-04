@@ -42,7 +42,7 @@ export function LogRefCardModal({ target, hasEditor, onCopy, onAddLink, onClose 
         <div className="flex items-start justify-between gap-6 border-b border-emerald-400/60 px-7 py-5 dark:border-emerald-300/30 v2:border-[var(--v2-line-soft)] v2:px-[28px] v2:py-[20px]">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className={`text-[10px] px-2.5 py-1 rounded-full font-semibold v2:text-[12px] ${STATUS_CLS[card.status] ?? 'bg-slate-100 text-slate-600'}`}>
+              <span className={`text-[10px] px-2.5 py-1 rounded-full font-semibold v2:text-[12px] ${STATUS_CLS[card.status] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
                 {STATUS_LABEL[card.status] ?? card.status}
               </span>
               {card.category_name && (

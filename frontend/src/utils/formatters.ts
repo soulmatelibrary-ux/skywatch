@@ -16,7 +16,7 @@ export const CARD_STATUS_LABEL: Record<CardStatus, string> = {
 };
 
 export const CARD_STATUS_COLOR: Record<CardStatus, string> = {
-  open:  'bg-blue-100 text-blue-700',
-  hold:  'bg-yellow-100 text-yellow-700',
-  done:  'bg-green-100 text-green-700',
+  open:  'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
+  hold:  'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300',
+  done:  'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300',
 };

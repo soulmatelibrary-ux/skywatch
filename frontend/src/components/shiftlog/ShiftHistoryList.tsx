@@ -68,8 +68,8 @@ export function ShiftHistoryList({ items, selected, mine, canMore, isLoading, on
                   <b className="text-slate-800 dark:text-slate-100">{dayLabel(i.date)}</b>
                   {i.team && <span className="text-[12px] text-slate-400">{i.team}조</span>}
                   {i.missing && <span className={`${TAG} bg-red-50 text-red-600 dark:bg-red-900/40`}>미작성</span>}
-                  {i.has_late && <span className={`${TAG} bg-amber-50 text-amber-700 dark:bg-amber-900/40`}>지연</span>}
-                  {i.has_proxy && <span className={`${TAG} bg-amber-50 text-amber-700 dark:bg-amber-900/40`}>대리</span>}
+                  {i.has_late && <span className={`${TAG} bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300`}>지연</span>}
+                  {i.has_proxy && <span className={`${TAG} bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300`}>대리</span>}
                 </div>
                 <div className="truncate text-[12px] text-slate-500">{i.worker_names.join('·')}</div>
               </div>

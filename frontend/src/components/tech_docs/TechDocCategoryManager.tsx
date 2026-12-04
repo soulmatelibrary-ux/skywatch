@@ -69,9 +69,9 @@ export function TechDocCategoryManager({ onClose, onSaved }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-auto max-h-72 border border-slate-200 rounded">
+      <div className="overflow-auto max-h-72 border border-slate-200 rounded dark:border-slate-700">
         <table className="w-full text-xs">
-          <thead className="bg-slate-50 sticky top-0">
+          <thead className="bg-slate-50 sticky top-0 dark:bg-slate-800/60">
             <tr>
               <th className="px-2 py-1 text-left">프로젝트</th>
               <th className="px-2 py-1 text-left">코드</th>
@@ -83,22 +83,22 @@ export function TechDocCategoryManager({ onClose, onSaved }: Props) {
           </thead>
           <tbody>
             {rows.map(row => (
-              <tr key={row.id} className={`border-t border-slate-100 ${!row.is_active ? 'opacity-50' : ''}`}>
+              <tr key={row.id} className={`border-t border-slate-100 dark:border-slate-800 ${!row.is_active ? 'opacity-50' : ''}`}>
                 <td className="px-2 py-0.5">
                   {row._new
-                    ? <input className="w-full border rounded px-1 text-xs" value={row.project_code} onChange={e => update(row.id, 'project_code', e.target.value)} />
+                    ? <input className="w-full border rounded px-1 text-xs dark:bg-slate-800 dark:border-slate-700" value={row.project_code} onChange={e => update(row.id, 'project_code', e.target.value)} />
                     : <span className="text-slate-600">{row.project_code}</span>}
                 </td>
                 <td className="px-2 py-0.5">
                   {row._new
-                    ? <input className="w-full border rounded px-1 text-xs" value={row.category_code} onChange={e => update(row.id, 'category_code', e.target.value)} />
+                    ? <input className="w-full border rounded px-1 text-xs dark:bg-slate-800 dark:border-slate-700" value={row.category_code} onChange={e => update(row.id, 'category_code', e.target.value)} />
                     : <span className="text-slate-600">{row.category_code}</span>}
                 </td>
                 <td className="px-2 py-0.5">
-                  <input className="w-full border border-slate-200 rounded px-1 text-xs bg-white" value={row.name} onChange={e => update(row.id, 'name', e.target.value)} />
+                  <input className="w-full border border-slate-200 rounded px-1 text-xs bg-white dark:bg-slate-800 dark:border-slate-700" value={row.name} onChange={e => update(row.id, 'name', e.target.value)} />
                 </td>
                 <td className="px-2 py-0.5 text-center">
-                  <input type="number" className="w-12 border border-slate-200 rounded px-1 text-xs text-center bg-white" value={row.sort_order} onChange={e => update(row.id, 'sort_order', Number(e.target.value))} />
+                  <input type="number" className="w-12 border border-slate-200 rounded px-1 text-xs text-center bg-white dark:bg-slate-800 dark:border-slate-700" value={row.sort_order} onChange={e => update(row.id, 'sort_order', Number(e.target.value))} />
                 </td>
                 <td className="px-2 py-0.5 text-center">
                   <input type="checkbox" checked={row.is_active} onChange={e => update(row.id, 'is_active', e.target.checked)} />
@@ -112,9 +112,9 @@ export function TechDocCategoryManager({ onClose, onSaved }: Props) {
         </table>
       </div>
       <div className="flex justify-between">
-        <button onClick={addRow} className="px-3 py-1 text-xs bg-slate-100 rounded hover:bg-slate-200">+ 추가</button>
+        <button onClick={addRow} className="px-3 py-1 text-xs bg-slate-100 rounded hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">+ 추가</button>
         <div className="flex gap-2">
-          <button onClick={onClose} className="px-3 py-1 text-xs border border-slate-300 rounded hover:bg-slate-50">닫기</button>
+          <button onClick={onClose} className="px-3 py-1 text-xs border border-slate-300 rounded hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800">닫기</button>
           <button onClick={saveAll} disabled={saving} className="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">
             {saving ? '저장 중...' : '저장'}
           </button>

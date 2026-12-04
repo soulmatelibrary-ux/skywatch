@@ -9,7 +9,7 @@ export function MyInProgressTasksCard({ tasks }: Props) {
       <h3 className="text-[15px] font-semibold text-slate-700 dark:text-slate-100 mb-3 flex items-center gap-2 leading-none">
         <TagIcon />
         진행중인 Task
-        <span className="ml-auto text-[12px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
+        <span className="ml-auto text-[12px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full dark:bg-amber-500/15 dark:text-amber-300">
           {tasks.length}건
         </span>
       </h3>
@@ -28,7 +28,7 @@ export function MyInProgressTasksCard({ tasks }: Props) {
                   {IMPORTANCE[t.importance]?.label ?? t.importance}
                 </span>
                 <div className="font-medium text-slate-800 dark:text-slate-100 flex-1 truncate leading-tight">{t.title}</div>
-                <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-200 text-amber-700 whitespace-nowrap">
+                <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-200 text-amber-700 whitespace-nowrap dark:bg-amber-500/25 dark:text-amber-300">
                   진행
                 </span>
                 {t.due_date && (

@@ -6,6 +6,7 @@ import { TableRow } from '@tiptap/extension-table-row';
 import { TableHeader } from '@tiptap/extension-table-header';
 import { TableCell } from '@tiptap/extension-table-cell';
 import { handleImageDrop, handleImagePaste, handleTablePaste } from '../logs/editorImagePaste';
+import { SwContrast } from '../../lib/swContrastExtension';
 
 interface Props {
   initialHtml: string;
@@ -18,10 +19,13 @@ const MAX_IMAGE = 10 * 1024 * 1024;
 
 export function PrRichEditor({ initialHtml, onChange, placeholder, minHeight = 140 }: Props) {
   const editor = useEditor({
+    // 1. · - · > · # · --- · ~~ 처럼 직접 친 기호가 목록·제목·취소선 등으로 바뀌며 사라지지 않게 자동 변환을 끈다
+    // (목록·굵게 등은 툴바 버튼으로, 붙여넣은 서식은 그대로 유지)
+    enableInputRules: false,
     extensions: [
       StarterKit.configure({ heading: { levels: [3, 4] }, link: false }),
       Image.configure({ inline: false, allowBase64: true }),
-      Table.configure({ resizable: false }), TableRow, TableHeader, TableCell,
+      Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, SwContrast,
     ],
     content: initialHtml,
     onUpdate: ({ editor: e }) => onChange(e.getHTML()),

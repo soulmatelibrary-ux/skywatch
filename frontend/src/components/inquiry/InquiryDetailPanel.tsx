@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import type { Inquiry } from '../../types/inquiry';
 import { inquiryApi } from '../../services/api/inquiryApi';
 import { useUIStore } from '../../store/uiStore';
-import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell } from '../../lib/editorExtensions';
+import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast } from '../../lib/editorExtensions';
 
 interface Props {
   inquiry: Inquiry | null;
@@ -18,11 +18,11 @@ interface Props {
 const STORAGE_KEY = 'sw-inquiry-detail-state';
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-  completed: { label: '완료', cls: 'bg-green-100 text-green-700' },
-  in_progress: { label: '진행중', cls: 'bg-blue-100 text-blue-700' },
-  pr_registered: { label: 'PR등록', cls: 'bg-purple-100 text-purple-700' },
-  pr_duplicate: { label: 'PR중복', cls: 'bg-orange-100 text-orange-700' },
-  tracking: { label: '추적관찰', cls: 'bg-yellow-100 text-yellow-700' },
+  completed: { label: '완료', cls: 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300' },
+  in_progress: { label: '진행중', cls: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' },
+  pr_registered: { label: 'PR등록', cls: 'bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300' },
+  pr_duplicate: { label: 'PR중복', cls: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300' },
+  tracking: { label: '추적관찰', cls: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300' },
 };
 
 function formatContent(content: string): string {
@@ -71,9 +71,12 @@ export function InquiryDetailPanel({ inquiry, isOpen, onClose, onSave, isFullPag
   const addToast = useUIStore((s) => s.addToast);
 
   const editor = useEditor({
+    // 1. · - · > · # · --- · ~~ 처럼 직접 친 기호가 목록·제목·취소선 등으로 바뀌며 사라지지 않게 자동 변환을 끈다
+    // (목록·굵게 등은 툴바 버튼으로, 붙여넣은 서식은 그대로 유지)
+    enableInputRules: false,
     extensions: [
       StarterKit.configure({ underline: false }),
-      TextStyle, FontSize, Underline, Color,
+      TextStyle, FontSize, Underline, Color, SwContrast,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Table.configure({ resizable: false }),
@@ -205,7 +208,7 @@ export function InquiryDetailPanel({ inquiry, isOpen, onClose, onSave, isFullPag
                   <span className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">{inquiry.keyword}</span>
                 )}
                 {inquiry.status && (() => {
-                  const badge = STATUS_BADGE[inquiry.status] ?? { label: inquiry.status, cls: 'bg-slate-100 text-slate-700' };
+                  const badge = STATUS_BADGE[inquiry.status] ?? { label: inquiry.status, cls: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200' };
                   return <span className={`inline-block shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}>{badge.label}</span>;
                 })()}
               </div>

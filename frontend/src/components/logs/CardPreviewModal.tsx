@@ -88,7 +88,7 @@ function ChainCardItem({ item }: { item: FlatChainCard }) {
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] text-slate-400 shrink-0">{item.log_date.replace(/-/g, '.')}</span>
             {item.log_shift_type && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">{item.log_shift_type}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0 dark:bg-slate-800 dark:text-slate-400">{item.log_shift_type}</span>
             )}
             {item.log_author && (
               <span className="text-[11px] text-slate-500 shrink-0">{item.log_author}</span>
@@ -284,7 +284,7 @@ export function CardPreviewModal({ cardId, onClose }: Props) {
           {card && (
             <>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${STATUS_BADGE[card.status] ?? 'bg-slate-100 text-slate-500'}`}>
+                <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${STATUS_BADGE[card.status] ?? 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>
                   {STATUS_LABEL[card.status] ?? card.status}
                 </span>
                 {card.category_name && (

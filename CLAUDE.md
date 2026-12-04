@@ -71,6 +71,7 @@ stop.bat
 
 ## 5. 코딩 규칙
 - 파일 최대 길이: pages 200 / components 150 / hooks·services 100 / store 80줄 (기존 초과 파일은 손댈 때 줄이는 방향).
+- **글자색·바탕색은 `docs/color-contrast-guide.md` 를 따른다** (라이트/다크 모두 대비 4.5:1). 화면 틀은 라이트 클래스마다 다크 짝을 붙이고(예: `text-slate-700 dark:text-slate-200`, `bg-white dark:bg-slate-900`), 사용자 본문의 저장 HTML(인라인 색)은 바꾸지 않는다 — 보기는 DOMPurify 훅(`utils/swContrast.ts`), 편집기는 `lib/swContrastExtension.ts` 가 테마별로 보정한다. 새 편집기를 만들면 이 확장을 꼭 넣는다. 비교 목업 `mockup/color-contrast.html`.
 - **카드·본문 HTML 은 반드시 `DOMPurify.sanitize` 후 렌더링**(`.sw-content` 클래스). 새 `dangerouslySetInnerHTML` 을 쓰면 정화부터. 외부 링크 열기는 `http(s):` 만.
 - 파일 경로를 다룰 때는 허용 폴더 밖으로 나가지 않는지 `resolve()` 후 확인(`main.py` `serve_spa`, `attachment_service._is_servable` 참고). 업로드 원래 이름(`original_name`)은 경로로 쓰지 않는다.
 - 비밀번호는 bcrypt(`app/core/security.py`), 로그인은 httpOnly 쿠키 세션(`skywatch_sessions`).

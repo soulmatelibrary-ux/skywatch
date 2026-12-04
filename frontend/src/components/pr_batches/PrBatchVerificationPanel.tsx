@@ -9,7 +9,7 @@ import { PrVerificationToolbar } from './PrVerificationToolbar';
 type Filter = 'all' | 'unverified' | PrJudgment;
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: '전체 PR' }, { id: 'unverified', label: '검증 안 한 PR' },
-  { id: 'PASS', label: 'PASS' }, { id: 'REJECT', label: 'REJECT' },
+  { id: 'PASS', label: 'PASS' }, { id: '운영검증', label: '운영검증' }, { id: 'REJECT', label: 'REJECT' },
   { id: '미판정', label: '미판정' }, { id: '보류', label: '보류' }, { id: '제외', label: '제외' },
 ];
 

@@ -76,8 +76,8 @@ export function CardLinkChainModal({ cardId, cardTitle, onClose, onCardClick, zI
   const getStatusBadge = (status: string) => {
     const badges: Record<string, { color: string; label: string }> = {
       done: { color: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-200', label: '✅ 완료' },
-      open: { color: 'bg-red-100 text-red-700', label: '⚠️ 진행' },
-      hold: { color: 'bg-amber-100 text-amber-700', label: '⏸ 보류' },
+      open: { color: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', label: '⚠️ 진행' },
+      hold: { color: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', label: '⏸ 보류' },
     };
     const badge = badges[status] || badges.open;
     return badge;
@@ -102,7 +102,7 @@ export function CardLinkChainModal({ cardId, cardTitle, onClose, onCardClick, zI
         {/* 헤더 */}
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200 shrink-0">
           <div className="flex-1">
-            <h2 className="text-[18px] font-bold text-slate-900">🔗 연결 체인</h2>
+            <h2 className="text-[18px] font-bold text-slate-900 dark:text-slate-100">🔗 연결 체인</h2>
             <p className="text-[13px] text-slate-500 mt-1">{cardTitle}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export function CardLinkChainModal({ cardId, cardTitle, onClose, onCardClick, zI
 
         {/* 본문 */}
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
-          {error && <div className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">{error}</div>}
+          {error && <div className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-lg p-3 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-300">{error}</div>}
 
           {flatCards.length === 0 ? (
             <div className="text-center py-12 text-slate-400">
@@ -174,9 +174,9 @@ export function CardLinkChainModal({ cardId, cardTitle, onClose, onCardClick, zI
                               <span className="text-[12px] text-slate-600">{card.log_title}</span>
                             )}
                             <span className="text-[12px] text-slate-500">›</span>
-                            <span className="text-[13px] font-semibold text-slate-900">{card.card_title}</span>
+                            <span className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">{card.card_title}</span>
                             {isDuplicate && (
-                              <span className="text-[11px] px-2 py-0.5 bg-amber-50 text-amber-600 border border-amber-200 rounded">
+                              <span className="text-[11px] px-2 py-0.5 bg-amber-50 text-amber-600 border border-amber-200 rounded dark:bg-amber-500/10 dark:border-amber-500/40 dark:text-amber-300">
                                 순환 감지
                               </span>
                             )}

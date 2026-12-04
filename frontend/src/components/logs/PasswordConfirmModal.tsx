@@ -48,7 +48,7 @@ export function PasswordConfirmModal(props: Props) {
           <br />본인의 비밀번호를 입력하면 최종 저장됩니다.
         </p>
         {warningMessage && (
-          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-700">
+          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-700 dark:bg-amber-500/10 dark:border-amber-500/40 dark:text-amber-300">
             {warningMessage}
           </div>
         )}

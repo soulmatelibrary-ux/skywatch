@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>본문 글자색 보정 목업 (작업 010)</title>
+<!--
+  SkyWatch 작업 010 목업. 외부 리소스 없음.
+  - 같은 저장 본문을 라이트/다크 x 보정 전/후 네 칸에 그린다.
+  - 보정 후 칸은 아래 <script> 의 swApply() 가 붙인 data-sw-fg / data-sw-bg 와 CSS 변수로 색을 고른다.
+  - 각 칸 머리에 "가장 낮은 대비"를 실제 계산된 화면 색(getComputedStyle)으로 잰다.
+  - 코더 참고: swClassify / swFit / swApply 가 utils/swContrast.ts 로 옮길 로직이다 (가이드라인 문서 B장).
+-->
+<style>
+  :root {
+    --page: #F2F4F7; --panel: #FFFFFF; --line: #DCE1E8; --text: #1B2430; --muted: #606B7A;
+    --accent: #2160D6; --pass: #0D6A62; --fail: #B42318;
+    font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    font-size: 15px; line-height: 1.7; color: var(--text); background: var(--page);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 24px 120px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .lead { margin: 0 0 16px; color: var(--muted); max-width: 72ch; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 16px; }
+  .bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  .bar input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+  /* 2 x 2 : 줄 = 보정 전/후, 칸 = 라이트/다크. 900px 아래에서는 한 줄씩 */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .rowhead { grid-column: 1 / -1; font-weight: 700; margin: 12px 0 -4px; }
+  .rowhead small { font-weight: 400; color: var(--muted); margin-left: 8px; }
+
+  .theme { border-radius: 6px; border: 1px solid var(--line); overflow: hidden; }
+  .theme.light { --card: #FFFFFF; --frame: #FAFAF8; background: var(--frame); color: #1a1a2e; }
+  .theme.dark  { --card: #1e293b; --frame: #0f172a; background: var(--frame); color: #e2e8f0; border-color: #334155; }
+  body.v2 .theme.light { --card: #FFFFFF; --frame: #F2F4F7; color: #1B2430; }
+  body.v2 .theme.dark  { --card: #151E2B; --frame: #0E1521; color: #E3E8EF; }
+  .theme-head { display: flex; justify-content: space-between; gap: 8px; padding: 0 12px; min-height: 40px; align-items: center; font-size: 13px; }
+  .theme.dark .theme-head { color: #cbd5e1; }
+  .score { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .score[data-ok="1"] { color: var(--pass); }
+  .score[data-ok="0"] { color: var(--fail); }
+  .theme.dark .score[data-ok="1"] { color: #5FD3C4; }
+  .theme.dark .score[data-ok="0"] { color: #FDA29B; }
+  .card { margin: 0 12px 12px; padding: 14px 18px; border-radius: 6px; background: var(--card); }
+
+  /* ---------- 본문 공통 (index.css 의 .sw-content 와 같은 값) ---------- */
+  .sw-content p { margin: 0 0 6px; }
+  .sw-content table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 10px 0; }
+  .sw-content th, .sw-content td { border: 1px solid #cbd5e1; padding: 8px 10px; vertical-align: top; font-size: 14px; }
+  .sw-content th { background: #f8fafc; font-weight: 700; }
+  .sw-content a { color: #2563eb; text-decoration: underline; }
+  .sw-content .sw-link { display: inline-flex; padding: 1px 8px; background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; border-radius: 6px; font-size: 13px; text-decoration: none; }
+  .sw-content .sw-log-link { display: inline-flex; padding: 1px 8px; background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; border-radius: 6px; font-size: 13px; text-decoration: none; }
+
+  /* ---------- 보정 전: 지금 index.css 의 다크 규칙(다크 바탕 안에서만) ---------- */
+  .dark .sw-before { color: #e2e8f0; }
+  .dark .sw-before th { background: #1e293b; color: #e2e8f0; border-color: #475569; }
+  .dark .sw-before td { border-color: #475569; }
+  .dark .sw-before .sw-link { background: rgba(14,165,233,.14); color: #bae6fd; border-color: rgba(103,232,249,.28); }
+  .dark .sw-before .sw-log-link { background: rgba(139,92,246,.15); color: #c4b5fd; border-color: rgba(167,139,250,.3); }
+
+  /* ---------- 보정 후: 가이드라인 B장 CSS (운영에서는 .sw-after 대신 .sw-content, .tiptap) ---------- */
+  .sw-after [data-sw-fg] { color: var(--sw-fg-l) !important; }
+  .dark .sw-after [data-sw-fg] { color: var(--sw-fg-d) !important; }
+  .sw-after [data-sw-fg="auto"], .dark .sw-after [data-sw-fg="auto"] { color: inherit !important; }
+  .sw-after [data-sw-bg] { background-color: var(--sw-bg-l) !important; }
+  .dark .sw-after [data-sw-bg] { background-color: var(--sw-bg-d) !important; }
+  .dark .sw-after { color: #e2e8f0; }
+  body.v2 .dark .sw-after { color: #E3E8EF; }
+  .dark .sw-after :is(table, th, td) { border-color: #475569 !important; }
+  .dark .sw-after th:not([data-sw-bg]) { background: #0f172a; color: #e2e8f0; }
+  body.v2 .dark .sw-after :is(table, th, td) { border-color: #334155 !important; }
+  body.v2 .dark .sw-after th:not([data-sw-bg]) { background: #111926; }
+  .dark .sw-after a:not(.sw-link, .sw-log-link, [data-sw-fg]) { color: #93c5fd; }
+  .dark .sw-after .sw-link { background: rgba(14,165,233,.14); color: #bae6fd; border-color: rgba(103,232,249,.28); }
+  .dark .sw-after .sw-log-link { background: rgba(139,92,246,.15); color: #c4b5fd; border-color: rgba(167,139,250,.3); }
+
+  /* 약한 곳 표시 */
+  body.mark-weak [data-weak] { outline: 2px dashed var(--fail); outline-offset: 1px; }
+  body.mark-weak .dark [data-weak] { outline-color: #FDA29B; }
+
+  /* ---------- 검사 막대: 목업에서 한 번만 쓰는 강조 요소 ---------- */
+  .probe { position: fixed; left: 0; right: 0; bottom: 0; background: #1B2430; color: #E3E8EF; padding: 10px 24px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; font-size: 14px; min-height: 64px; box-shadow: 0 -1px 0 #344052; }
+  .probe .hint { color: #8A96A6; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+  .sw { width: 22px; height: 22px; border-radius: 4px; border: 1px solid #344052; }
+  .chip .on { padding: 2px 8px; border-radius: 4px; font-weight: 700; }
+
+  /* 팔레트 표 */
+  section.pal { margin-top: 28px; }
+  section.pal h2 { font-size: 17px; margin: 0 0 8px; }
+  table.pt { border-collapse: collapse; background: var(--panel); font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.pt th, table.pt td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+  table.pt th { background: #F7F9FB; font-weight: 600; color: var(--muted); }
+  .demo { padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  .bad { color: var(--fail); font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>본문 글자색 보정 목업</h1>
+<p class="lead">같은 저장 본문(글자색·형광펜·한글에서 붙여넣은 표)을 라이트와 다크에서 봅니다. 저장된 HTML 은 그대로 두고, 보여 줄 때만 밝기를 맞춥니다. 각 칸 머리의 숫자는 그 칸에서 가장 낮은 글자 대비입니다(기준 4.5).</p>
+<div class="bar">
+  <label><input type="checkbox" id="optWeak" checked> 기준에 못 미치는 글자에 점선 표시</label>
+  <label><input type="checkbox" id="optV2"> 새 화면(v2) 바탕색으로 보기</label>
+</div>
+
+<div class="grid" id="grid">
+  <div class="rowhead">보정 전<small>지금 화면 — 저장된 색을 그대로 씀</small></div>
+  <div class="theme light" data-panel><div class="theme-head"><span>라이트</span><span class="score"></span></div><div class="card sw-content sw-before"></div></div>
+  <div class="theme dark" data-panel><div class="theme-head"><span>다크</span><span class="score"></span></div><div class="card sw-content sw-before"></div></div>
+  <div class="rowhead">보정 후<small>같은 저장값, 화면 바탕에 맞춰 밝기만 조정</small></div>
+  <div class="theme light" data-panel><div class="theme-head"><span>라이트</span><span class="score"></span></div><div class="card sw-content sw-after"></div></div>
+  <div class="theme dark" data-panel><div class="theme-head"><span>다크</span><span class="score"></span></div><div class="card sw-content sw-after"></div></div>
+</div>
+
+<section class="pal">
+  <h2>새 글자색 16개 (저장값 = 라이트에서 보이는 색)</h2>
+  <table class="pt" id="ptText"></table>
+</section>
+<section class="pal">
+  <h2>새 형광펜 16개 (두 테마 모두 같은 바탕, 글자는 진한 남색 #0f172a)</h2>
+  <table class="pt" id="ptHl"></table>
+</section>
+
+<div class="probe" id="probe"><span class="hint">보정 후 칸의 글자에 마우스를 올리면 저장값과 테마별 표시값이 나옵니다.</span></div>
+
+<!-- 저장된 본문 예시: 편집기 저장 형식 + 한글(HWP)/워드에서 붙여넣은 표 -->
+<template id="stored">
+<p><strong>[인수인계]</strong> <span style="color: #1e3a8a">레이더 2번 화면</span> 깜빡임 — 08:40 재부팅 후 <span style="color: #0f172a">정상 확인</span>. <span style="color: #b91c1c"><strong>주의: 오후 정비 예정</strong></span></p>
+<p><span style="color: #065f46">통신 점검 완료</span> · <span style="color: #92400e">보조 발전기 연료 70%</span> · <span style="color: #d97706">AMHS 지연 3건</span> · <span style="color: #374151">참고 문서 확인함</span></p>
+<p><mark data-color="#fef08a" style="background-color: #fef08a; color: inherit">야간 근무자 꼭 확인</mark> 하고, <mark data-color="#fca5a5" style="background-color: #fca5a5; color: inherit"><span style="color: #dc2626">빨간 글자 + 형광펜</span></mark>, <mark data-color="#ecfeff" style="background-color: #ecfeff; color: inherit">거의 흰 형광펜</mark></p>
+<p>다크에서 쓴 글: <span style="color: #cbd5e1">연회색으로 칠한 메모</span>, <span style="color: rgb(226, 232, 240)">흰색에 가까운 글</span>, <span style="color: #93c5fd">밝은 파랑</span></p>
+<p>붙여넣은 글: <span style="color: black; background-color: white">검정 글자 흰 바탕</span>, <font color="#000080">한글 남색 글자</font>, <span style="background-color: yellow">웹 노란 칠</span></p>
+<table style="border-collapse: collapse">
+  <tbody>
+    <tr><td style="background-color: #1f3864; color: #ffffff; border: 1px solid #000000"><b>구분</b></td><td style="background-color: #1f3864; color: #ffffff; border: 1px solid #000000"><b>내용</b></td><td style="background-color: #1f3864; color: #ffffff; border: 1px solid #000000"><b>담당</b></td></tr>
+    <tr><td style="background-color: #d9d9d9; color: windowtext; border: 1px solid #000000">장비</td><td style="background-color: #ffffff; color: #000000; border: 1px solid #000000">VCCS 콘솔 3번 헤드셋 교체</td><td style="background-color: #ffffff; border: 1px solid #000000">주간</td></tr>
+    <tr><td style="background-color: #deeaf6; border: 1px solid #000000">비행</td><td style="background-color: #ffffff; border: 1px solid #000000"><span style="color: #c00000">RKSI 활주로 33L 폐쇄 14:00~16:00</span></td><td style="background-color: #fff2cc; border: 1px solid #000000">야간</td></tr>
+  </tbody>
+</table>
+<p><a class="sw-link" data-card-id="1">#card-1024 레이더 점검</a> <a class="sw-log-link">#LOG:5531</a> <a href="#">일반 링크</a></p>
+</template>
+
+<script>
+/* ===================== 색 계산 (utils/swColor.ts 로 옮길 부분) ===================== */
+const REF_L = [250, 250, 248];   // 라이트 기준 바탕 #FAFAF8 (흰 카드보다 어두운 쪽)
+const REF_D = [30, 41, 59];      // 다크 기준 바탕 #1E293B (다크 카드·표 머리, 밝은 쪽)
+const INK_DARK = [15, 23, 42];   // 밝은 칠 위 기본 글자 #0f172a
+const INK_LIGHT = [241, 245, 249]; // 어두운 칠 위 기본 글자 #f1f5f9
+const TARGET = 4.6;              // 4.5 + 반올림 여유
+
+const cvs = document.createElement('canvas').getContext('2d');
+function parseColor(str) {
+  if (!str) return null;
+  const s = String(str).trim().toLowerCase();
+  if (!s || s === 'inherit' || s === 'initial' || s === 'unset' || s === 'currentcolor' || s === 'transparent' || s.startsWith('var(')) return null;
+  if (s === 'windowtext') return [0, 0, 0, 1];
+  let m = s.match(/^rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/);
+  if (!m) { cvs.fillStyle = '#010203'; cvs.fillStyle = s; const n = cvs.fillStyle; if (n === '#010203' && s !== '#010203') return null; m = n.startsWith('#') ? null : n.match(/^rgba?\(\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/); if (!m) { const h = n.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1); } }
+  let a = m[4] === undefined ? 1 : (m[4].endsWith('%') ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+  return [+m[1], +m[2], +m[3], a];
+}
+const toHex = c => '#' + c.slice(0, 3).map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+function lum(c) { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
+function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+const chroma = c => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
+function toHsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+function fromHsl([h, s, l]) { if (!s) return [l * 255, l * 255, l * 255]; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; const f = t => { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255].map(Math.round); }
+
+/** 색상(H)·채도(S)는 두고 명도(L)만 움직여 bg 대비 TARGET 에 닿는 가장 가까운 색. 이미 넘으면 그대로 */
+function swFit(c, bg) {
+  if (contrast(c, bg) >= TARGET) return c.slice(0, 3);
+  const [h, s, l] = toHsl(c);
+  const up = contrast([255, 255, 255], bg) > contrast([0, 0, 0], bg); // 바탕이 어두우면 밝게
+  let lo = up ? l : 0, hi = up ? 1 : l;
+  for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; const ok = contrast(fromHsl([h, s, m]), bg) >= TARGET; if (up) { if (ok) hi = m; else lo = m; } else { if (ok) lo = m; else hi = m; } }
+  return fromHsl([h, s, up ? hi : lo]);
+}
+/** 글자색 분류: 거의 검정·거의 흰 무채색은 "기본 글자"(auto) — 붙여넣기의 black/windowtext, 다크에서 쓴 흰 글 */
+function isAutoFg(c) { return chroma(c) < 32 && (lum(c) < 0.08 || lum(c) > 0.75); }
+const BLOCK = new Set(['TABLE', 'TBODY', 'THEAD', 'TR', 'TD', 'TH', 'P', 'DIV', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'BLOCKQUOTE', 'PRE']);
+/** 바탕 칠 분류 → { l, d } (null = 투명). 칸(블록)과 형광펜(글자 칠)을 다르게 다룬다 */
+function swBg(el, c) {
+  if (c[3] < 0.1) return null;
+  const Y = lum(c), ch = chroma(c);
+  if (Y < 0.02 && ch < 24) return { l: null, d: null };            // 다크 웹에서 붙여넣은 검정 칠: 두 테마 모두 투명
+  if (el.tagName === 'MARK') return { l: c, d: c };                // 편집기 형광펜: 두 테마 같은 바탕(글자는 어둡게)
+  if (Y >= 0.80 && ch < 24) return { l: c, d: null };              // 흰색에 가까운 칠(붙여넣기 흰 바탕): 다크에서 투명
+  if (!BLOCK.has(el.tagName)) return { l: c, d: c };               // 붙여넣은 글자 칠(웹 노란 칠 등): 형광펜과 같게
+  if (Y >= 0.45) { const [h, s] = toHsl(c); return { l: c, d: fromHsl([h, Math.min(s, 0.35), 0.2]) }; } // 밝은 칸: 다크에서 같은 색조의 어두운 칸
+  return { l: c, d: c };                                           // 진한 칸(머리줄 남색 등): 그대로
+}
+const inkFor = bg => contrast(INK_DARK, bg) >= contrast(INK_LIGHT, bg) ? INK_DARK : INK_LIGHT;
+
+/** root 아래 인라인 색에 data-sw-fg / data-sw-bg 와 CSS 변수를 붙인다. 운영에서는 DOMPurify afterSanitizeAttributes 훅이 같은 일을 한다 */
+function swApply(root) {
+  const ctx = new WeakMap(); // el -> { bgL, bgD, fg } (bg null = 테마 기준 바탕, fg null = 기본 글자)
+  const base = { bgL: null, bgD: null, fg: null };
+  const up = el => { for (let p = el.parentElement; p && p !== root.parentElement; p = p.parentElement) if (ctx.has(p)) return ctx.get(p); return base; };
+  for (const el of root.querySelectorAll('*')) {
+    const par = up(el);
+    const rawFg = parseColor(el.style.color) || (el.tagName === 'FONT' ? parseColor(el.getAttribute('color')) : null);
+    const rawBg = parseColor(el.style.backgroundColor);
+    const bg = rawBg ? swBg(el, rawBg) : null;
+    if (!rawFg && !bg) continue;
+    const own = rawFg && !isAutoFg(rawFg) ? rawFg : null;
+    const fg = rawFg ? own : par.fg;          // auto 글자면 위의 색 계승을 끊는다
+    const bgL = bg ? (bg.l || par.bgL) : par.bgL;
+    const bgD = bg ? (bg.d || par.bgD) : par.bgD;
+    ctx.set(el, { bgL, bgD, fg });
+    if (bg) {
+      el.setAttribute('data-sw-bg', '');
+      el.style.setProperty('--sw-bg-l', bg.l ? toHex(bg.l) : 'transparent');
+      el.style.setProperty('--sw-bg-d', bg.d ? toHex(bg.d) : 'transparent');
+    }
+    const tL = bgL || REF_L, tD = bgD || REF_D;
+    if (fg) {
+      el.setAttribute('data-sw-fg', '');
+      el.style.setProperty('--sw-fg-l', toHex(swFit(fg, tL)));
+      el.style.setProperty('--sw-fg-d', toHex(swFit(fg, tD)));
+    } else if (bg) {
+      // 칠은 있는데 글자색이 없거나 auto: 그 테마에 칠이 남으면 칠에 맞는 기본 글자, 투명이면 화면 기본 글자
+      el.setAttribute('data-sw-fg', '');
+      el.style.setProperty('--sw-fg-l', bgL ? toHex(inkFor(bgL)) : 'currentColor');
+      el.style.setProperty('--sw-fg-d', bgD ? toHex(inkFor(bgD)) : 'currentColor');
+      if (!bgL && !bgD) el.setAttribute('data-sw-fg', 'auto');
+    } else {
+      el.setAttribute('data-sw-fg', 'auto');
+    }
+    el.dataset.swRaw = rawFg ? toHex(rawFg) : (rawBg ? 'bg ' + toHex(rawBg) : '');
+  }
+}
+
+/* ===================== 목업 그리기·검사 ===================== */
+const stored = document.getElementById('stored').innerHTML;
+const panels = [...document.querySelectorAll('[data-panel]')];
+function effectiveBg(el) {
+  for (let p = el; p; p = p.parentElement) { const c = parseColor(getComputedStyle(p).backgroundColor); if (c && c[3] > 0.5) return c; }
+  return [255, 255, 255];
+}
+function measure() {
+  for (const panel of panels) {
+    let min = 99;
+    const card = panel.querySelector('.card');
+    card.querySelectorAll('[data-weak]').forEach(e => e.removeAttribute('data-weak'));
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const t = walker.currentNode; if (!t.nodeValue.trim()) continue;
+      const el = t.parentElement; const cs = getComputedStyle(el);
+      const r = contrast(parseColor(cs.color), effectiveBg(el));
+      const bold = parseInt(cs.fontWeight, 10) >= 700 || parseFloat(cs.fontSize) >= 24;
+      const need = bold ? 3 : 4.5;
+      if (r < need) el.setAttribute('data-weak', '');
+      min = Math.min(min, r / need * 4.5);
+    }
+    const s = panel.querySelector('.score');
+    const weak = card.querySelectorAll('[data-weak]').length;
+    s.textContent = weak ? `기준 미달 ${weak}곳 · 가장 낮은 대비 ${min.toFixed(2)}` : `모두 기준 통과 · 가장 낮은 대비 ${min.toFixed(2)}`;
+    s.dataset.ok = weak ? '0' : '1';
+  }
+}
+function render() {
+  for (const panel of panels) {
+    const card = panel.querySelector('.card');
+    card.innerHTML = stored;
+    if (card.classList.contains('sw-after')) swApply(card);
+  }
+  requestAnimationFrame(measure);
+}
+document.getElementById('optWeak').addEventListener('change', e => document.body.classList.toggle('mark-weak', e.target.checked));
+document.getElementById('optV2').addEventListener('change', e => { document.body.classList.toggle('v2', e.target.checked); requestAnimationFrame(measure); });
+document.body.classList.add('mark-weak');
+
+/* 검사 막대: 보정 후 칸의 글자 위 */
+const probe = document.getElementById('probe');
+document.getElementById('grid').addEventListener('mouseover', e => {
+  const el = e.target.closest('.sw-after [data-sw-fg], .sw-after [data-sw-bg]');
+  if (!el) return;
+  const l = el.style.getPropertyValue('--sw-fg-l').trim(), d = el.style.getPropertyValue('--sw-fg-d').trim();
+  const bl = el.style.getPropertyValue('--sw-bg-l').trim(), bd = el.style.getPropertyValue('--sw-bg-d').trim();
+  const cs = getComputedStyle(el); const bg = effectiveBg(el); const r = contrast(parseColor(cs.color), bg);
+  const chip = (label, fg, b) => `<span class="chip">${label} <span class="sw" style="background:${fg && fg !== 'currentColor' ? fg : 'transparent'}"></span>${fg || '기본 글자'}${b ? ` 바탕 ${b}` : ''}</span>`;
+  probe.innerHTML = `<span class="chip">저장값 <b>${el.dataset.swRaw || '(색 없음)'}</b></span>`
+    + (el.getAttribute('data-sw-fg') === 'auto' ? '<span class="chip">기본 글자로 보임(화면 글자색을 따름)</span>' : chip('라이트', l, bl) + chip('다크', d, bd))
+    + `<span class="chip">이 칸 실제 대비 <span class="on" style="color:${cs.color};background:rgb(${bg.slice(0, 3).join(',')})">${r.toFixed(2)}</span></span>`;
+});
+
+/* 팔레트 표 */
+const TEXT = [['회색', '#475569'], ['연한 회색', '#64748b'], ['갈색', '#92400e'], ['진빨강', '#991b1b'], ['빨강', '#dc2626'], ['주황', '#c2410c'], ['호박', '#b45309'], ['연두', '#4d7c0f'], ['초록', '#15803d'], ['청록', '#0f766e'], ['하늘', '#0369a1'], ['파랑', '#2563eb'], ['남색', '#4338ca'], ['보라', '#7c3aed'], ['자주', '#a21caf'], ['분홍', '#be185d']];
+const HL = [['노랑', '#fef08a'], ['진노랑', '#fde047'], ['살구', '#fde68a'], ['주황', '#fed7aa'], ['빨강', '#fecaca'], ['분홍', '#fbcfe8'], ['자주', '#f5d0fe'], ['보라', '#ddd6fe'], ['남색', '#c7d2fe'], ['파랑', '#bfdbfe'], ['하늘', '#bae6fd'], ['물빛', '#a5f3fc'], ['청록', '#99f6e4'], ['초록', '#bbf7d0'], ['연두', '#d9f99d'], ['회색', '#e2e8f0']];
+const W = [255, 255, 255], N = [15, 23, 42], DK = [30, 41, 59];
+const f = x => { const v = x.toFixed(2); return x < 4.5 ? `<span class="bad">${v}</span>` : v; };
+document.getElementById('ptText').innerHTML = '<tr><th>이름</th><th>저장값</th><th>라이트 보기</th><th>흰 바탕</th><th>#0f172a (보정 없이)</th><th>다크 표시값</th><th>다크 보기</th><th>#0f172a</th><th>#1e293b</th></tr>'
+  + TEXT.map(([n, h]) => { const c = parseColor(h), d = swFit(c, REF_D); return `<tr><td>${n}</td><td>${h}</td><td><span class="demo" style="background:#fff;color:${h}">근무 인계</span></td><td>${f(contrast(c, W))}</td><td>${f(contrast(c, N))}</td><td>${toHex(d)}</td><td><span class="demo" style="background:#0f172a;color:${toHex(d)}">근무 인계</span></td><td>${f(contrast(d, N))}</td><td>${f(contrast(d, DK))}</td></tr>`; }).join('');
+document.getElementById('ptHl').innerHTML = '<tr><th>이름</th><th>값</th><th>라이트</th><th>다크</th><th>#0f172a 글자</th><th>지금 다크 글자 #e2e8f0</th></tr>'
+  + HL.map(([n, h]) => { const c = parseColor(h); return `<tr><td>${n}</td><td>${h}</td><td><span class="demo" style="background:${h};color:#0f172a">야간 확인</span></td><td style="background:#0f172a"><span class="demo" style="background:${h};color:#0f172a">야간 확인</span></td><td>${f(contrast(N, c))}</td><td>${f(contrast([226, 232, 240], c))}</td></tr>`; }).join('');
+
+render();
+</script>
+</body>
+</html>

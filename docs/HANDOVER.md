@@ -175,3 +175,15 @@ db.close()
 - 디자인 개성(스킬의 과감한 시도)은 한 화면에 한 곳만. 기존 v2 디자인 언어와 classic 화면 불변 원칙이 우선.
 - 작은 수정(문구·버그 한 줄)은 1·4단계를 짧게 하거나 생략해도 되지만, 작업 문서에는 한 줄이라도 남긴다.
 - 메인 대화(Claude)는 조율만 한다: 역할 결과를 작업 문서에 모으고, 단계 사이에 사용자 확인이 필요한 결정을 묻는다.
+
+## 13. 글자색 가독성 규칙 (작업 010, 2026-12-04 — 모든 개발에 항상 적용)
+라이트에서 쓴 글을 다크에서, 다크에서 쓴 글을 라이트에서 읽어도 모든 글자가 읽혀야 한다. 상세·표: `skywatch/docs/color-contrast-guide.md`, 목업 `skywatch/mockup/color-contrast.html`.
+- 글자 대비: 본문·라벨·안내문 4.5:1, 굵은(700+)·24px+·배지 3:1. 다크 기준 바탕 `#1E293B`, 라이트 `#FAFAF8`.
+- 글자·바탕 클래스는 라이트↔다크 짝으로 쓴다: `text-slate-700 dark:text-slate-200`, `text-slate-500 dark:text-slate-400`(안내문 최소), `bg-white dark:bg-slate-900`(팝업 안 상자는 `dark:bg-slate-800`), 상태색 `bg-{색}-100 text-{색}-700 dark:bg-{색}-500/15 dark:text-{색}-300`.
+- 새 코드의 상태색 글자는 700 단계(흰 바탕에서 600 은 amber·green·orange·sky·cyan 이 4.5 미달). `text-slate-400` 은 글자에 쓰지 않는다. 진한 노랑 칠 위 글자는 `text-slate-900`, 흰 글자 금지.
+- v2 는 `--v2-text`·`--v2-muted`·`--v2-panel` 변수를 먼저 쓴다. classic 은 라이트 클래스를 그대로 두고 `dark:` 만 덧붙인다.
+- `src/styles/dark-safety.css` 가 `dark:` 짝 없는 옛 클래스를 다크에서 받쳐 주지만 새 코드는 여기에 기대지 않는다. 밝은 칠을 다크에서도 그대로 둘 요소는 `sw-keep-color` 클래스.
+- 사용자 본문(일지·카드·문의·PR·문서)은 **저장 HTML 을 바꾸지 않는다**. 보여 줄 때 DOMPurify 훅(보기)·`SwContrast` 꾸밈(편집기)이 `data-sw-fg/bg` 와 `--sw-fg-l/-d`·`--sw-bg-l/-d` 를 붙이고 CSS 가 `.dark` 로 고른다(색상은 그대로, 밝기만). 새 본문 보기·편집기를 만들면 이 경로를 반드시 탄다(`.sw-content` + DOMPurify, 편집기 extensions 에 `SwContrast`).
+- 형광펜은 두 테마 같은 칠 + 진한 글자 `#0f172a`. 붙여넣은 흰 칠은 다크에서 투명, 밝은 표 칸은 같은 색조의 어두운 칸.
+- 편집기 글자색·형광펜 팔레트는 가이드 팔레트만 쓴다(`logs/ToolbarColorPicker.tsx`).
+- 화면을 바꾸면 라이트/다크 × classic/v2 네 조합을 확인한다(가이드 D 체크리스트). 남은 일: 기존 화면 라이트의 굵지 않은 600 단계 상태색 글자 38곳(다음 작업).

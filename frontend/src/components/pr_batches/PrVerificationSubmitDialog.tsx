@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { PR_JUDGMENTS, type PrBatchItem, type PrReportDefaults, type PrVerification, type PrVerificationDetail, type PrVerificationSave } from '../../types/prBatch';
+import { JUDGMENT_CLS } from '../../utils/prBadge';
+import { PR_JUDGMENT_CHOICES, PR_JUDGMENTS, type PrBatchItem, type PrReportDefaults, type PrVerification, type PrVerificationDetail, type PrVerificationSave } from '../../types/prBatch';
 import { isRichEmpty, toEditorHtml } from '../../utils/prRichText';
 import { PrRichEditor } from './PrRichEditor';
 
@@ -81,6 +82,7 @@ export function PrVerificationSubmitDialog({ item, authorName, defaults, mineId,
 
   const submit = async () => {
     if (isRichEmpty(form.verify_method) || isRichEmpty(form.result_summary)) { setError('시험방법과 시험결과를 입력해 주세요.'); return; }
+    if (form.result === '미판정' && !confirm('판정(PASS·운영검증·보류 등)을 고르지 않았습니다. 미판정으로 저장할까요?')) return;
     const data = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, k === 'result' ? v : blankToNull(v)])) as unknown as PrVerificationSave;
     if (await onSave(data)) onClose();
   };
@@ -118,6 +120,17 @@ export function PrVerificationSubmitDialog({ item, authorName, defaults, mineId,
         </div>
         <div className={`${label} col-span-full`}>시험결과
           <PrRichEditor initialHtml={form.result_summary ?? ''} onChange={html => update({ result_summary: html })} placeholder="수정 전과 수정 후 결과를 입력하세요" minHeight={110} />
+        </div>
+        <div className={`${label} col-span-full`}>판정
+          <div role="radiogroup" aria-label="판정" className="mt-1 flex flex-wrap gap-1.5">
+            {PR_JUDGMENT_CHOICES.map(j => {
+              const on = form.result === j;
+              return <button key={j} type="button" role="radio" aria-checked={on} onClick={() => update({ result: j })}
+                className={`rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors ${on
+                  ? `${JUDGMENT_CLS[j]} border-transparent ring-2 ring-sky-500/60`
+                  : 'border-slate-300 text-slate-500 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800'}`}>{j}</button>;
+            })}
+          </div>
         </div>
         <label className={`${label} col-span-full`}>비고<textarea rows={2} className={input} value={form.notes ?? ''} onChange={set('notes')} /></label>
       </div>}

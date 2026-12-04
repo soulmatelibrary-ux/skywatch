@@ -5,7 +5,7 @@ import type { UserSimple } from '../../services/api/usersApi';
 import { formatDueDateDisplay, isDueOverdue } from '../../utils/taskDate';
 
 const IMP_BADGE: Record<string, string> = {
-  high: 'bg-red-100 text-red-700', normal: 'bg-amber-100 text-amber-700', low: 'bg-green-100 text-green-700',
+  high: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', normal: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', low: 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300',
 };
 const IMP_LABEL: Record<string, string> = { high: '긴급', normal: '보통', low: '낮음' };
 
@@ -39,10 +39,10 @@ export function TaskDetail({ task, users, currentUserId, isAdmin, onComplete, on
               {IMP_LABEL[task.importance]}
             </span>
             {isOverdue && !myDone && (
-              <span className="text-[11px] bg-red-100 text-red-600 font-bold px-2.5 py-0.5 rounded-full">⚠ 마감 초과</span>
+              <span className="text-[11px] bg-red-100 text-red-600 font-bold px-2.5 py-0.5 rounded-full dark:bg-red-500/15 dark:text-red-300">⚠ 마감 초과</span>
             )}
             {rate === 100 && (
-              <span className="text-[11px] bg-green-100 text-green-700 font-bold px-2.5 py-0.5 rounded-full">✓ 전원 완료</span>
+              <span className="text-[11px] bg-green-100 text-green-700 font-bold px-2.5 py-0.5 rounded-full dark:bg-green-500/15 dark:text-green-300">✓ 전원 완료</span>
             )}
           </div>
           <h3 className="text-[20px] font-bold text-slate-800 dark:text-slate-100 leading-tight">{task.title}</h3>
@@ -52,7 +52,7 @@ export function TaskDetail({ task, users, currentUserId, isAdmin, onComplete, on
           {amRecipient && onComplete && (
             <button
               onClick={onComplete}
-              className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border transition ${myDone ? 'border-green-300 text-green-700 bg-green-50 hover:bg-green-100' : 'border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100'}`}>
+              className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border transition ${myDone ? 'border-green-300 text-green-700 bg-green-50 hover:bg-green-100 dark:bg-green-500/10 dark:border-green-500/40 dark:text-green-300 dark:hover:bg-green-500/20' : 'border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:border-blue-500/40 dark:text-blue-300 dark:hover:bg-blue-500/20'}`}>
               {myDone ? '✓ 완료됨 (취소)' : '완료 처리'}
             </button>
           )}

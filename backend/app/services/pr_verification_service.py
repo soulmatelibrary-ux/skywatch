@@ -13,7 +13,7 @@ from app.models.pr_batch import PrBatch, PrBatchItem, PrVerification
 from app.models.user import User
 from app.services.pr_report_pdf import make_report_pdf
 
-JUDGMENTS = {"미판정", "PASS", "REJECT", "보류", "제외"}
+JUDGMENTS = {"미판정", "PASS", "운영검증", "REJECT", "보류", "제외"}
 RECORD_FIELDS = (
     "skyline_version", "adaptation_version", "test_segment", "attendees", "tested_on",
     "started_at", "ended_at", "verify_method", "result_summary", "notes",
@@ -118,7 +118,7 @@ def get_verification(db: Session, verification_id: int) -> dict | None:
 
 def save_verification(db: Session, item_id: int, actor: User, values: dict, result: str) -> int:
     if result not in JUDGMENTS:
-        raise ValueError("판정은 미판정, PASS, REJECT, 보류, 제외 중 하나여야 합니다.")
+        raise ValueError("판정은 미판정, PASS, 운영검증, REJECT, 보류, 제외 중 하나여야 합니다.")
     if sum(len(values.get(k) or "") for k in ("verify_method", "result_summary", "notes")) > MAX_BODY_CHARS:
         raise ValueError("본문이 너무 큽니다. 붙여넣은 이미지 수나 크기를 줄여 주세요.")
     check_lengths(values)
@@ -139,7 +139,7 @@ def save_verification(db: Session, item_id: int, actor: User, values: dict, resu
 
 def set_result(db: Session, verification_id: int, actor: User, result: str) -> None:
     if result not in JUDGMENTS:
-        raise ValueError("판정은 미판정, PASS, REJECT, 보류, 제외 중 하나여야 합니다.")
+        raise ValueError("판정은 미판정, PASS, 운영검증, REJECT, 보류, 제외 중 하나여야 합니다.")
     v = db.get(PrVerification, verification_id)
     if v is None or v.is_deleted:
         raise LookupError("검증 기록을 찾을 수 없습니다.")

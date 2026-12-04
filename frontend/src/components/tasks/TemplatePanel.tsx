@@ -35,15 +35,15 @@ export function TemplatePanel({ template, mode, onSave, onToggle, onDelete, onEd
     return (
       <div className="p-8 max-w-2xl">
         <div className="flex items-center gap-3 mb-6">
-          {!template.is_active && <span className="text-[11px] bg-slate-100 text-slate-500 font-bold px-2.5 py-0.5 rounded-full shrink-0">일시 중지</span>}
-          <h3 className="text-[18px] font-bold text-slate-800 flex-1">{template.name}</h3>
+          {!template.is_active && <span className="text-[11px] bg-slate-100 text-slate-500 font-bold px-2.5 py-0.5 rounded-full shrink-0 dark:bg-slate-800 dark:text-slate-400">일시 중지</span>}
+          <h3 className="text-[18px] font-bold text-slate-800 flex-1 dark:text-slate-100">{template.name}</h3>
           <button onClick={onToggle}
-            className={`px-3 py-1.5 rounded-lg text-[12px] font-medium border transition ${template.is_active ? 'border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100' : 'border-green-300 text-green-700 bg-green-50 hover:bg-green-100'}`}>
+            className={`px-3 py-1.5 rounded-lg text-[12px] font-medium border transition ${template.is_active ? 'border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:border-amber-500/40 dark:text-amber-300 dark:hover:bg-amber-500/20' : 'border-green-300 text-green-700 bg-green-50 hover:bg-green-100 dark:bg-green-500/10 dark:border-green-500/40 dark:text-green-300 dark:hover:bg-green-500/20'}`}>
             {template.is_active ? '일시 중지' : '활성화'}
           </button>
-          <button onClick={onEdit} className="px-3 py-1.5 rounded-lg text-[12px] font-medium border border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 transition">수정</button>
+          <button onClick={onEdit} className="px-3 py-1.5 rounded-lg text-[12px] font-medium border border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 transition dark:bg-blue-500/10 dark:border-blue-500/40 dark:text-blue-300 dark:hover:bg-blue-500/20">수정</button>
           {!deleteConfirm && (
-            <button onClick={() => setDeleteConfirm(true)} className="px-3 py-1.5 rounded-lg text-[12px] font-medium border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition">삭제</button>
+            <button onClick={() => setDeleteConfirm(true)} className="px-3 py-1.5 rounded-lg text-[12px] font-medium border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/20">삭제</button>
           )}
           {deleteConfirm && (
             <>
@@ -100,7 +100,7 @@ export function TemplatePanel({ template, mode, onSave, onToggle, onDelete, onEd
   return (
     <div className="p-8 max-w-2xl">
       <div className="flex items-center gap-3 mb-6">
-        <h3 className="text-[18px] font-bold text-slate-800">{mode === 'new' ? '새 정기 템플릿' : '정기 템플릿 수정'}</h3>
+        <h3 className="text-[18px] font-bold text-slate-800 dark:text-slate-100">{mode === 'new' ? '새 정기 템플릿' : '정기 템플릿 수정'}</h3>
         <button onClick={onCancel} className="ml-auto text-slate-400 hover:text-slate-600 text-[13px] border border-slate-200 px-3 py-1 rounded-lg transition">취소</button>
       </div>
       <div className="space-y-4">

@@ -2,6 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { installSwContrastHook } from './utils/swContrast'
+
+// 본문 글자색·칠을 테마에 맞춰 보이게 — 모든 DOMPurify.sanitize 결과에 표시용 변수를 붙인다 (저장 HTML 불변, 작업 010)
+installSwContrastHook();
 
 const savedTheme = localStorage.getItem('skywatch-theme') ?? 'dark';
 document.documentElement.classList.toggle('dark', savedTheme === 'dark');

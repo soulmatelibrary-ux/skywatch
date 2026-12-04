@@ -227,6 +227,7 @@
     <tr><td>일지가 없을 때</td><td><span class="btn">지금 작성하기</span> / <span class="btn">11-03 (월) 주간 일지 쓰기</span></td><td>지금 근무는 파란 버튼, 지난 근무는 날짜가 적힌 흰 버튼으로 그 근무의 일지 쓰기 화면을 엽니다. 오늘 이후 날짜의 근무는 아직 일지를 만들 수 없어 쓰기 화면을 열어도 저장되지 않습니다.</td></tr>
     <tr><td>목차 줄</td><td>이 근무에서 찾기</td><td>제목·본문·분류·작성자에 검색어가 있는 카드만 표시. 다른 근무를 골라도 검색어가 유지됩니다.</td></tr>
     <tr><td></td><td>분류 단추, <span class="btn">모두 접기</span> <span class="btn">모두 펼치기</span></td><td>분류 위치로 이동, 카드 접기·펼치기</td></tr>
+    <tr><td>카드 안</td><td>📎 첨부 이름, <span class="btn">⬇</span></td><td>이름을 누르면 열기(PDF·이미지·txt는 미리보기 창, 한글·엑셀 등은 내려받기), 오른쪽 <span class="btn">⬇</span>는 어떤 파일이든 내려받기</td></tr>
   </table>
 
   <h3 id="shift-explore">카드 검색 · 카드 묶기</h3>
@@ -293,6 +294,7 @@
     <tr><th>버튼</th><th>하는 일</th></tr>
     <tr><td><span class="btn">참고일지</span></td><td>다른 일지를 옆에 띄워 보며 작성. 뜬 창은 끌어서 옮기고 모서리로 크기를 바꾸며, 창 밖의 작성 화면도 그대로 누를 수 있습니다</td></tr>
     <tr><td>서식 도구</td><td>글꼴·크기·굵게·색·형광펜·정렬·목록·체크리스트·표·구분선·이미지(10MB)·링크·실행취소</td></tr>
+    <tr><td>글자색·형광펜</td><td>글자색 16가지·형광펜 16가지 중 고릅니다(견본에 마우스를 올리면 색 이름). 라이트에서 쓴 글을 다크에서 보거나 그 반대여도 글자가 잘 보이도록 화면이 밝기만 자동으로 맞춥니다 — 저장된 색은 그대로입니다. 형광펜 위 글자는 진하게 보이고, 붙여넣은 검정·흰 글자는 화면 기본 글자색으로 보입니다</td></tr>
   </table>
 
   <h3 id="logs-view">일지 보기 창</h3>
@@ -430,7 +432,7 @@
   <ol class="steps">
     <li>PR 줄의 <span class="btn">내 검증 입력</span>(이미 썼으면 <span class="btn">내 검증 수정</span>).</li>
     <li>보고서 공통 정보(Skyline·Adaptation·시험 세그먼트·시험 참석자)는 버전 기본값이 채워져 있습니다. 다르면 <span class="btn">바꾸기</span>.</li>
-    <li>시험일자, 시험 시작·종료, <b>시험방법</b>·<b>시험결과</b>(필수, 표·이미지 가능), 비고, <b>판정</b>.</li>
+    <li>시험일자, 시험 시작·종료, <b>시험방법</b>·<b>시험결과</b>(필수, 표·이미지 가능), <b>판정</b>(PASS · 운영검증 · 보류 · REJECT · 제외 중 하나를 누름. 안 고르면 저장할 때 미판정으로 둘지 묻습니다), 비고.</li>
     <li><span class="btn">저장하고 보고서 만들기</span></li>
   </ol>
   <h4>엑셀로 한꺼번에</h4>
@@ -439,7 +441,7 @@
   <p><b>보고서를 PDF 한 파일로 받기</b>에서 전체 근무자 또는 특정 근무자, 체크한 PR만 또는 전체를 골라 <span class="btn">PDF 받기</span>. PR마다 책갈피가 붙습니다. PR 한 건은 줄의 <span class="btn">보고서 보기</span> / <span class="btn">PDF 받기</span>로 봅니다.</p>
   <table>
     <tr><th>버튼·칸</th><th>하는 일</th></tr>
-    <tr><td>거르기</td><td>전체 PR · 검증 안 한 PR · PASS · REJECT · 미판정 · 보류 · 제외, PR 번호·제목 검색</td></tr>
+    <tr><td>거르기</td><td>전체 PR · 검증 안 한 PR · PASS · 운영검증 · REJECT · 미판정 · 보류 · 제외, PR 번호·제목 검색</td></tr>
     <tr><td>검증 기록 <span class="btn">삭제</span><span class="who">본인·관리자</span></td><td>내 검증 기록 지우기</td></tr>
   </table>
   <h4>3. 원본 문서</h4>

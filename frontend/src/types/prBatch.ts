@@ -2,9 +2,11 @@ export type PrBatchStatus = '합의중' | '수정중' | '납품대기' | '검증
 export type PrBatchItemStatus = '대기' | '수정완료' | '반환' | '보류';
 export type PrBatchDocType = '기준 엑셀' | 'PR목록' | '제작사 절차서' | '테스트절차' | '수정문서' | '합의서' | '납품문서' | '검증결과' | '기타';
 export type PrBatchItemKind = '기본기능' | '수정사항 연동' | '개별 PR';
-export type PrJudgment = '미판정' | 'PASS' | 'REJECT' | '보류' | '제외';
+export type PrJudgment = '미판정' | 'PASS' | '운영검증' | 'REJECT' | '보류' | '제외';
 export type PrVerificationResult = PrJudgment | '미제출' | '검증중';
-export const PR_JUDGMENTS: PrJudgment[] = ['미판정', 'PASS', 'REJECT', '보류', '제외'];
+export const PR_JUDGMENTS: PrJudgment[] = ['미판정', 'PASS', '운영검증', 'REJECT', '보류', '제외'];
+/** 검증 입력 창의 판정 버튼 순서 (자주 쓰는 것부터) */
+export const PR_JUDGMENT_CHOICES: PrJudgment[] = ['PASS', '운영검증', '보류', 'REJECT', '제외', '미판정'];
 
 /** 버전에 한 번 적어 두는 검증 보고서 공통값 — 보고서 입력창·엑셀 업로드의 기본값 */
 export interface PrReportDefaults {

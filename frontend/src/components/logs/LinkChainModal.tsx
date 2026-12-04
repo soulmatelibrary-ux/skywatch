@@ -243,7 +243,7 @@ export function LinkChainModal({ cardId, cardTitle, onClose, onChainUpdated, isF
           <div className="bg-white rounded-xl shadow-2xl p-6 w-[400px] dark:bg-slate-900 dark:text-slate-100 dark:border dark:border-slate-700">
             <div className="text-[15px] font-bold text-slate-800 mb-2 dark:text-slate-100">체인 전체 완료 처리</div>
             <p className="text-[13px] text-slate-600 leading-relaxed mb-1 dark:text-slate-300">
-              <span className="font-semibold text-slate-800">"{completeConfirm.cardTitle}"</span>을 완료 처리합니다.
+              <span className="font-semibold text-slate-800 dark:text-slate-100">"{completeConfirm.cardTitle}"</span>을 완료 처리합니다.
             </p>
             <p className="text-[13px] text-slate-600 leading-relaxed mb-5">
               연결된 나머지 카드 <span className="font-semibold text-blue-600">{completeConfirm.remainCount}개</span>도 모두 완료 처리할까요?
@@ -353,7 +353,7 @@ export function LinkChainModal({ cardId, cardTitle, onClose, onChainUpdated, isF
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 mb-0.5">
                       {isRecent && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-600 font-semibold shrink-0">최근</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-600 font-semibold shrink-0 dark:bg-blue-500/15 dark:text-blue-300">최근</span>
                       )}
                       <span className="text-[13px] font-bold text-slate-800 truncate dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{node.card_title}</span>
                     </div>

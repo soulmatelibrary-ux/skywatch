@@ -69,8 +69,8 @@ export function WorkerEditPanel({
                   className={[
                     'px-2 py-0.5 border rounded text-[12px] transition',
                     editLeave.includes(uid)
-                      ? 'bg-green-100 text-green-700 border-green-300'
-                      : 'bg-white text-slate-400 border-slate-200',
+                      ? 'bg-green-100 text-green-700 border-green-300 dark:bg-green-500/15 dark:border-green-500/40 dark:text-green-300'
+                      : 'bg-white text-slate-400 border-slate-200 dark:bg-slate-800 dark:border-slate-700',
                   ].join(' ')}>
                   {name}{editLeave.includes(uid) ? ' ✓' : ''}
                 </button>
@@ -87,7 +87,7 @@ export function WorkerEditPanel({
           {tempNames.map((name, i) => (
             <div key={i} className="flex items-center gap-2 bg-white dark:bg-[#1e293b] border border-amber-200 dark:border-amber-800/50 rounded-lg px-3 py-2">
               <span className="text-[13px] text-slate-700 dark:text-slate-300 font-medium">{name}</span>
-              <span className="text-[10px] bg-amber-100 text-amber-600 px-1.5 rounded">임시</span>
+              <span className="text-[10px] bg-amber-100 text-amber-600 px-1.5 rounded dark:bg-amber-500/15 dark:text-amber-300">임시</span>
               <button onClick={() => removeTemp(i)}
                 className="ml-auto text-red-400 hover:text-red-600 text-[12px] px-2 py-0.5 rounded border border-transparent hover:border-red-200 hover:bg-red-50 transition">
                 삭제

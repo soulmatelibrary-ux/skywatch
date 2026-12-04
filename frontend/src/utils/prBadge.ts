@@ -13,6 +13,7 @@ export const BATCH_STATUS_CLS: Record<PrBatchStatus, string> = {
 export const JUDGMENT_CLS: Record<string, string> = {
   미판정: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
   PASS: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
+  운영검증: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300',
   REJECT: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
   보류: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
   제외: 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400',

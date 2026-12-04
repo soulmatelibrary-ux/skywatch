@@ -402,7 +402,7 @@ export function LogWriteModal({ editTarget, logId = null, onClose, onSaved, onDe
               </div>
             )}
             {error && (
-              <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[14px] text-red-700">
+              <div className="px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-[14px] text-red-700 dark:bg-red-500/10 dark:border-red-500/40 dark:text-red-300">
                 {error}
               </div>
             )}

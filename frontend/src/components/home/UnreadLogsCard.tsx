@@ -11,7 +11,7 @@ export function UnreadLogsCard({ logs, onOpenLog }: Props) {
       <h3 className="text-[13px] font-semibold text-slate-700 dark:text-slate-200 mb-2 flex items-center gap-2">
         <EyeIcon />
         읽지 않은 일지
-        <span className="ml-auto text-[11px] font-bold bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">
+        <span className="ml-auto text-[11px] font-bold bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full dark:bg-red-500/15 dark:text-red-300">
           {logs.length}건
         </span>
       </h3>
@@ -35,7 +35,7 @@ export function UnreadLogsCard({ logs, onOpenLog }: Props) {
                   </span>
                 )}
                 {log.in_progress_count > 0 && (
-                  <span className="text-[9px] px-1 py-0.5 rounded-full bg-blue-100 text-blue-600 font-medium whitespace-nowrap">
+                  <span className="text-[9px] px-1 py-0.5 rounded-full bg-blue-100 text-blue-600 font-medium whitespace-nowrap dark:bg-blue-500/15 dark:text-blue-300">
                     진행 {log.in_progress_count}
                   </span>
                 )}

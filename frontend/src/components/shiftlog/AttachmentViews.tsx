@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { attachmentApi } from '../../services/api/attachmentApi';
-import { openAttachment } from '../../services/attachmentOpen';
+import { openAttachment, triggerDownload } from '../../services/attachmentOpen';
 import type { AttachmentBrief } from '../../types/shiftLog';
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -11,21 +11,28 @@ export function fileSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
 }
 
-/** 저장된 첨부 목록 — 누르면 기존 첨부 열기 방식(한글 파일은 내려받기)으로 연다. */
+/** 저장된 첨부 목록 — 이름을 누르면 기존 첨부 열기 방식(PDF·이미지는 미리보기, 한글 등은 내려받기), ⬇ 는 항상 내려받기. */
 export function AttachmentList({ items, compact = false }: { items: AttachmentBrief[]; compact?: boolean }) {
   if (!items.length) return null;
   return (
     <div className={`flex flex-wrap gap-1.5 ${compact ? '' : 'mt-1.5'}`} onClick={e => e.stopPropagation()}>
       {items.map(a => (
-        <button key={a.id} type="button" title={`${a.original_name} · ${fileSize(a.file_size)}`}
-          onClick={() => void openAttachment({
-            attachmentId: a.id, filename: a.original_name,
-            viewUrl: attachmentApi.viewUrl(a.id), downloadUrl: attachmentApi.downloadUrl(a.id, true),
-          })}
-          className="inline-flex max-w-[220px] items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[12px] text-slate-600 hover:border-blue-400 hover:text-blue-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          <span>📎</span><span className="truncate">{a.original_name}</span>
-          <span className="shrink-0 text-[11px] text-slate-400">{fileSize(a.file_size)}</span>
-        </button>
+        <span key={a.id} className="inline-flex max-w-[250px] items-stretch overflow-hidden rounded-md border border-slate-200 bg-white text-[12px] text-slate-600 hover:border-blue-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <button type="button" title={`${a.original_name} · ${fileSize(a.file_size)} (열기)`}
+            onClick={() => void openAttachment({
+              attachmentId: a.id, filename: a.original_name,
+              viewUrl: attachmentApi.viewUrl(a.id), downloadUrl: attachmentApi.downloadUrl(a.id, true),
+            })}
+            className="inline-flex min-w-0 items-center gap-1 px-2 py-0.5 hover:text-blue-600 dark:hover:text-blue-400">
+            <span>📎</span><span className="truncate">{a.original_name}</span>
+            <span className="shrink-0 text-[11px] text-slate-400">{fileSize(a.file_size)}</span>
+          </button>
+          <button type="button" title={`${a.original_name} 내려받기`} aria-label={`${a.original_name} 내려받기`}
+            onClick={() => void triggerDownload(attachmentApi.downloadUrl(a.id, true), a.original_name)}
+            className="shrink-0 border-l border-slate-200 px-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600 dark:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-blue-400">
+            ⬇
+          </button>
+        </span>
       ))}
     </div>
   );

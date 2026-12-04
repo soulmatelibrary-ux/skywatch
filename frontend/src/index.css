@@ -19,6 +19,10 @@
 @source inline("border-cyan-300/75 border-emerald-300/75 border-emerald-400/60 border-emerald-500/75 border-orange-200 border-orange-300 text-orange-500 hover:bg-orange-100 hover:bg-sky-100 hover:border-cyan-400 hover:text-orange-700");
 @source inline("dark:bg-cyan-600 dark:hover:bg-cyan-500 dark:border-cyan-300/35 dark:border-emerald-300/30 dark:border-emerald-300/35 dark:border-emerald-300/40 dark:border-emerald-400/40 dark:border-orange-400/40 dark:border-sky-400/40");
 @source inline("dark:hover:bg-emerald-500/20 dark:hover:bg-orange-500/20 dark:hover:bg-red-500/20 dark:hover:bg-sky-500/20 dark:hover:text-orange-100 dark:text-orange-300");
+/* 글자색 가독성 다크 짝(작업 010) — components/logs 에 덧붙인 dark: 클래스와 글자색 팔레트 안내 문구 */
+@source inline("dark:bg-amber-500/10 dark:bg-amber-500/15 dark:bg-blue-500/10 dark:bg-blue-500/15 dark:bg-emerald-500/10 dark:bg-indigo-500/10 dark:bg-red-500/10 dark:bg-red-500/15 dark:bg-slate-800 dark:bg-slate-800/60 dark:bg-slate-900 dark:bg-violet-500/10 dark:bg-yellow-500/25 dark:border-amber-500/40 dark:border-blue-500/40 dark:border-emerald-500/40 dark:border-indigo-500/40");
+@source inline("dark:border-red-500/40 dark:border-slate-700 dark:border-violet-500/40 dark:hover:bg-blue-500/20 dark:hover:bg-emerald-500/20 dark:hover:bg-red-500/20 dark:hover:bg-slate-700 dark:hover:bg-slate-800 dark:text-amber-300 dark:text-blue-300 dark:text-emerald-300 dark:text-indigo-300 dark:text-red-300 dark:text-slate-100 dark:text-slate-200 dark:text-slate-300 dark:text-slate-400 dark:text-violet-300");
+@source inline("mb-[8px] leading-[16px] text-[11px] text-slate-500 dark:text-slate-400");
 
 /* 다크모드: html.dark 클래스 기반 */
 @variant dark (&:where(.dark, .dark *));
@@ -27,7 +31,7 @@
 @custom-variant v2 (&:where(.ui-v2, .ui-v2 *));
 .ui-v2 {
   --v2-bg: #F2F4F7; --v2-panel: #FFFFFF; --v2-sub: #F7F9FB; --v2-line: #DCE1E8; --v2-line-soft: #EBEEF2;
-  --v2-text: #1B2430; --v2-muted: #6B7685; --v2-hover: #F5F7FA; --v2-sel: #EEF4FE;
+  --v2-text: #1B2430; --v2-muted: #606B7A; --v2-hover: #F5F7FA; --v2-sel: #EEF4FE;
   --v2-accent: #2160D6; --v2-accent-soft: #EAF1FD; --v2-accent-text: #FFFFFF;
 }
 .dark .ui-v2, .ui-v2.dark {
@@ -541,6 +545,22 @@ html, body, #root {
   font-weight: 700;
 }
 
+/* 번호·글머리 목록: Tailwind 기본 설정이 목록 기호를 지워 번호가 안 보이던 문제 (모든 편집기·보기 공통, 체크 목록 제외) */
+.tiptap ol,
+.sw-content ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.tiptap ul:not([data-type="taskList"]),
+.sw-content ul:not([data-type="taskList"]) {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+.tiptap ol ol,
+.sw-content ol ol {
+  list-style: lower-alpha;
+}
+
 .tiptap-editor .tiptap ul[data-type="taskList"],
 .sw-content ul[data-type="taskList"] {
   list-style: none;
@@ -629,6 +649,37 @@ html, body, #root {
 
 .sw-content .sw-log-link:hover {
   background: #ddd6fe;
+}
+
+/* 사용자 본문 글자색·칠: 저장값은 그대로, 테마별 표시값은 data-sw-* 변수로 (작업 010, docs/color-contrast-guide.md B-6)
+   보기 화면은 utils/swContrast.ts(DOMPurify 훅), 편집기는 lib/swContrastExtension.ts(꾸밈)가 변수를 붙인다.
+   편집기의 꾸밈 span 은 색 mark 안쪽에 생기므로 기본 글자는 inherit 대신 --sw-auto-l/-d 를 쓴다 */
+:is(.sw-content, .tiptap) { --sw-auto-l: #1a1a2e; --sw-auto-d: #e2e8f0; }
+.ui-v2 :is(.sw-content, .tiptap) { --sw-auto-l: var(--v2-text); --sw-auto-d: var(--v2-text); }
+:is(.sw-content, .tiptap) [data-sw-fg] { color: var(--sw-fg-l) !important; }
+.dark :is(.sw-content, .tiptap) [data-sw-fg] { color: var(--sw-fg-d) !important; }
+:is(.sw-content, .tiptap) [data-sw-fg="auto"],
+.dark :is(.sw-content, .tiptap) [data-sw-fg="auto"] { color: inherit !important; }
+:is(.sw-content, .tiptap) [data-sw-bg] { background-color: var(--sw-bg-l) !important; }
+.dark :is(.sw-content, .tiptap) [data-sw-bg] { background-color: var(--sw-bg-d) !important; }
+
+/* 다크 바탕 종류와 상관없이 본문 기본 글자·표·링크 보정. dark:text- 를 직접 정한 본문 상자는 그 색을 따른다 */
+.dark :is(.sw-content, .tiptap):not([class*="dark:text-"]) { color: #e2e8f0; }
+.dark .ui-v2 :is(.sw-content, .tiptap):not([class*="dark:text-"]),
+.ui-v2.dark :is(.sw-content, .tiptap):not([class*="dark:text-"]) { color: var(--v2-text); }
+.dark :is(.sw-content, .tiptap) :is(table, th, td) { border-color: #475569 !important; }
+.dark :is(.sw-content, .tiptap) th:not([data-sw-bg]) { background: #1e293b; color: #e2e8f0; }
+:is(.dark .ui-v2, .ui-v2.dark) :is(.sw-content, .tiptap) :is(table, th, td) { border-color: var(--v2-line) !important; }
+:is(.dark .ui-v2, .ui-v2.dark) :is(.sw-content, .tiptap) th:not([data-sw-bg]) { background: var(--v2-sub); }
+.dark :is(.sw-content, .tiptap) a:not(.sw-link, .sw-td-link, .sw-log-link, [data-card-id], [data-sw-fg]) { color: #93c5fd; }
+.dark .sw-content :is(a[data-card-id], .sw-link) { background: rgba(14,165,233,.14); color: #bae6fd; border-color: rgba(103,232,249,.28); }
+.dark .sw-content .sw-td-link { background: rgba(59,130,246,.15); color: #93c5fd; border-color: rgba(96,165,250,.3); }
+.dark .sw-content .sw-log-link { background: rgba(139,92,246,.15); color: #c4b5fd; border-color: rgba(167,139,250,.3); }
+
+/* 인쇄(한장 보기 인쇄)는 종이가 흰색이므로 라이트 값 */
+@media print {
+  .dark :is(.sw-content, .tiptap) [data-sw-fg] { color: var(--sw-fg-l) !important; }
+  .dark :is(.sw-content, .tiptap) [data-sw-bg] { background-color: var(--sw-bg-l) !important; }
 }
 
 /* 아이콘 버튼 공통 */

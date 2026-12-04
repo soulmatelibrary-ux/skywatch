@@ -82,7 +82,7 @@ export function AdditionalWorkerSelector({ participants, onChange, users, dutyUs
         </button>
 
         {primaryParticipant && (
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-[12px] text-blue-700">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-[12px] text-blue-700 dark:bg-blue-500/10 dark:border-blue-500/40 dark:text-blue-300">
             <span>{users.find(user => user.id === primaryParticipant.user_id)?.name ?? '미선택'}</span>
             <button type="button" onClick={() => removeParticipant(primaryParticipant.user_id)} className="text-blue-400 hover:text-blue-700">
               ×
@@ -93,7 +93,7 @@ export function AdditionalWorkerSelector({ participants, onChange, users, dutyUs
         {additionalParticipants.map(participant => {
           const user = users.find(item => item.id === participant.user_id);
           return (
-            <div key={participant.user_id} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] text-slate-600">
+            <div key={participant.user_id} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] text-slate-600 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-300">
               <span>{user ? `${user.name} (${formatTeam(user.team)})` : participant.user_id}</span>
               <button type="button" onClick={() => removeParticipant(participant.user_id)} className="text-slate-400 hover:text-slate-700">
                 ×

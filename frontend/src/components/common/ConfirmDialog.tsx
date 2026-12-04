@@ -31,13 +31,13 @@ export function ConfirmDialog({
       className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm px-4"
       onClick={e => { if (e.target === e.currentTarget) onCancel(); }}
     >
-      <div className="bg-white rounded-xl shadow-xl border border-slate-200 p-6 w-full max-w-sm">
-        <h3 className="text-[17px] font-bold text-slate-800 mb-2">{title}</h3>
-        <p className="text-[15px] text-slate-600 leading-relaxed">{message}</p>
+      <div className="bg-white rounded-xl shadow-xl border border-slate-200 p-6 w-full max-w-sm dark:bg-slate-800 dark:border-slate-700">
+        <h3 className="text-[17px] font-bold text-slate-800 mb-2 dark:text-slate-100">{title}</h3>
+        <p className="text-[15px] text-slate-600 leading-relaxed dark:text-slate-300">{message}</p>
         <div className="flex gap-3 mt-5 justify-end">
           <button
             onClick={onCancel}
-            className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-[14px] font-medium hover:bg-slate-50 transition"
+            className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-[14px] font-medium hover:bg-slate-50 transition dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             {cancelLabel}
           </button>

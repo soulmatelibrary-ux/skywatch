@@ -45,7 +45,7 @@ export function LogRefRow({ log, detail, cards, keyword, onSelect, onOpenCard }:
               className="block w-full rounded-xl border border-cyan-300/75 bg-slate-50 px-3 py-2 text-left transition hover:border-cyan-400 hover:bg-white dark:border-cyan-300/35 dark:bg-slate-900 dark:hover:bg-slate-800 v2:rounded-md v2:border-[var(--v2-line-soft)] v2:bg-[var(--v2-sub)] v2:hover:border-[var(--v2-line)] v2:hover:bg-[var(--v2-hover)]"
             >
               <div className="flex items-center gap-2 mb-1">
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold v2:text-[12px] ${STATUS_CLS[card.status] ?? 'bg-slate-100 text-slate-600'}`}>
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold v2:text-[12px] ${STATUS_CLS[card.status] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
                   {STATUS_LABEL[card.status] ?? card.status}
                 </span>
                 {card.category_name && (

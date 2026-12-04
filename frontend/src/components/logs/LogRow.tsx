@@ -35,7 +35,7 @@ function highlightSearchTerms(text: string, query?: string): ReactNode {
   const parts = text.split(pattern);
   return parts.map((part, i) =>
     pattern.test(part) ? (
-      <span key={i} className="bg-yellow-200 font-semibold">{part}</span>
+      <span key={i} className="bg-yellow-200 font-semibold dark:bg-yellow-500/25">{part}</span>
     ) : (
       <span key={i}>{part}</span>
     )
@@ -112,7 +112,7 @@ export function LogRow({ log, onClick, searchMethods, searchSnippet, searchQuery
     setTimeout(() => setCopied(false), 1500);
   }, [log.id]);
 
-  const shiftCls = SHIFT_COLOR[log.shift_type] ?? 'bg-slate-100 text-slate-600';
+  const shiftCls = SHIFT_COLOR[log.shift_type] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
   const date = log.date.replace(/-/g, '.');
   const normalizedTags = (log.tags ?? []).map(t => t.trim()).filter(Boolean);
   const representativeCategory = normalizedTags.length > 0 ? normalizedTags[0] : (log.title ?? '');
@@ -155,7 +155,7 @@ export function LogRow({ log, onClick, searchMethods, searchSnippet, searchQuery
           {searchMethods && searchMethods.size > 0 && (
             <div className="flex gap-1 mt-1 flex-wrap">
               {searchMethods.has('vector') && (
-                <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-blue-100 text-blue-700 border border-blue-300">
+                <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-blue-100 text-blue-700 border border-blue-300 dark:bg-blue-500/15 dark:border-blue-500/40 dark:text-blue-300">
                   벡터 검색
                 </span>
               )}

@@ -3,9 +3,9 @@ import type { UserSimple } from '../../services/api/usersApi';
 import { formatDueDateDisplay, isDueOverdue } from '../../utils/taskDate';
 
 const IMP_BADGE: Record<string, string> = {
-  high: 'bg-red-100 text-red-700',
-  normal: 'bg-amber-100 text-amber-700',
-  low: 'bg-green-100 text-green-700',
+  high: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
+  normal: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
+  low: 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300',
 };
 
 const IMP_LABEL: Record<string, string> = {
@@ -60,7 +60,7 @@ export function TaskList({ tasks, selectedId, users, currentUserId, onSelect, sh
               )}
               <p className="flex-1 text-[14px] font-semibold text-slate-800 dark:text-slate-100 leading-snug line-clamp-2">{task.title}</p>
               {task.recipients.includes(currentUserId) && (
-                <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 mt-0.5">담당</span>
+                <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 mt-0.5 dark:bg-blue-500/15 dark:text-blue-300">담당</span>
               )}
               {task.sender_id === currentUserId && (
                 <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 mt-0.5">등록</span>
