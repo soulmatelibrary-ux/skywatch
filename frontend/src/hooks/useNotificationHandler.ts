@@ -4,6 +4,7 @@ import type { Notification } from '../types/notification';
 import type { ApiResponse } from '../types';
 import { cardApi } from '../services/api/logApi';
 import { apiClient } from '../services/api/client';
+import { openLogPopup } from '../utils/openLogPopup';
 
 export function useNotificationHandler() {
   const navigate = useNavigate();
@@ -23,7 +24,8 @@ export function useNotificationHandler() {
         const res = await cardApi.get(notif.ref_id);
         const logId = res.data.data?.log_id;
         if (logId) {
-          navigate(`/logs?openLogId=${logId}`);
+          // 일지 알림은 뒤 화면을 바꾸지 않고 일지 보기 창만 연다
+          openLogPopup(logId, notif.ref_id);
           return;
         }
       } catch {
@@ -36,7 +38,7 @@ export function useNotificationHandler() {
         const res = await apiClient.get<ApiResponse<{ log_id: number }>>(`/comments/${notif.ref_id}/log-id`);
         const logId = res.data.data?.log_id;
         if (logId) {
-          navigate(`/logs?openLogId=${logId}`);
+          openLogPopup(logId);
           return;
         }
       } catch {
@@ -45,7 +47,7 @@ export function useNotificationHandler() {
     }
 
     if (notif.ref_type === 'log' && notif.ref_id) {
-      navigate(`/logs?openLogId=${notif.ref_id}`);
+      openLogPopup(notif.ref_id);
       return;
     }
 

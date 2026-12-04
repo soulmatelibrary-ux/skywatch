@@ -8,6 +8,7 @@ import { useNotifications } from '../hooks/useNotifications';
 import { apiClient } from '../services/api/client';
 import { notificationApi } from '../services/api/notificationApi';
 import { useNotifStore } from '../store/notifStore';
+import { openLogPopup } from '../utils/openLogPopup';
 import type { ApiResponse, Pagination } from '../types';
 import type { Notification } from '../types/notification';
 
@@ -54,11 +55,13 @@ export function NotificationsPage() {
 
   useEffect(() => { void fetchPage(page, q, appliedDateFrom, appliedDateTo); }, [page, q, appliedDateFrom, appliedDateTo, fetchPage]);
 
-  useEffect(() => {
-    if (unreadCount > 0) {
-      void markAllRead();
-    }
-  }, [unreadCount, markAllRead]);
+  // 일괄 확인 완료 — 서버·종 숫자와 이 화면 목록을 함께 확인 처리
+  const pageUnread = notifications.filter(n => !n.read_at).length;
+  const handleReadAll = async () => {
+    await markAllRead();
+    const now = new Date().toISOString();
+    setNotifications(prev => prev.map(n => (n.read_at ? n : { ...n, read_at: now })));
+  };
 
   const handleSearch = () => {
     setPage(1);
@@ -91,13 +94,19 @@ export function NotificationsPage() {
       return;
     }
 
+    // 일지 알림은 알림 화면을 그대로 두고 일지 보기 창만 연다
     if (notif.ref_type === 'comment' && notif.ref_id) {
       const logId = await resolveCommentLogId(notif.ref_id);
-      if (logId) { navigate(`/logs?openLogId=${logId}`); return; }
+      if (logId) {
+        openLogPopup(logId);
+        if (!notif.read_at) await handleRead(notif.id);
+        return;
+      }
     }
 
     if (notif.ref_type === 'log' && notif.ref_id) {
-      navigate(`/logs?openLogId=${notif.ref_id}`);
+      openLogPopup(notif.ref_id); // 창부터 열어 팝업 차단을 피한다
+      if (!notif.read_at) await handleRead(notif.id);
       return;
     }
 
@@ -147,10 +156,11 @@ export function NotificationsPage() {
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={markAllRead}
-                className="px-3 py-2 text-[12px] rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+                onClick={handleReadAll}
+                disabled={pageUnread === 0 && unreadCount === 0}
+                className="px-3 py-2 text-[12px] font-semibold rounded-lg border border-blue-700 bg-blue-700 text-white hover:bg-blue-800 disabled:border-slate-300 disabled:bg-white disabled:text-slate-500 disabled:cursor-default dark:border-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 dark:disabled:border-slate-600 dark:disabled:bg-slate-900 dark:disabled:text-slate-400 transition"
               >
-                전체 읽음 처리
+                {pageUnread > 0 ? `모두 확인 완료 (${pageUnread})` : '모두 확인 완료'}
               </button>
               <button
                 onClick={handleDeleteRead}
