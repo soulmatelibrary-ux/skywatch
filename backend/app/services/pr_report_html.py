@@ -10,6 +10,8 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image, Paragraph, Spacer, Table, TableStyle
 
+from app.services.pr_report_color import font_open
+
 _DATA_IMAGE = re.compile(r"^data:image/(png|jpe?g|gif|bmp);base64,(.+)$", re.I | re.S)
 _INLINE = {"b": "b", "strong": "b", "i": "i", "em": "i", "u": "u", "s": "strike"}
 _BLOCK = {"p", "div", "h1", "h2", "h3", "h4", "li", "blockquote", "pre"}
@@ -51,6 +53,7 @@ class _Builder(HTMLParser):
         self.cell: list | None = None
         self.header_rows: set[int] = set()
         self.depth = 0  # 표 칸 안에 들어 있는 표의 깊이
+        self.fonts: list[bool] = []  # span·mark·font 마다 <font> 를 열었는지 (닫을 때 짝 맞춤)
 
     def _nested(self, tag: str, start: bool) -> bool:
         """표 칸 안의 표(한글·워드 중첩 표)는 행마다 'a | b' 문단으로 펼쳐 바깥 칸에 넣는다."""
@@ -76,7 +79,7 @@ class _Builder(HTMLParser):
         try:
             para = Paragraph(text, self.style)
         except ValueError:  # 서식 태그가 어긋난 경우 글자만 살린다
-            para = Paragraph(re.sub(r"</?(b|i|u|strike)>", "", text), self.style)
+            para = Paragraph(re.sub(r"</?(b|i|u|strike|font)[^>]*>", "", text), self.style)
         self._target().append(para)
 
     def handle_starttag(self, tag, attrs):
@@ -85,6 +88,10 @@ class _Builder(HTMLParser):
             return
         if tag in _INLINE:
             self.buf.append(f"<{_INLINE[tag]}>")
+        elif tag in ("span", "mark", "font"):
+            opened = font_open(tag, a)
+            self.fonts.append(bool(opened))
+            self.buf.append(opened)
         elif tag == "br":
             self.buf.append("<br/>")
         elif tag in ("ul", "ol"):
@@ -124,6 +131,9 @@ class _Builder(HTMLParser):
             return
         if tag in _INLINE:
             self.buf.append(f"</{_INLINE[tag]}>")
+        elif tag in ("span", "mark", "font"):
+            if self.fonts and self.fonts.pop():
+                self.buf.append("</font>")
         elif tag in ("ul", "ol"):
             self._flush()
             if self.lists:
