@@ -30,6 +30,8 @@ const IssuesPage = lazy(() => import('./pages/IssuesPage').then(m => ({ default:
 const PrBatchesPage = lazy(() => import('./pages/PrBatchesPage').then(m => ({ default: m.PrBatchesPage })));
 const SearchPage = lazy(() => import('./pages/SearchPage').then(m => ({ default: m.SearchPage })));
 const TechDocsPopupPage = lazy(() => import('./pages/TechDocsPopupPage').then(m => ({ default: m.TechDocsPopupPage })));
+const ChangeSetPopupPage = lazy(() => import('./pages/ChangeSetPopupPage').then(m => ({ default: m.ChangeSetPopupPage })));
+const DeploySetPopupPage = lazy(() => import('./pages/DeploySetPopupPage').then(m => ({ default: m.DeploySetPopupPage })));
 const ShiftSectionPage = lazy(() => import('./pages/shiftlog/ShiftSectionPage').then(m => ({ default: m.ShiftSectionPage })));
 const ShiftWritePage = lazy(() => import('./pages/shiftlog/ShiftWritePage').then(m => ({ default: m.ShiftWritePage })));
 const ShiftReadPage = lazy(() => import('./pages/shiftlog/ShiftReadPage').then(m => ({ default: m.ShiftReadPage })));
@@ -63,6 +65,8 @@ function AppRoutes() {
       ) : (
         <Routes>
           <Route path="/tech-docs-popup" element={<TechDocsPopupPage />} />
+          <Route path="/tech-docs/change-sets/:id" element={<ChangeSetPopupPage />} />
+          <Route path="/tech-docs/deploy-sets/:id" element={<DeploySetPopupPage />} />
           <Route path="/skynet/today-docs-popup" element={<SkynetTodayDocsPopupPage />} />
           <Route path="/skynet/today-board-popup" element={<SkynetTodayBoardPopupPage />} />
           <Route path="/logs/create-popup" element={<LogCreatePopupPage />} />

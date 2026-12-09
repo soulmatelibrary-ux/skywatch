@@ -1,0 +1,128 @@
+// 변경 건 보기 "1년 보기" 몸통 (작업 024): 왼쪽 192(전환 + 거르기 셋 + 대상 이력) | 나머지 한 칸.
+// 한 칸이 1년 보기 ↔ 올리기 ↔ 묶음 자세히 ↔ 심의 건 자세히(+대상 이력·버전 모아 보기)로 바뀐다. 960 과 1600 이 같은 흐름.
+import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import type { ChangeSetWorkspace } from '../../../hooks/useChangeSetWorkspace';
+import type { UploadPreset } from '../../../hooks/useCommitteeUpload';
+import { useDeployActions } from '../../../hooks/useDeployActions';
+import { useUIStore } from '../../../store/uiStore';
+import { useDeployOptions, useDeployYear } from '../../../hooks/useDeployQueries';
+import { useRecentTargets } from '../../../hooks/useRecentTargets';
+import { NO_YEAR_FILTERS, type YearFilters } from '../../../utils/deployStatus';
+import { targetOf, type DatePick } from '../../../utils/deployPick';
+import { pickFiles } from '../../../utils/pickFiles';
+import { ChangeSetCreateForm } from './ChangeSetCreateForm';
+import { ChangeSetDetail } from './ChangeSetDetail';
+import { CommitteeUploadSheet } from './CommitteeUploadSheet';
+import { DeploySetDetail } from './DeploySetDetail';
+import { DeployYearFilters } from './DeployYearFilters';
+import { DeployYearView } from './DeployYearView';
+import type { MissingTarget } from './DeployYearRow';
+import { PendingSets } from './PendingSets';
+import { TargetHistory } from './TargetHistory';
+import { TargetLookup } from './TargetLookup';
+import { VersionSummary } from './VersionSummary';
+
+interface Props {
+  ws: ChangeSetWorkspace;
+  switcher: ReactNode;
+  categoryName: (code: string | null) => string;
+  onOpenDoc: (techDocId: number) => void;
+}
+
+const MISSING_LABEL = { request: '심의 요청', result: '심의 결과', plan: '적용 계획', applied: '적용 결과', confirm: '2주 확인' } as const;
+
+export function ChangeSetYearMode({ ws, switcher, categoryName, onOpenDoc }: Props) {
+  const [params] = useSearchParams();
+  const [year, setYear] = useState<number | null>(() => Number(params.get('year')) || null);
+  const [filters, setFilters] = useState<YearFilters>(NO_YEAR_FILTERS);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [upload, setUpload] = useState<{ files: File[]; preset?: UploadPreset } | null>(null);
+  const [pendingOpen, setPendingOpen] = useState(false);
+  const [pendingPick, setPendingPick] = useState<{ pick: DatePick; n: number }>({ pick: { mode: 'none' }, n: 0 });
+  const recent = useRecentTargets();
+  const yearQ = useDeployYear(year, true);   // 자세히를 보는 동안에도 읽어 둔다([＋ 담기] 대상 확인)
+  const [years, setYears] = useState<number[]>([]);   // 연도를 바꾸는 동안 고르기 목록 유지(리뷰 F17)
+  if (yearQ.data && yearQ.data.years.join() !== years.join()) setYears(yearQ.data.years);
+  const addToast = useUIStore(s => s.addToast);
+  const { data: options } = useDeployOptions(pendingOpen);
+  const act = useDeployActions();
+  const pushSet = (id: number) => ws.openSet(id, true);
+  const back = { label: ws.backLabel ?? '1년 보기', onClick: ws.backLabel ? ws.goBack : ws.toList };
+  const startUpload = (files: File[], preset?: UploadPreset) => setUpload({ files, preset });
+
+  const onMissing = async (t: MissingTarget) => {
+    const files = await pickFiles();
+    if (!files.length) return;
+    startUpload(files, 'deploySetId' in t
+      ? { deploySetId: t.deploySetId, kind: t.kind, label: `${MISSING_LABEL[t.kind]} 문서 — 이 배포 묶음에 붙임` }
+      : { changeSetId: t.changeSetId, kind: t.kind, label: `${MISSING_LABEL[t.kind]} 문서 — 이 심의 건에 붙임` });
+  };
+  const assign = async (ids: number[], pick: DatePick) => {
+    const t = targetOf([pick]);
+    const ok = t.ids.length ? await act.addItems(t.ids[0], ids) : await act.create({ ...t.creates[0], change_set_ids: ids });
+    return !!ok;
+  };
+
+  /** [＋ 담기]: 배포일 없는 심의 건이 없으면 짧게 알리고 그대로(리뷰 F15), 있으면 올해 1년 보기 "배포일 없음"을 그 묶음으로 펼침 */
+  const addSets = (id: number) => {
+    const d = yearQ.data;
+    if (d && d.year === new Date().getFullYear() && !d.pending.length) { addToast('배포일 없는 심의 건이 없습니다.', 'info'); return; }
+    setYear(null);
+    setPendingPick(p => ({ pick: { mode: 'existing', id }, n: p.n + 1 }));
+    setPendingOpen(true);
+    ws.toList();
+  };
+  /** 2주 지남 거르기: 지난 묶음이 지금 연도에 없으면 가장 최근 지난 연도로(리뷰 F4) */
+  const lateFilter = (lateYears: number[]) => {
+    setFilters({ ...NO_YEAR_FILTERS, late: true });
+    if (lateYears.length && !lateYears.includes(yearQ.data?.year ?? 0)) setYear(Math.max(...lateYears));
+  };
+
+  let main: ReactNode;
+  if (upload) {
+    main = <CommitteeUploadSheet key={upload.files.map(f => f.name).join('|')} files={upload.files} preset={upload.preset}
+      onClose={() => setUpload(null)}
+      onDone={ids => { setUpload(null); if (!upload.preset && ids[0]) setOpenKey(`d${ids[0]}`); }} />;
+  } else if (ws.creating) {
+    main = <ChangeSetCreateForm key={`new-${ws.creating.docId ?? 'blank'}`} docId={ws.creating.docId} categoryName={categoryName}
+      back={{ label: '그만두기', onClick: ws.toList }} onDirtyChange={ws.setDirty} onCancel={ws.cancelCreate} onCreated={ws.created} />;
+  } else if (ws.pane?.k === 'deploy') {
+    main = <DeploySetDetail key={ws.pane.id} id={ws.pane.id} back={back} onOpenDoc={onOpenDoc} onOpenSet={pushSet} onUpload={startUpload}
+      onAddSets={addSets}
+      onDeleted={ws.toList} />;
+  } else if (ws.pane?.k === 'set') {
+    main = <ChangeSetDetail key={ws.pane.id} id={ws.pane.id} back={back} setTitle q={ws.list.q || undefined} onOpenDoc={onOpenDoc}
+      onOpenSet={pushSet} onOpenTarget={(k, n) => ws.openTarget(k, n, true)} onOpenVersion={v => ws.openVersion(v, true)}
+      onOpenDeploy={id => ws.openDeploy(id, true)} onUpload={startUpload}
+      onDeleted={ws.toList} onMissing={ws.toList} onDirtyChange={ws.setDirty} />;
+  } else if (ws.pane?.k === 'target') {
+    main = <TargetHistory key={`${ws.pane.kind}|${ws.pane.name}`} kind={ws.pane.kind} name={ws.pane.name} back={back}
+      onOpenSet={pushSet} onOpenDoc={onOpenDoc} onSeen={recent.remember} />;
+  } else if (ws.pane?.k === 'version') {
+    main = <VersionSummary key={ws.pane.version} version={ws.pane.version} back={back} onOpenSet={pushSet} onOpenTarget={(k, n) => ws.openTarget(k, n, true)} />;
+  } else {
+    main = (
+      <DeployYearView data={yearQ.data} status={yearQ.status} reload={yearQ.reload} onYear={setYear} year={year} years={years}
+        filters={filters} onClearFilters={() => setFilters(NO_YEAR_FILTERS)} onLateFilter={lateFilter}
+        openKey={openKey} onToggle={k => setOpenKey(o => (o === k ? null : k))} onGroupList={() => ws.setGroup('set')}
+        onFiles={files => startUpload(files)} onOpenDoc={onOpenDoc} onOpenDeploy={id => ws.openDeploy(id)} onOpenSet={id => ws.openSet(id)}
+        onMissing={t => void onMissing(t)}
+        pending={yearQ.data && (yearQ.data.pending.length > 0) && (
+          <PendingSets key={pendingPick.n} items={yearQ.data.pending} options={options} open={pendingOpen} onOpenChange={setPendingOpen}
+            initialPick={pendingPick.pick} onAssign={assign} onOpenDoc={onOpenDoc} onMissing={t => void onMissing(t)} />
+        )} />
+    );
+  }
+
+  return (
+    <div className="sw-td-body flex min-h-0 flex-1">
+      <aside className="sw-print-hide flex w-48 shrink-0 flex-col border-r border-slate-200/90 bg-slate-50/75 dark:border-slate-700/85 dark:bg-[#0f172a] v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)]">
+        {switcher}
+        <DeployYearFilters value={filters} onChange={setFilters}
+          footer={<TargetLookup recent={recent.items} onOpen={(kind, name) => ws.openTarget(kind, name)} />} />
+      </aside>
+      <main className="@container flex min-w-0 flex-1 flex-col bg-white dark:bg-slate-900 v2:bg-[var(--v2-panel)]" aria-label="배포 1년 보기">{main}</main>
+    </div>
+  );
+}

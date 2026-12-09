@@ -11,14 +11,20 @@ export function PrBatchItemDetail({ item }: { item: PrBatchItem }) {
   ].filter((block): block is [string, string] => Boolean(block[1]?.trim()));
 
   if (!blocks.length) {
-    return <p className="px-3 pb-3 pt-2 text-[12px] text-slate-400 border-t border-slate-100 dark:border-slate-700">
-      입력된 PR 내용이 없습니다. 개별 PR 을 연결하면 상세 내용이 여기에 표시됩니다.
-    </p>;
+    return (
+      <p className="border-t border-slate-200/75 bg-slate-50/60 px-3.5 py-2.5 text-[12px] text-slate-500 dark:border-slate-700/80 dark:bg-slate-800/40 dark:text-slate-400 v2:border-[var(--v2-line-soft)] v2:bg-[var(--v2-bg)]">
+        입력된 PR 내용이 없습니다. 개별 PR 을 연결하면 상세 내용이 여기에 표시됩니다.
+      </p>
+    );
   }
-  return <div className="px-3 pb-3 grid gap-3 border-t border-slate-100 dark:border-slate-700 pt-2 @2xl:grid-cols-2">
-    {blocks.map(([label, text]) => <div key={label} className="min-w-0">
-      <p className="text-[10px] font-medium text-slate-400 mb-1">{label}</p>
-      <RichContentView content={text} className="text-[12px] text-slate-600 dark:text-slate-300 break-words" />
-    </div>)}
-  </div>;
+  return (
+    <div className="grid gap-3 border-t border-slate-200/75 bg-slate-50/60 px-3.5 py-3 @2xl:grid-cols-2 dark:border-slate-700/80 dark:bg-slate-800/40 v2:border-[var(--v2-line-soft)] v2:bg-[var(--v2-bg)]">
+      {blocks.map(([label, text]) => (
+        <div key={label} className="min-w-0">
+          <p className="mb-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">{label}</p>
+          <RichContentView content={text} className="break-words text-[12.5px] text-slate-700 dark:text-slate-200" />
+        </div>
+      ))}
+    </div>
+  );
 }

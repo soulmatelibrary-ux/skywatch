@@ -14,10 +14,11 @@ from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.pr_batch import (
     PrBatchCreate, PrBatchItemCreate, PrBatchItemsBulkCreate, PrBatchItemUpdate, PrBatchUpdate,
-    PrVerificationResultUpdate, PrVerificationSave,
+    PrVerificationCoverUpdate, PrVerificationResultUpdate, PrVerificationSave,
 )
 from app.services import pr_batch_list_service as list_svc
 from app.services import pr_batch_write_service as write_svc
+from app.services import pr_verification_cover_service as cover_svc
 from app.services import pr_verification_service as verification_svc
 from app.services import pr_workbook_import_service as import_svc
 
@@ -177,6 +178,25 @@ def update_verification_result(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return ApiResponse.ok(data=None)
+
+
+@router.patch("/verifications/{verification_id}/cover-result", response_model=ApiResponse[None])
+def update_verification_cover(
+    verification_id: int,
+    body: PrVerificationCoverUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """첫 장 검증결과만 고친다 (본인·관리자). 보고서 PDF 도 다시 만든다."""
+    try:
+        cover_svc.set_cover_result(db, verification_id, current_user, body.cover_result)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return ApiResponse.ok(data=None, message="첫 장 검증결과를 저장하고 보고서를 다시 만들었습니다")
 
 
 @router.delete("/verifications/{verification_id}", response_model=ApiResponse[None])

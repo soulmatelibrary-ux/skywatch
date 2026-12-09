@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { useAuthInit } from '../hooks/useAuth';
 import { useAuthStore } from '../store/authStore';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { SkywatchBrandIcon } from '../components/common/SkywatchBrandIcon';
 import { IssueDetailPanel } from '../components/issues/IssueDetailPanel';
 import { IssueForm } from '../components/issues/IssueForm';
+import { PR_BTN, PR_BTN_SM } from '../components/issues/PrSectionBar';
 import { useIssueDetail } from '../hooks/useIssueDetail';
 import { issueApi } from '../services/api/issueApi';
 import { useUIStore } from '../store/uiStore';
@@ -34,7 +36,7 @@ export function IssueViewPopupPage() {
 
   if (authLoading) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-white dark:bg-slate-900">
+      <div className="fixed inset-0 flex items-center justify-center bg-white dark:bg-slate-900 v2:bg-[var(--v2-bg)]">
         <LoadingSpinner size={36} />
       </div>
     );
@@ -56,9 +58,7 @@ export function IssueViewPopupPage() {
       broadcast('issue-updated');
       await refresh();
       setMode('detail');
-    } catch {
-      addToast('수정에 실패했습니다.', 'error');
-    }
+    } catch { addToast('수정에 실패했습니다.', 'error'); }
   }
 
   async function handleDelete() {
@@ -67,81 +67,59 @@ export function IssueViewPopupPage() {
       await issueApi.remove(issueId);
       broadcast('issue-deleted');
       window.close();
-    } catch {
-      addToast('삭제에 실패했습니다.', 'error');
-    }
+    } catch { addToast('삭제에 실패했습니다.', 'error'); }
   }
 
   async function handleAddComment(content: string) {
     if (!issueId) return;
-    try {
-      await issueApi.addComment(issueId, content);
-      await refresh();
-    } catch {
-      addToast('코멘트 등록에 실패했습니다.', 'error');
-    }
+    try { await issueApi.addComment(issueId, content); await refresh(); }
+    catch { addToast('코멘트 등록에 실패했습니다.', 'error'); }
   }
 
   async function handleDeleteComment(commentId: number) {
-    try {
-      await issueApi.deleteComment(commentId);
-      await refresh();
-    } catch {
-      addToast('코멘트 삭제에 실패했습니다.', 'error');
-    }
+    try { await issueApi.deleteComment(commentId); await refresh(); }
+    catch { addToast('코멘트 삭제에 실패했습니다.', 'error'); }
   }
 
   async function handleUploadFile(file: File) {
     if (!issueId) return;
-    if (file.size > MAX_FILE_SIZE) {
-      addToast('파일 크기는 20MB를 초과할 수 없습니다.', 'error');
-      return;
-    }
-    try {
-      await issueApi.uploadAttachment(issueId, file);
-      await refresh();
-    } catch {
-      addToast('파일 업로드에 실패했습니다.', 'error');
-    }
+    if (file.size > MAX_FILE_SIZE) { addToast('파일 크기는 20MB를 초과할 수 없습니다.', 'error'); return; }
+    try { await issueApi.uploadAttachment(issueId, file); await refresh(); }
+    catch { addToast('파일 업로드에 실패했습니다.', 'error'); }
   }
 
   async function handleDeleteAttachment(attId: number) {
-    try {
-      await issueApi.deleteAttachment(attId);
-      await refresh();
-    } catch {
-      addToast('파일 삭제에 실패했습니다.', 'error');
-    }
+    try { await issueApi.deleteAttachment(attId); await refresh(); }
+    catch { addToast('파일 삭제에 실패했습니다.', 'error'); }
   }
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-white dark:bg-slate-900">
-      <div className="px-4 py-2 border-b border-slate-200 dark:border-slate-700 shrink-0 flex items-center justify-between bg-white dark:bg-slate-900">
-        <h1 className="text-[14px] font-bold text-slate-700 dark:text-slate-200">PR관리 상세</h1>
-        <button
-          type="button"
-          onClick={() => window.close()}
-          className="text-[12px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-        >
+    <div className="fixed inset-0 flex flex-col bg-white dark:bg-slate-900 v2:bg-[var(--v2-panel)]">
+      <header className="flex min-h-[50px] shrink-0 items-center justify-between gap-3 border-b border-slate-200/90 bg-white px-4 py-2 dark:border-slate-700/85 dark:bg-[#1e293b] v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
+        <div className="flex min-w-0 items-center gap-2">
+          <SkywatchBrandIcon size={22} />
+          <h1 className="text-[15px] font-bold text-slate-800 dark:text-slate-100 v2:text-[var(--v2-text)]">PR관리 상세</h1>
+          {(issue?.kac_pr_no || issue?.lm_pr_no) && (
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              {issue.kac_pr_no || issue.lm_pr_no}
+            </span>
+          )}
+        </div>
+        <button type="button" onClick={() => window.close()} className={PR_BTN_SM}>
           닫기
         </button>
-      </div>
-      <div className="flex-1 min-h-0 overflow-hidden">
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-hidden">
         {issueLoading && (
-          <div className="flex items-center justify-center h-full">
+          <div className="flex h-full items-center justify-center">
             <LoadingSpinner size={28} />
           </div>
         )}
         {!issueLoading && issueError && (
-          <div className="flex flex-col items-center justify-center h-full gap-4">
-            <p className="text-slate-500 dark:text-slate-400 text-[14px]">데이터를 불러오지 못했습니다.</p>
-            <button
-              type="button"
-              onClick={() => window.close()}
-              className="text-[13px] px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-            >
-              닫기
-            </button>
+          <div className="flex h-full flex-col items-center justify-center gap-3">
+            <p className="text-[13.5px] text-slate-600 dark:text-slate-400">데이터를 불러오지 못했습니다.</p>
+            <button type="button" onClick={() => window.close()} className={PR_BTN}>닫기</button>
           </div>
         )}
         {issue && mode === 'detail' && (

@@ -17,8 +17,9 @@ import { RotationManager } from '../components/settings/RotationManager';
 import { VectorManager } from '../components/settings/VectorManager';
 import { DailyImportManager } from '../components/settings/DailyImportManager';
 import { DownloadSettingsManager } from '../components/settings/DownloadSettingsManager';
+import { BarFxSettingsManager } from '../components/settings/BarFxSettingsManager';
 
-type Tab = 'categories' | 'statuses' | 'users' | 'notices' | 'backup' | 'carryover' | 'vector' | 'system' | 'rotation' | 'dailyImport' | 'download';
+type Tab = 'categories' | 'statuses' | 'users' | 'notices' | 'backup' | 'carryover' | 'vector' | 'system' | 'rotation' | 'dailyImport' | 'download' | 'barFx';
 
 export function SettingsPage() {
   const [tab, setTab] = useState<Tab>('categories');
@@ -72,6 +73,7 @@ export function SettingsPage() {
           {isAdmin && tabBtn('rotation', '근무순환 설정', 'v2:order-[5]')}
           {isAdmin && tabBtn('dailyImport', '업무일지 가져오기', 'v2:order-[13]')}
           {isAdmin && tabBtn('system', '시스템 관리', 'v2:order-[14]')}
+          {tabBtn('barFx', '상단 바 효과', 'v2:order-[5]')}
           {group('사용자·공지', 'v2:order-[6]')}
           {isAdmin && group('시스템', 'v2:order-[10]')}
         </nav>
@@ -90,6 +92,7 @@ export function SettingsPage() {
           {tab === 'rotation' && isAdmin && <RotationManager />}
           {tab === 'dailyImport' && isAdmin && <DailyImportManager />}
           {tab === 'system' && isAdmin && <SystemManager />}
+          {tab === 'barFx' && <BarFxSettingsManager />}
         </div>
       </div>
     </div>

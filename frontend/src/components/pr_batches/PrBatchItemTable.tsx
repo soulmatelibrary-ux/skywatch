@@ -4,6 +4,7 @@ import type { PrBatchItem, PrBatchItemCreate, PrBatchItemKind, PrBatchItemStatus
 import type { IssueListItem } from '../../types/issue';
 import { useUIStore } from '../../store/uiStore';
 import { usePrCatalogImport } from '../../hooks/usePrCatalogImport';
+import { PR_BTN_SM, PR_CARD, PR_INPUT, PR_PRIMARY_SM } from '../issues/PrSectionBar';
 import { PrBatchIssuePicker } from './PrBatchIssuePicker';
 import { PrBatchItemActions, PrBatchItemEmpty } from './PrBatchItemActions';
 import { PrBatchItemDetail } from './PrBatchItemDetail';
@@ -12,15 +13,14 @@ const ITEM_STATUSES: PrBatchItemStatus[] = ['대기', '수정완료', '반환', 
 const ITEM_KINDS: PrBatchItemKind[] = ['기본기능', '수정사항 연동', '개별 PR'];
 
 const STATUS_CLS: Record<PrBatchItemStatus, string> = {
-  대기:    'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
-  수정완료: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
-  반환:    'bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300',
-  보류:    'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300',
+  대기: 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-500/15 dark:bg-slate-700/75 dark:text-slate-300 dark:ring-slate-500/25',
+  수정완료: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25',
+  반환: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-400/25',
+  보류: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
 };
 
 const EMPTY: PrBatchItemCreate = {
-  item_kind: '개별 PR',
-  kac_pr_no: '', lm_pr_no: '', title: '',
+  item_kind: '개별 PR', kac_pr_no: '', lm_pr_no: '', title: '',
   agreed_content: '', actual_fix: '', verify_method: '', item_status: '대기',
 };
 
@@ -43,7 +43,7 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
   const addToast = useUIStore(s => s.addToast);
   const runCatalogImport = usePrCatalogImport(batchId, onChanged);
 
-  const importing = useRef(false);  // 반영이 끝나기 전에 다른 엑셀을 또 올려 두 요청이 겹치지 않게
+  const importing = useRef(false); // 반영이 끝나기 전에 다른 엑셀을 또 올려 두 요청이 겹치지 않게
   const importCatalog = async (file?: File) => {
     if (!file || importing.current) return;
     importing.current = true;
@@ -51,7 +51,7 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
     finally { importing.current = false; if (catalogInput.current) catalogInput.current.value = ''; }
   };
 
-  const inputCls = 'w-full text-[12px] border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-400/30 focus:border-sky-400';
+  const cellInput = `w-full ${PR_INPUT.replace('h-[32px]', 'h-[28px]').replace('px-2.5 ', 'px-2 ').replace('text-[12.5px]', 'text-[12px]')}`;
 
   const saveNew = async () => {
     if (!newRow?.title) return;
@@ -60,9 +60,7 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
       setNewRow(null);
       addToast('PR 항목이 추가되었습니다', 'success');
       onChanged();
-    } catch {
-      addToast('저장에 실패했습니다', 'error');
-    }
+    } catch { addToast('저장에 실패했습니다', 'error'); }
   };
 
   const saveEdit = async (id: number) => {
@@ -72,9 +70,7 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
       setEditData({});
       addToast('수정되었습니다', 'success');
       onChanged();
-    } catch {
-      addToast('저장에 실패했습니다', 'error');
-    }
+    } catch { addToast('저장에 실패했습니다', 'error'); }
   };
 
   const deleteItem = async (id: number) => {
@@ -104,111 +100,124 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
   };
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between mb-1">
-        <span className="text-[13px] font-medium text-slate-700 dark:text-slate-200">
-          PR 항목 <span className="text-slate-400">({items.length})</span>
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+          PR 항목 <span className="font-normal tabular-nums text-slate-500 dark:text-slate-400">({items.length})</span>
         </span>
-        {!readOnly && items.length > 0 && <PrBatchItemActions onExcel={() => catalogInput.current?.click()}
-          onPick={() => setShowPicker(true)} onAdd={() => setNewRow({ ...EMPTY })} />}
+        {!readOnly && items.length > 0 && (
+          <PrBatchItemActions
+            onExcel={() => catalogInput.current?.click()}
+            onPick={() => setShowPicker(true)}
+            onAdd={() => setNewRow({ ...EMPTY })}
+          />
+        )}
         <input ref={catalogInput} type="file" accept=".xlsx,.xlsm" className="hidden" onChange={e => void importCatalog(e.target.files?.[0])} />
       </div>
 
       {/* 신규 행 입력 */}
       {newRow && (
-        <div className="grid grid-cols-12 gap-1 p-2 bg-sky-50 dark:bg-sky-900/10 rounded-lg border border-sky-200 dark:border-sky-800">
-          <div className="col-span-2"><select className={inputCls} value={newRow.item_kind} onChange={e => setNewRow(r => ({ ...r!, item_kind: e.target.value as PrBatchItemKind }))}>{ITEM_KINDS.map(k => <option key={k}>{k}</option>)}</select></div>
-          <div className="col-span-2"><input className={inputCls} placeholder="KAC PR번호"
-            value={newRow.kac_pr_no ?? ''} onChange={e => setNewRow(r => ({ ...r!, kac_pr_no: e.target.value }))} /></div>
-          <div className="col-span-2"><input className={inputCls} placeholder="제작사 PR번호"
-            value={newRow.lm_pr_no ?? ''} onChange={e => setNewRow(r => ({ ...r!, lm_pr_no: e.target.value }))} /></div>
-          <div className="col-span-4"><input className={inputCls} placeholder="제목 *"
-            value={newRow.title} onChange={e => setNewRow(r => ({ ...r!, title: e.target.value }))} /></div>
+        <div className="grid grid-cols-12 items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50/60 p-2.5 dark:border-sky-400/40 dark:bg-sky-500/10 v2:rounded-md v2:border-[var(--v2-accent)] v2:bg-[var(--v2-accent-soft)]">
+          <div className="col-span-2">
+            <select className={cellInput} value={newRow.item_kind} onChange={e => setNewRow(r => ({ ...r!, item_kind: e.target.value as PrBatchItemKind }))}>
+              {ITEM_KINDS.map(k => <option key={k}>{k}</option>)}
+            </select>
+          </div>
+          <div className="col-span-2">
+            <input className={cellInput} placeholder="KAC PR번호" value={newRow.kac_pr_no ?? ''} onChange={e => setNewRow(r => ({ ...r!, kac_pr_no: e.target.value }))} />
+          </div>
+          <div className="col-span-2">
+            <input className={cellInput} placeholder="제작사 PR번호" value={newRow.lm_pr_no ?? ''} onChange={e => setNewRow(r => ({ ...r!, lm_pr_no: e.target.value }))} />
+          </div>
+          <div className="col-span-3">
+            <input className={cellInput} placeholder="제목 *" value={newRow.title} onChange={e => setNewRow(r => ({ ...r!, title: e.target.value }))} />
+          </div>
           <div className="col-span-1">
-            <select className={inputCls} value={newRow.item_status}
-              onChange={e => setNewRow(r => ({ ...r!, item_status: e.target.value as PrBatchItemStatus }))}>
+            <select className={cellInput} value={newRow.item_status} onChange={e => setNewRow(r => ({ ...r!, item_status: e.target.value as PrBatchItemStatus }))}>
               {ITEM_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
-          <div className="col-span-1 flex gap-0.5 justify-end">
-            <button onClick={saveNew} className="text-[11px] px-1.5 py-0.5 bg-sky-500 text-white rounded hover:bg-sky-600">저장</button>
-            <button onClick={() => setNewRow(null)} className="text-[11px] px-1.5 py-0.5 border border-slate-300 dark:border-slate-600 rounded text-slate-500">취소</button>
+          <div className="col-span-2 flex justify-end gap-1">
+            <button type="button" onClick={() => setNewRow(null)} className={PR_BTN_SM.replace('px-2.5 ', 'px-2 ')}>취소</button>
+            <button type="button" onClick={() => void saveNew()} className={PR_PRIMARY_SM.replace('px-2.5 ', 'px-2 ')}>저장</button>
           </div>
         </div>
       )}
 
-      {/* 헤더 행 */}
-      {items.length > 0 && (
-        <div className="grid grid-cols-12 gap-1 px-2 py-0.5 text-[11px] font-medium text-slate-400">
-          <div className="col-span-2">KAC PR번호</div>
-          <div className="col-span-2">제작사 PR번호</div>
-          <div className="col-span-4">제목</div>
-          <div className="col-span-2">수정 상태</div>
-          <div className="col-span-2 text-right">작업</div>
-        </div>
-      )}
-
-      {/* 항목 목록 */}
       {items.length === 0 && !newRow && (
         <PrBatchItemEmpty onExcel={() => catalogInput.current?.click()} onPick={() => setShowPicker(true)} onAdd={() => setNewRow({ ...EMPTY })} />
       )}
-      {items.map((item, idx) => (
-        <div key={item.id} className={`border border-slate-200 dark:border-slate-700 rounded-lg ${idx % 2 === 1 ? 'bg-slate-50/50 dark:bg-slate-800/30' : ''}`}>
-          <div className="grid grid-cols-12 gap-1 p-2 items-center">
-            <div className="col-span-2 font-mono text-[11px] text-slate-600 dark:text-slate-300 truncate">
-              {editId === item.id
-                ? <input className={inputCls} value={editData.kac_pr_no ?? item.kac_pr_no ?? ''}
-                    onChange={e => setEditData(d => ({ ...d, kac_pr_no: e.target.value }))} />
-                : (item.kac_pr_no || (item.item_kind !== '개별 PR' ? <span className="font-sans">{item.item_kind}</span> : '-'))
-              }
-            </div>
-            <div className="col-span-2 text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {editId === item.id
-                ? <input className={inputCls} value={editData.lm_pr_no ?? item.lm_pr_no ?? ''}
-                    onChange={e => setEditData(d => ({ ...d, lm_pr_no: e.target.value }))} />
-                : (item.lm_pr_no || '-')
-              }
-            </div>
-            <div className="col-span-4 text-[12px] text-slate-700 dark:text-slate-200 truncate cursor-pointer"
-              role={editId === item.id ? undefined : 'button'} tabIndex={editId === item.id ? undefined : 0}
-              aria-expanded={editId === item.id ? undefined : expandedId === item.id}
-              onKeyDown={e => { if (editId !== item.id && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setExpandedId(expandedId === item.id ? null : item.id); } }}
-              onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}>
-              {editId === item.id
-                ? <input className={inputCls} value={editData.title ?? item.title}
-                    onChange={e => setEditData(d => ({ ...d, title: e.target.value }))} />
-                : item.title
-              }
-            </div>
-            <div className="col-span-2">
-              {editId === item.id
-                ? <select className={inputCls} value={editData.item_status ?? item.item_status}
-                    onChange={e => setEditData(d => ({ ...d, item_status: e.target.value as PrBatchItemStatus }))}>
-                    {ITEM_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                : <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_CLS[item.item_status]}`}>
-                    {item.item_status}
-                  </span>
-              }
-            </div>
-            <div className="col-span-2 flex gap-1 justify-end whitespace-nowrap text-[12px]">
-              {!readOnly && (editId === item.id
-                ? <>
-                    <button onClick={() => saveEdit(item.id)} className="px-1 py-0.5 text-sky-600 hover:text-sky-700 dark:text-sky-400">저장</button>
-                    <button onClick={() => { setEditId(null); setEditData({}); }} className="px-1 py-0.5 text-slate-500">취소</button>
-                  </>
-                : <>
-                    <button onClick={() => { setEditId(item.id); setEditData({}); }} className="px-1 py-0.5 text-slate-500 hover:text-sky-600 dark:text-slate-400">편집</button>
-                    <button onClick={() => deleteItem(item.id)} className="px-1 py-0.5 text-slate-500 hover:text-red-600 dark:text-slate-400">삭제</button>
-                  </>
-              )}
-            </div>
+
+      {items.length > 0 && (
+        <div className={`${PR_CARD} overflow-hidden`}>
+          <div className="grid grid-cols-12 gap-2 border-b border-slate-200/90 bg-slate-50/90 px-3.5 py-2 text-[11.5px] font-semibold text-slate-600 dark:border-slate-700/85 dark:bg-slate-800/80 dark:text-slate-300 v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
+            <div className="col-span-2">KAC PR번호</div>
+            <div className="col-span-2">제작사 PR번호</div>
+            <div className="col-span-4">제목</div>
+            <div className="col-span-2">수정 상태</div>
+            <div className="col-span-2 text-right">작업</div>
           </div>
 
-          {/* 확장: 합의내용 / 실제수정 / PR 상세 내용 */}
-          {expandedId === item.id && editId !== item.id && <PrBatchItemDetail item={item} />}
+          <div className="divide-y divide-slate-200/75 dark:divide-slate-800 v2:divide-[var(--v2-line-soft)]">
+            {items.map((item, idx) => (
+              <div key={item.id} className={idx % 2 === 1 ? 'bg-slate-50/40 dark:bg-slate-800/25 v2:bg-transparent' : ''}>
+                <div className="grid grid-cols-12 items-center gap-2 px-3.5 py-2 transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-800/60 v2:hover:bg-[var(--v2-hover)]">
+                  <div className="col-span-2 truncate font-mono text-[12px] font-semibold text-blue-700 dark:text-sky-300 v2:text-[var(--v2-accent)]">
+                    {editId === item.id
+                      ? <input className={cellInput} value={editData.kac_pr_no ?? item.kac_pr_no ?? ''} onChange={e => setEditData(d => ({ ...d, kac_pr_no: e.target.value }))} />
+                      : (item.kac_pr_no || (item.item_kind !== '개별 PR' ? <span className="font-sans text-slate-700 dark:text-slate-200">{item.item_kind}</span> : '-'))}
+                  </div>
+                  <div className="col-span-2 truncate font-mono text-[11.5px] text-slate-600 dark:text-slate-300">
+                    {editId === item.id
+                      ? <input className={cellInput} value={editData.lm_pr_no ?? item.lm_pr_no ?? ''} onChange={e => setEditData(d => ({ ...d, lm_pr_no: e.target.value }))} />
+                      : (item.lm_pr_no || '-')}
+                  </div>
+                  <div
+                    className="col-span-4 cursor-pointer truncate text-[12.5px] font-medium text-slate-800 dark:text-slate-100"
+                    role={editId === item.id ? undefined : 'button'}
+                    tabIndex={editId === item.id ? undefined : 0}
+                    aria-expanded={editId === item.id ? undefined : expandedId === item.id}
+                    onKeyDown={e => { if (editId !== item.id && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setExpandedId(expandedId === item.id ? null : item.id); } }}
+                    onClick={() => { if (editId !== item.id) setExpandedId(expandedId === item.id ? null : item.id); }}
+                  >
+                    {editId === item.id
+                      ? <input className={cellInput} value={editData.title ?? item.title} onChange={e => setEditData(d => ({ ...d, title: e.target.value }))} />
+                      : item.title}
+                  </div>
+                  <div className="col-span-2">
+                    {editId === item.id ? (
+                      <select className={cellInput} value={editData.item_status ?? item.item_status}
+                        onChange={e => setEditData(d => ({ ...d, item_status: e.target.value as PrBatchItemStatus }))}>
+                        {ITEM_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                    ) : (
+                      <span className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold ${STATUS_CLS[item.item_status]}`}>
+                        {item.item_status}
+                      </span>
+                    )}
+                  </div>
+                  <div className="col-span-2 flex justify-end gap-1.5 whitespace-nowrap text-[12px]">
+                    {!readOnly && (editId === item.id ? (
+                      <>
+                        <button type="button" onClick={() => void saveEdit(item.id)} className="rounded px-1.5 py-0.5 font-semibold text-blue-600 hover:bg-blue-50 dark:text-sky-400 dark:hover:bg-sky-500/15">저장</button>
+                        <button type="button" onClick={() => { setEditId(null); setEditData({}); }} className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">취소</button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => { setEditId(item.id); setEditData({}); }} className="rounded px-1.5 py-0.5 text-slate-600 transition hover:bg-slate-100 hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-sky-300">편집</button>
+                        <button type="button" onClick={() => void deleteItem(item.id)} className="rounded px-1.5 py-0.5 text-slate-500 transition hover:bg-red-50 hover:text-red-700 dark:text-slate-400 dark:hover:bg-red-500/15 dark:hover:text-red-300">삭제</button>
+                      </>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 확장: 합의내용 / 실제수정 / PR 상세 내용 */}
+                {expandedId === item.id && editId !== item.id && <PrBatchItemDetail item={item} />}
+              </div>
+            ))}
+          </div>
         </div>
-      ))}
+      )}
 
       {showPicker && (
         <PrBatchIssuePicker

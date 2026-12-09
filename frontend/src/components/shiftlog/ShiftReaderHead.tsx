@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { ShiftType, ShiftView } from '../../types/shiftLog';
 import { dayLabel } from '../../utils/shiftText';
 import { V2_NOTICE, V2_OUTLINE, V2_SHIFT_BAND } from '../common/v2Styles';
+import { WeatherLine } from '../fx/WeatherLine';
 import { ShiftChip } from './ShiftBadges';
 
 type At = { date: string; shift: ShiftType };
@@ -51,6 +52,7 @@ export function ShiftReaderHead({ view, nav, onWrite, onOpenLegacy }: Props) {
         <div className="mt-2.5 grid grid-cols-[64px_1fr] gap-x-2.5 gap-y-1 text-[13px] text-slate-700 dark:text-slate-200">
           <span className="text-[12px] font-bold text-slate-500">근무자</span>
           <span>{view.workers.map(w => w.name + (ROLE_LABEL[w.role] ? `(${ROLE_LABEL[w.role]})` : '')).join(', ') || '근무표 없음'}</span>
+          {(!!view.weather?.length || !!view.inherited) && <><span className="text-[12px] font-bold text-slate-500 dark:text-slate-400">날씨</span><WeatherLine items={view.weather ?? []} inherited={view.inherited} /></>}
           <span className="text-[12px] font-bold text-slate-500">작성자</span>
           <span>{authors.map(c => c.author_name + (c.is_proxy ? ' (대리 작성)' : '')).join(', ') || '-'}</span>
           {late.length > 0 && <><span className="text-[12px] font-bold text-slate-500">작성 시각</span><span className="text-amber-700 dark:text-amber-300">지연 작성 카드 {late.length}장</span></>}

@@ -88,14 +88,14 @@ export function InquiryFilterBar({
     }
   };
 
-  const inputCls = 'rounded-lg border border-slate-300 bg-white px-2 py-1 text-[13px] text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100';
-  const labelCls = 'shrink-0 text-[12px] text-slate-500 dark:text-slate-400';
-  const seg = (on: boolean) => `whitespace-nowrap rounded-md px-2.5 py-0.5 text-[12px] font-medium transition ${on ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'}`;
+  const inputCls = 'h-[34px] rounded-lg border border-slate-200/90 bg-white px-2.5 text-[13px] text-slate-800 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]';
+  const labelCls = 'shrink-0 text-[12px] font-semibold text-slate-600 dark:text-slate-300';
+  const seg = (on: boolean) => `inline-flex h-[28px] min-w-[52px] items-center justify-center whitespace-nowrap rounded-md px-2.5 text-[12px] font-semibold transition ${on ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white v2:bg-[var(--v2-accent)] v2:text-[var(--v2-accent-text)]' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}`;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 dark:border-slate-700/80 dark:bg-slate-900">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-700/80 dark:bg-slate-900 v2:rounded-lg v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)] v2:shadow-none">
       <div className="relative min-w-[240px] flex-1">
-        <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
           <circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" strokeLinecap="round" />
         </svg>
         <input
@@ -104,12 +104,14 @@ export function InquiryFilterBar({
           placeholder="키워드·내용 검색 (A&B 모두, !B 제외)"
           value={searchInput}
           onChange={e => setSearchInput(e.target.value)}
-          className={`w-full pl-8 ${inputCls}`}
+          className={`w-full pl-9 bg-slate-50/70 focus:bg-white dark:focus:bg-slate-950 ${inputCls}`}
         />
       </div>
 
+      <div className="h-[18px] w-px bg-slate-200 dark:bg-slate-700 hidden lg:block" />
+
       <div className="flex items-center gap-2">
-        <div className="flex rounded-lg bg-slate-200/70 p-0.5 dark:bg-slate-800" role="group" aria-label="기간 방식">
+        <div className="inline-flex h-[34px] items-center rounded-lg border border-slate-200/80 bg-slate-100/90 p-0.5 dark:border-slate-700 dark:bg-slate-800 v2:rounded-md" role="group" aria-label="기간 방식">
           <button type="button" onClick={() => useRangeFilter && handleToggleRange()} className={seg(!useRangeFilter)}>월별</button>
           <button type="button" onClick={() => !useRangeFilter && handleToggleRange()} className={seg(useRangeFilter)}>기간</button>
         </div>
@@ -121,13 +123,13 @@ export function InquiryFilterBar({
               placeholder="연도"
               value={year ?? ''}
               onChange={e => onFilterChange({ year: e.target.value === '' ? null : parseInt(e.target.value, 10) })}
-              className={`w-20 ${inputCls}`}
+              className={`w-[86px] tabular-nums ${inputCls}`}
             />
             <select
               aria-label="월"
               value={month ?? ''}
               onChange={e => onFilterChange({ month: e.target.value === '' ? null : parseInt(e.target.value, 10) })}
-              className={inputCls}
+              className={`min-w-[94px] ${inputCls}`}
             >
               <option value="">모든 달</option>
               {Array.from({ length: 12 }, (_, i) => (
@@ -137,16 +139,16 @@ export function InquiryFilterBar({
           </>
         ) : (
           <>
-            <input type="date" aria-label="시작일" value={dateFrom || ''} onChange={e => onFilterChange({ date_from: e.target.value || null })} className={inputCls} />
-            <span className="text-slate-400">~</span>
-            <input type="date" aria-label="종료일" value={dateTo || ''} onChange={e => onFilterChange({ date_to: e.target.value || null })} className={inputCls} />
+            <input type="date" aria-label="시작일" value={dateFrom || ''} onChange={e => onFilterChange({ date_from: e.target.value || null })} className={`tabular-nums ${inputCls}`} />
+            <span className="text-slate-500 dark:text-slate-400">~</span>
+            <input type="date" aria-label="종료일" value={dateTo || ''} onChange={e => onFilterChange({ date_to: e.target.value || null })} className={`tabular-nums ${inputCls}`} />
           </>
         )}
       </div>
 
       <label className="flex items-center gap-1.5">
         <span className={labelCls}>카테고리</span>
-        <select value={category || ''} onChange={e => onFilterChange({ category: e.target.value || null })} className={inputCls}>
+        <select value={category || ''} onChange={e => onFilterChange({ category: e.target.value || null })} className={`min-w-[116px] ${inputCls}`}>
           <option value="">전체</option>
           {categories.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
@@ -154,7 +156,7 @@ export function InquiryFilterBar({
 
       <label className="flex items-center gap-1.5">
         <span className={labelCls}>상태</span>
-        <select value={status || ''} onChange={e => onFilterChange({ status: e.target.value || null })} className={inputCls}>
+        <select value={status || ''} onChange={e => onFilterChange({ status: e.target.value || null })} className={`min-w-[104px] ${inputCls}`}>
           <option value="">전체</option>
           {STATUS_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>

@@ -4,6 +4,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.schemas.shift_weather import WeatherEntry, WeatherInherited
+
 ShiftType = Literal["주간", "야간", "주야"]
 
 
@@ -86,6 +88,8 @@ class ShiftViewOut(BaseModel):
     cards: list[ShiftCardOut]
     handover: Optional[HandoverOut] = None
     routines: list[RoutineOut] = []
+    weather: list[WeatherEntry] = []   # 근무 날씨 (작업 018)
+    inherited: Optional[WeatherInherited] = None   # 야간에 자기 날씨가 없을 때 주간 마지막 날씨 (작업 023)
 
 
 class MissingShiftOut(BaseModel):
@@ -106,6 +110,8 @@ class ShiftHistoryItem(BaseModel):
     has_late: bool
     has_proxy: bool
     missing: bool
+    weather_code: Optional[str] = None   # 마지막 날씨 (작업 018)
+    inherited_code: Optional[str] = None   # weather_code 가 없을 때 주간에서 이어받은 날씨 (작업 023)
 
 
 class ShiftCardCreate(BaseModel):

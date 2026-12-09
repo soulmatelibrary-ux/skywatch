@@ -5,6 +5,7 @@ import { NoticeTickerBanner } from './NoticeTickerBanner';
 import { RouteOutlet } from './RouteOutlet';
 import { AppShellV2 } from './v2/AppShellV2';
 import { NavGuardProvider } from './NavGuardProvider';
+import { ReleaseNotesPopup } from './ReleaseNotesPopup';
 import { ToastContainer } from '../common/Toast';
 import { LogReferencePanelPopup } from '../logs/LogReferencePanelPopup';
 import { useNotifInit } from '../../hooks/useNotifications';
@@ -46,6 +47,9 @@ export function AppLayout() {
   return (
     <NavGuardProvider>
       {uiVersion === 'v2' ? <AppShellV2 /> : <ClassicShell />}
+
+      {/* 변경 내역(패치 공지) — 안 본 최신 공지가 있으면 로그인 후 한 번 */}
+      <ReleaseNotesPopup />
 
       {/* 전역 토스트 */}
       <ToastContainer />

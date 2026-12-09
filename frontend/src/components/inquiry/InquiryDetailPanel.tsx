@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import type { Inquiry } from '../../types/inquiry';
 import { inquiryApi } from '../../services/api/inquiryApi';
 import { useUIStore } from '../../store/uiStore';
-import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast } from '../../lib/editorExtensions';
+import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast, SwCodeBlock } from '../../lib/editorExtensions';
 
 interface Props {
   inquiry: Inquiry | null;
@@ -75,7 +75,7 @@ export function InquiryDetailPanel({ inquiry, isOpen, onClose, onSave, isFullPag
     // (목록·굵게 등은 툴바 버튼으로, 붙여넣은 서식은 그대로 유지)
     enableInputRules: false,
     extensions: [
-      StarterKit.configure({ underline: false }),
+      StarterKit.configure({ underline: false, codeBlock: false }), SwCodeBlock,
       TextStyle, FontSize, Underline, Color, SwContrast,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
@@ -212,7 +212,16 @@ export function InquiryDetailPanel({ inquiry, isOpen, onClose, onSave, isFullPag
                   return <span className={`inline-block shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}>{badge.label}</span>;
                 })()}
               </div>
-              <button type="button" onClick={requestClose} aria-label="닫기" className="shrink-0 text-[22px] leading-none text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">×</button>
+              <button
+                type="button"
+                onClick={requestClose}
+                aria-label="닫기"
+                className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
             </div>
             {/* 2줄: 발생일 · 접수자 */}
             <div className="mt-1 flex items-center gap-4 text-[12px] text-slate-500 dark:text-slate-400">
@@ -240,18 +249,18 @@ export function InquiryDetailPanel({ inquiry, isOpen, onClose, onSave, isFullPag
           </div>
 
           {/* 푸터 */}
-          <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 shrink-0">
-            <span className="mr-auto text-[12px] text-slate-400">Ctrl+S로도 저장됩니다</span>
+          <div className="flex items-center justify-end gap-2 px-6 py-3.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 shrink-0">
+            <span className="mr-auto text-[12px] text-slate-500 dark:text-slate-400">Ctrl+S로도 저장됩니다.</span>
             <button
               onClick={requestClose}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-[13px] text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex h-[34px] min-w-[76px] items-center justify-center rounded-lg border border-slate-200/90 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700 transition"
             >
               취소
             </button>
             <button
               onClick={handleSave}
               disabled={isSaving}
-              className="rounded-lg bg-sky-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-sky-700 disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+              className="inline-flex h-[34px] min-w-[88px] items-center justify-center rounded-lg bg-sky-600 px-4 text-[13px] font-semibold text-white hover:bg-sky-700 disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 transition v2:bg-[var(--v2-accent)] v2:text-[var(--v2-accent-text)]"
             >
               {isSaving ? '저장 중...' : '저장'}
             </button>

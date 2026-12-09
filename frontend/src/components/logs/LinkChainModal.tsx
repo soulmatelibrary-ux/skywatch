@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { cardApi } from '../../services/api/logApi';
 import { cardStatusesApi } from '../../services/api/cardStatusesApi';
 import { useDraggableResizable } from '../../hooks/useDraggableResizable';
+import { useEscLayer } from '../../hooks/useEscLayer';
 import { useUIStore } from '../../store/uiStore';
 import { CardAttachSection } from './CardAttachSection';
 import { CardContentView } from './CardContentView';
@@ -147,11 +148,12 @@ export function LinkChainModal({ cardId, cardTitle, onClose, onChainUpdated, isF
     return () => { isCurrent = false; };
   }, [selectedCardId]);
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
+  // 이 창만 닫고 뒤 일지 창은 남긴다. 안쪽 확인창이 떠 있으면 그 확인창만 닫는다 (작업 023)
+  useEscLayer(() => {
+    if (unlinkConfirm) setUnlinkConfirm(null);
+    else if (completeConfirm) setCompleteConfirm(null);
+    else onClose();
+  });
 
   const refreshDetail = (cardIdToRefresh: number) => {
     cardApi.get(cardIdToRefresh).then(res => setCardDetail(res.data.data ?? null));

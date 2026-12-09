@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LinkChainModal } from './LinkChainModal';
 import { CardPreviewModal } from './CardPreviewModal';
+import { useEscLayer } from '../../hooks/useEscLayer';
 
 interface Props {
   cardId: number;
@@ -19,6 +20,8 @@ export function LinkViewDialog({ cardId, cardTitle, onClose }: Props) {
     if (saved === 'single') return 'single';
     return 'single';
   });
+
+  useEscLayer(onClose, mode === 'choose');  // 고르기 창도 Esc 로 이 창만 닫는다
 
   function pick(m: 'chain' | 'single') {
     localStorage.setItem('sw-link-view', m);

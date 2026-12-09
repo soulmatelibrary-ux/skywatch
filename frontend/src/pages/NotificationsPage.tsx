@@ -56,7 +56,8 @@ export function NotificationsPage() {
   useEffect(() => { void fetchPage(page, q, appliedDateFrom, appliedDateTo); }, [page, q, appliedDateFrom, appliedDateTo, fetchPage]);
 
   // 일괄 확인 완료 — 서버·종 숫자와 이 화면 목록을 함께 확인 처리
-  const pageUnread = notifications.filter(n => !n.read_at).length;
+  // 안 읽은 알림이 다음 쪽·기간 밖에 있어도 보이도록 전체 수(종 숫자)와 큰 쪽을 쓴다
+  const pageUnread = Math.max(notifications.filter(n => !n.read_at).length, unreadCount);
   const handleReadAll = async () => {
     await markAllRead();
     const now = new Date().toISOString();

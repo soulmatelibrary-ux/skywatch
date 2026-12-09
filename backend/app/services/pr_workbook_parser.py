@@ -27,6 +27,7 @@ class SheetRecord:
     started_at: datetime | None = None
     ended_at: datetime | None = None
     verify_method: str | None = None
+    cover_result: str | None = None  # 첫 장 '시험항목 | 시험결과' 표의 결과 칸
     result_summary: str | None = None
 
 
@@ -103,6 +104,26 @@ class _Grid:
         return "\n".join(lines) or None
 
 
+_COVER_STOP = _SECTION_LABELS | {_norm("시험 확인서")}
+
+
+def _cover_block(g: _Grid) -> str | None:
+    """첫 장 결과 표의 '시험결과' 열 값. 뒷장 시험결과와 같은 위치(라벨이 하나뿐)면 None."""
+    first, last = g._find("시험결과"), g._find("시험결과", last=True)
+    if first is None or first == last:
+        return None
+    r, c = first
+    lines: list[str] = []
+    for row in g.rows[r + 1:]:
+        cells = [str(v) for v in row if v not in (None, "")]
+        if any(_norm(v) in _COVER_STOP or v.lstrip().startswith(("☞", "□")) for v in cells):
+            break  # 표 아래 안내문·뒷장 시작(□ 작 성 자 …)
+        text = " | ".join(t for t in (_text(v) for v in row[c:] if v not in (None, "")) if t)
+        if text:
+            lines.append(text)
+    return "\n".join(lines) or None
+
+
 def _parse_catalog(rows: list[tuple]) -> dict[str, str]:
     catalog: dict[str, str] = {}
     for row in rows:
@@ -129,6 +150,7 @@ def _parse_sheet(title: str, rows: list[tuple]) -> SheetRecord | None:
     else:
         return None
     tested = to_datetime(g.right("시험 일자"))
+    result, cover = g.block("시험결과", last=True), _cover_block(g)
     return SheetRecord(
         sheet_name=title, pr_no=pr_no, item_kind=kind,
         title=_text(g.right("시험명")) or "",
@@ -140,7 +162,8 @@ def _parse_sheet(title: str, rows: list[tuple]) -> SheetRecord | None:
         started_at=to_datetime(g.right("시험 시작 시간")),
         ended_at=to_datetime(g.right("시험 종료 시간")),
         verify_method=g.block("시험방법"),
-        result_summary=g.block("시험결과", last=True),
+        cover_result=cover if cover != result else None,  # 뒷장을 그대로 옮긴 칸은 따로 두지 않는다
+        result_summary=result,
     )
 
 

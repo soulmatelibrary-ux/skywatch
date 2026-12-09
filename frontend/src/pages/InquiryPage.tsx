@@ -12,6 +12,7 @@ import { InquiryDetailPanel } from '../components/inquiry/InquiryDetailPanel';
 import { readerFeatures } from '../utils/popupGeometry';
 import { PageNav } from '../components/common/PageNav';
 import { useInquiryExcel } from '../hooks/useInquiryExcel';
+import { today as localToday } from '../utils/dateUtils';
 
 export function InquiryPage() {
   const addToast = useUIStore((s) => s.addToast);
@@ -98,7 +99,7 @@ export function InquiryPage() {
     ? inquiries.find(i => i.id === selectedDetailId)
     : null;
 
-  const today = new Date().toISOString().substring(0, 10);
+  const today = localToday();
 
   const handleViewAll = () => {
     handleFilterChange({
@@ -112,19 +113,35 @@ export function InquiryPage() {
     });
   };
 
-  const GHOST = 'rounded-lg border border-slate-300 px-3 py-1.5 text-[13px] text-slate-700 transition hover:border-sky-500 hover:text-sky-700 disabled:opacity-50 dark:border-slate-600 dark:text-slate-200 dark:hover:border-sky-400 dark:hover:text-sky-300';
+  const GHOST = 'inline-flex h-[34px] items-center justify-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3.5 text-[12.5px] font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition hover:border-sky-400 hover:bg-sky-50/50 hover:text-sky-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:shadow-none dark:hover:border-sky-400/50 dark:hover:bg-sky-500/10 dark:hover:text-sky-300 v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)] v2:hover:bg-[var(--v2-hover)]';
 
   return (
-    <div className="min-h-full bg-[#F3F6F9] dark:bg-[#0B1524]">
+    <div className="min-h-full bg-[#F3F6F9] dark:bg-[#0B1524] v2:bg-[var(--v2-bg)]">
       <div className="mx-auto max-w-[1600px] space-y-3 px-4 py-5 sm:px-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[22px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white">문의사항</h1>
-          <span className="text-[13px] tabular-nums text-slate-500 dark:text-slate-400">{total.toLocaleString()}건</span>
-          <div className="ml-auto flex items-center gap-2">
-            <button type="button" onClick={handleViewAll} className={GHOST}>전체 보기</button>
-            <button type="button" onClick={() => void exportExcel()} className={GHOST}>{excelLabel}</button>
-            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isImporting} className={GHOST}>
-              {isImporting ? '엑셀 올리는 중…' : '엑셀 올리기'}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-[21px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white">문의사항</h1>
+          <span className="inline-flex h-[26px] items-center rounded-full bg-slate-200/75 px-2.5 text-[12px] font-semibold tabular-nums text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            총 {total.toLocaleString()}건
+          </span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <button type="button" onClick={handleViewAll} className={`min-w-[88px] ${GHOST}`}>
+              전체 보기
+            </button>
+            <button type="button" onClick={() => void exportExcel()} className={`min-w-[126px] ${GHOST}`}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              {excelLabel}
+            </button>
+            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isImporting} className={`min-w-[106px] ${GHOST}`}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              {isImporting ? '올리는 중…' : '엑셀 올리기'}
             </button>
             <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" onChange={e => void importFile(e)} className="hidden" />
           </div>
@@ -142,24 +159,26 @@ export function InquiryPage() {
           onFilterChange={handleFilterChange}
         />
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <InquiryNewRow onSuccess={() => void refresh()} currentDate={today} />
-          <span className="text-[12px] text-slate-500 dark:text-slate-400">
-            번호·내용을 누르면 상세, 칸을 두 번 누르면 바로 고칠 수 있습니다. 머리글을 누르면 정렬됩니다.
-          </span>
-          <select
-            aria-label="한 쪽에 보일 개수"
-            value={perPage}
-            onChange={e => { setPerPage(Number(e.target.value)); setPage(1); }}
-            className="ml-auto rounded-lg border border-slate-300 bg-white px-2 py-1 text-[13px] text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
-          >
-            {[30, 50, 100, 150].map(n => <option key={n} value={n}>{n}개씩</option>)}
-          </select>
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-3 min-w-[280px]">
+            <span className="text-[12px] text-slate-500 dark:text-slate-400">
+              번호·내용을 누르면 상세, 칸을 두 번 누르면 바로 고칠 수 있습니다. 머리글을 누르면 정렬됩니다.
+            </span>
+            <select
+              aria-label="한 쪽에 보일 개수"
+              value={perPage}
+              onChange={e => { setPerPage(Number(e.target.value)); setPage(1); }}
+              className="ml-auto h-[34px] min-w-[86px] rounded-lg border border-slate-200/90 bg-white px-2.5 text-[12.5px] font-medium text-slate-700 focus:outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]"
+            >
+              {[30, 50, 100, 150].map(n => <option key={n} value={n}>{n}개씩</option>)}
+            </select>
+          </div>
         </div>
 
         {/* 최초 로딩에만 안내, 재조회 중에는 기존 목록 유지 (깜빡임 방지) */}
         {isLoading && inquiries.length === 0 ? (
-          <div className="py-12 text-center text-[13px] text-slate-500">불러오는 중…</div>
+          <div className="py-12 text-center text-[13px] text-slate-500 dark:text-slate-400">불러오는 중…</div>
         ) : (
           <div className={`transition-opacity ${isLoading ? 'opacity-60' : ''}`}>
             <InquiryTable

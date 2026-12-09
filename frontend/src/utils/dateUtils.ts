@@ -11,8 +11,10 @@ export function formatDateTime(iso: string): string {
   });
 }
 
+// 로컬(한국) 날짜. toISOString 은 UTC 라 00~09시에 전날이 된다
 export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export function formatDateTimeISO(iso: string): string {

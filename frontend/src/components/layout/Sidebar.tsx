@@ -5,6 +5,7 @@ import { useUIStore } from '../../store/uiStore';
 import { useNotifStore } from '../../store/notifStore';
 import { useLogin } from '../../hooks/useLogin';
 import { MenuIcon, UserIcon, LogoutIcon, MoonIcon, SunIcon, LockIcon } from '../icons';
+import { SkywatchBrandIcon } from '../common/SkywatchBrandIcon';
 import { ChangePasswordPopup } from './ChangePasswordPopup';
 import { SkynetNavGroup } from './SkynetNavGroup';
 import { NAV_ITEMS, TEAM_LABEL, isNavActive, openNavPopup } from './navMenu';
@@ -38,11 +39,11 @@ export function Sidebar() {
       className="flex flex-col shrink-0 bg-[#1e3a8a] dark:bg-[#0f172a] text-white overflow-hidden transition-all duration-200 border-r border-blue-800/70 dark:border-slate-700"
       style={{ width: sidebarOpen ? 224 : 56 }}
     >
-      <div className="flex h-14 items-center gap-3 px-4 border-b border-blue-800 dark:border-slate-700 shrink-0">
+      <div className="flex h-14 items-center gap-2.5 px-4 border-b border-blue-800 dark:border-slate-700 shrink-0">
         <button onClick={toggleSidebar} className="text-blue-300 hover:text-white transition shrink-0" aria-label="사이드바 토글">
           <MenuIcon size={20} />
         </button>
-        {sidebarOpen && <span className="text-[20px] font-extrabold tracking-tight whitespace-nowrap">Skywatch</span>}
+        {sidebarOpen && <><SkywatchBrandIcon size={28} /><span className="text-[19px] font-extrabold tracking-tight whitespace-nowrap">Skywatch</span></>}
       </div>
 
       <nav className="flex-1 overflow-y-auto py-2 space-y-0.5 px-2">

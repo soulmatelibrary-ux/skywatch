@@ -42,12 +42,17 @@ class PrVerificationSave(BaseModel):
     started_at: datetime | None = None
     ended_at: datetime | None = None
     verify_method: str | None = None
+    cover_result: str | None = None  # 시험 확인서 첫 장 결과 칸 (비면 시험결과 요약)
     result_summary: str | None = None
     notes: str | None = None
 
 
 class PrVerificationResultUpdate(BaseModel):
     result: str
+
+
+class PrVerificationCoverUpdate(BaseModel):
+    cover_result: str | None = None  # 비우면 PDF 첫 장은 시험결과 요약
 
 
 class PrBatchCreate(BaseModel):

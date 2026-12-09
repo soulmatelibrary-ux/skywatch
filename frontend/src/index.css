@@ -23,6 +23,23 @@
 @source inline("dark:bg-amber-500/10 dark:bg-amber-500/15 dark:bg-blue-500/10 dark:bg-blue-500/15 dark:bg-emerald-500/10 dark:bg-indigo-500/10 dark:bg-red-500/10 dark:bg-red-500/15 dark:bg-slate-800 dark:bg-slate-800/60 dark:bg-slate-900 dark:bg-violet-500/10 dark:bg-yellow-500/25 dark:border-amber-500/40 dark:border-blue-500/40 dark:border-emerald-500/40 dark:border-indigo-500/40");
 @source inline("dark:border-red-500/40 dark:border-slate-700 dark:border-violet-500/40 dark:hover:bg-blue-500/20 dark:hover:bg-emerald-500/20 dark:hover:bg-red-500/20 dark:hover:bg-slate-700 dark:hover:bg-slate-800 dark:text-amber-300 dark:text-blue-300 dark:text-emerald-300 dark:text-indigo-300 dark:text-red-300 dark:text-slate-100 dark:text-slate-200 dark:text-slate-300 dark:text-slate-400 dark:text-violet-300");
 @source inline("mb-[8px] leading-[16px] text-[11px] text-slate-500 dark:text-slate-400");
+/* 업무일지 목록·상세 카드 개선(좌측 바 제거 및 포인트 배지·칩) — components/logs 등록 클래스 */
+@source inline("h-[6px] w-[6px] h-[7px] w-[7px] h-[8px] w-[8px] h-[16px] h-[18px] h-[24px] w-[24px] h-[26px] h-[28px] w-[28px] h-[30px] w-[30px] h-[34px] min-h-[34px] mx-[2px] min-w-[40px] min-w-[46px] min-w-[52px] min-w-[54px] min-w-[56px] min-w-[58px] min-w-[68px] min-w-[70px] min-w-[74px] min-w-[84px] max-w-[340px] z-[320] z-50 v2:min-h-[46px] v2:rounded-lg v2:gap-[6px] v2:ml-[8px] v2:bg-[var(--v2-pin-bg)] v2:border-amber-400/55 v2:text-[11.5px] v2:text-[var(--v2-accent-text)]");
+@source inline("rounded-xs text-[10.5px] text-[11.5px] text-[12.5px] text-[13.5px] text-[14.5px] text-[15.5px] space-y-3.5 gap-2.5 gap-x-4 mt-2.5 p-3.5 tabular-nums order-last ml-1 bg-blue-50/75 bg-white/80 border-red-200/80 border-red-200/85 hover:border-red-300 hover:bg-blue-100/80 disabled:opacity-45 dark:border-red-400/30 dark:border-red-400/50 dark:border-sky-400/40 dark:hover:bg-sky-500/25");
+@source inline("bg-amber-400 bg-amber-50 bg-amber-50/45 bg-amber-50/55 bg-amber-50/80 bg-amber-500 bg-blue-50 bg-blue-50/80 bg-blue-100 bg-blue-600 bg-emerald-50 bg-emerald-50/70 bg-emerald-50/80 bg-emerald-500 bg-indigo-50 bg-indigo-500 bg-orange-50 bg-rose-50 bg-rose-50/45 bg-rose-500");
+@source inline("bg-sky-50/20 bg-sky-50/70 bg-sky-100 bg-slate-50/70 bg-slate-50/80 bg-slate-50/90 bg-slate-100/90 bg-slate-200/70 bg-slate-200/75 bg-slate-300 bg-slate-400 bg-teal-50 bg-teal-500 bg-transparent");
+@source inline("border-amber-200 border-amber-200/70 border-amber-200/90 border-amber-300 border-amber-300/90 border-blue-200 border-blue-200/80 border-blue-300 border-emerald-200 border-emerald-200/90 border-indigo-200/90 border-orange-200 border-red-200 border-rose-200/80 border-rose-200/90");
+@source inline("border-sky-200 border-slate-200/70 border-slate-200/80 border-slate-200/85 border-slate-200/90 border-teal-200/90 border-transparent ring-1 ring-amber-200/60 shadow-[0_1px_3px_rgba(15,23,42,0.05)] shadow-[0_2px_8px_-2px_rgba(217,119,6,0.12)]");
+@source inline("text-amber-800 text-blue-700 text-emerald-600 text-emerald-700 text-emerald-800 text-indigo-700 text-indigo-800 text-orange-700 text-red-600 text-red-700 text-rose-700 text-sky-700 text-slate-300 text-slate-600 text-slate-700 text-slate-800 text-slate-900 text-teal-800");
+@source inline("hover:bg-amber-50/75 hover:bg-amber-100/80 hover:bg-blue-50 hover:bg-emerald-100/80 hover:bg-red-50 hover:bg-rose-50/85 hover:bg-sky-50/50 hover:bg-sky-100/80 hover:bg-slate-50/80 hover:bg-slate-100 hover:bg-slate-100/80 hover:bg-slate-200/60 hover:bg-slate-200/70 hover:bg-white");
+@source inline("hover:border-blue-300 hover:border-red-200 hover:border-slate-300 hover:text-blue-600 hover:text-blue-700 hover:text-slate-800 group-hover:text-blue-700 focus:ring-blue-400/40 disabled:bg-slate-100 disabled:text-slate-500");
+@source inline("dark:bg-amber-400 dark:bg-amber-500/10 dark:bg-amber-500/15 dark:bg-emerald-400 dark:bg-emerald-500/10 dark:bg-emerald-500/15 dark:bg-indigo-400 dark:bg-indigo-500/15 dark:bg-orange-500/15 dark:bg-rose-400 dark:bg-rose-500/15 dark:bg-rose-950/20 dark:bg-sky-400 dark:bg-sky-500/5 dark:bg-sky-500/10 dark:bg-sky-500/15 dark:bg-sky-500/20");
+@source inline("dark:bg-slate-500 dark:bg-slate-600 dark:bg-slate-700 dark:bg-slate-700/80 dark:bg-slate-800/35 dark:bg-slate-800/45 dark:bg-slate-800/55 dark:bg-slate-800/70 dark:bg-slate-800/85 dark:bg-teal-400 dark:bg-teal-500/15 dark:ring-amber-400/15 dark:shadow-none");
+@source inline("dark:border-amber-400/35 dark:border-amber-400/40 dark:border-amber-400/45 dark:border-amber-500/30 dark:border-emerald-400/35 dark:border-indigo-400/35 dark:border-orange-400/35 dark:border-red-400/35 dark:border-rose-400/30 dark:border-rose-400/35 dark:border-sky-400/30 dark:border-sky-400/35 dark:border-sky-400/50");
+@source inline("dark:border-slate-700/60 dark:border-slate-700/70 dark:border-slate-700/80 dark:border-slate-700/85 dark:border-slate-700/90 dark:border-slate-800 dark:border-teal-400/35 dark:text-emerald-400 dark:text-orange-300 dark:text-rose-300 dark:text-sky-300 dark:text-slate-500 dark:text-slate-600 dark:text-teal-300");
+@source inline("dark:hover:bg-amber-500/20 dark:hover:bg-emerald-500/20 dark:hover:bg-red-500/15 dark:hover:bg-rose-900/25 dark:hover:bg-sky-500/15 dark:hover:bg-sky-500/20 dark:hover:bg-slate-700 dark:hover:bg-slate-700/60 dark:hover:bg-slate-700/80 dark:hover:bg-slate-800/55 dark:hover:bg-slate-800/70");
+@source inline("scroll-mt-6 bg-violet-100 ml-9 ring-amber-300 dark:bg-cyan-700 dark:hover:bg-cyan-600 cursor-n-resize cursor-ne-resize cursor-nw-resize top-4 border-violet-400 dark:border-violet-600 ring-4 ring-amber-300/80");
+@source inline("dark:hover:border-red-400/35 dark:hover:border-sky-400/45 dark:hover:border-slate-600 dark:hover:text-sky-300 dark:hover:text-slate-100 dark:group-hover:text-sky-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-400 dark:focus:ring-cyan-400/40");
 
 /* 다크모드: html.dark 클래스 기반 */
 @variant dark (&:where(.dark, .dark *));
@@ -71,12 +88,9 @@ html.ui-v2 body { background-color: var(--v2-bg); color: var(--v2-text); }
   --v2-dn-fg: #5FD3C4; --v2-dn-bg: #103531;
   --v2-pin-bg: #1A1F25;
 }
-.ui-v2 .v2-shift[data-shift="주간"] { color: var(--v2-day-fg); background: var(--v2-day-bg); }
-.ui-v2 .v2-shift[data-shift="야간"] { color: var(--v2-night-fg); background: var(--v2-night-bg); }
-.ui-v2 .v2-shift[data-shift="주야"] { color: var(--v2-dn-fg); background: var(--v2-dn-bg); }
-.ui-v2 tr[data-shift="주간"] > td:first-child { box-shadow: inset 4px 0 0 var(--v2-day-band); }
-.ui-v2 tr[data-shift="야간"] > td:first-child { box-shadow: inset 4px 0 0 var(--v2-night-band); }
-.ui-v2 tr[data-shift="주야"] > td:first-child { box-shadow: inset 4px 0 0 var(--v2-dn-band); }
+.ui-v2 .v2-shift[data-shift="주간"] { color: var(--v2-day-fg); background: var(--v2-day-bg); border-color: transparent; }
+.ui-v2 .v2-shift[data-shift="야간"] { color: var(--v2-night-fg); background: var(--v2-night-bg); border-color: transparent; }
+.ui-v2 .v2-shift[data-shift="주야"] { color: var(--v2-dn-fg); background: var(--v2-dn-bg); border-color: transparent; }
 .ui-v2 tr[data-shift="공지"] { background: var(--v2-pin-bg); border-left-width: 0; }
 /* 업무일지 목록 행: 안 읽은 행 전체를 굵게 하지 않고(제목만 굵게), 날짜는 고정폭 글꼴 대신 본문 글꼴 + 숫자 폭 맞춤 */
 .ui-v2 tr[data-shift].font-semibold { font-weight: 400; }
@@ -85,10 +99,21 @@ html.ui-v2 body { background-color: var(--v2-bg); color: var(--v2-text); }
 .ui-v2 .v2-stat { border-width: 0; background: transparent; box-shadow: none; padding: 0 4px; min-width: 46px; justify-content: flex-start; color: var(--v2-text); font-weight: 600; }
 .ui-v2 .v2-stat[data-zero] { color: var(--color-slate-400); font-weight: 500; }
 .dark .ui-v2 .v2-stat[data-zero], .ui-v2.dark .v2-stat[data-zero] { color: var(--color-slate-600); }
-.ui-v2 tr[data-shift="공지"] > td:first-child { box-shadow: inset 4px 0 0 var(--color-slate-300); }
 /* 참고 일지 목록 줄(LogRefRow)의 날짜·작성자: 기존 클래스(text-[15px])가 전역 규칙으로 16px 을 강제해, 새 화면에서는 일반 CSS 로 줄인다 */
 .ui-v2 .v2-ref-date { font-size: 13px !important; color: var(--v2-muted); font-variant-numeric: tabular-nums; }
 .ui-v2 .v2-ref-author { font-size: 12px !important; color: var(--v2-muted); }
+
+/* 카드 상태·분류 동적 색 칩: 라이트/다크 자동 전환 및 가독성 보정 */
+.sw-dyn-chip {
+  color: var(--sw-chip-l);
+  background-color: var(--sw-chip-bg-l);
+  border-color: var(--sw-chip-bd-l);
+}
+.dark .sw-dyn-chip {
+  color: var(--sw-chip-d);
+  background-color: var(--sw-chip-bg-d);
+  border-color: var(--sw-chip-bd-d);
+}
 
 /* SkyNet 등 표 머리글 글자 크기·굵기 통일 (table.v2-table) — 11px·13px 가 섞여 있던 것을 한 크기로 */
 .ui-v2 .v2-table th { font-size: 13px !important; font-weight: 600; color: var(--v2-muted); }
@@ -209,9 +234,21 @@ input[type="password"] {
   background-color: #fff;
 }
 
+/* 로그인 화면(LoginPage 루트 .login-screen)만 다크 비밀번호·자동완성 칸을 어둡게 — 다른 화면 입력칸은 원래 색 */
+.dark .login-screen input[type="password"] {
+  color: #f1f5f9;
+  caret-color: #38bdf8;
+  background-color: #07101d;
+}
+
 input[type="password"]::selection {
   background: #93c5fd;
   color: #fff;
+}
+
+.dark .login-screen input[type="password"]::selection {
+  background: rgba(56, 189, 248, 0.35);
+  color: #f8fafc;
 }
 
 input:-webkit-autofill,
@@ -221,6 +258,16 @@ input:-webkit-autofill:active {
   -webkit-text-fill-color: #0f172a;
   caret-color: #0f172a;
   box-shadow: 0 0 0 1000px #fff inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.dark .login-screen input:-webkit-autofill,
+.dark .login-screen input:-webkit-autofill:hover,
+.dark .login-screen input:-webkit-autofill:focus,
+.dark .login-screen input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f1f5f9;
+  caret-color: #38bdf8;
+  box-shadow: 0 0 0 1000px #07101d inset;
   transition: background-color 9999s ease-in-out 0s;
 }
 
@@ -288,17 +335,70 @@ html, body, #root {
   }
 }
 
-@keyframes track-breathe {
-  0%, 100% {
-    box-shadow: 0 0 0 rgba(34, 211, 238, 0);
+@keyframes track-glide-svg {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 0px);
   }
-  50% {
-    box-shadow: 0 0 22px rgba(34, 211, 238, 0.14);
+  10% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, 0px));
   }
 }
 
+@keyframes track-glide-hud {
+  0% {
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0);
+  }
+  10% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dxp, 0%), var(--dyp, 0%), 0);
+  }
+}
+
+.track-svg-mover {
+  animation: track-glide-svg var(--dur, 56s) linear infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+}
+
+.track-hud-mover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: track-glide-hud var(--dur, 56s) linear infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+}
+
 .radar-sweep {
-  animation: radar-spin 12s linear infinite;
+  animation: radar-spin 14s linear infinite;
+}
+
+.radar-cone {
+  background: conic-gradient(
+    from 0deg at 50% 50%,
+    transparent 0deg,
+    transparent 292deg,
+    rgba(14, 165, 233, 0.015) 316deg,
+    rgba(56, 189, 248, 0.08) 344deg,
+    rgba(125, 211, 252, 0.22) 357deg,
+    rgba(186, 230, 253, 0.42) 360deg
+  );
+  animation: radar-spin 14s linear infinite;
 }
 
 .radar-pulse {
@@ -307,6 +407,16 @@ html, body, #root {
 
 .radar-blip {
   animation: radar-blip 1.8s ease-in-out infinite;
+}
+
+/* 움직임 줄이기 설정: 레이더 회전·항적 이동·깜박임을 멈춘다(항적·라벨은 처음 자리에 그대로 보이게) */
+@media (prefers-reduced-motion: reduce) {
+  .radar-sweep, .radar-cone, .track-svg-mover, .track-hud-mover, .track-label, .radar-blip {
+    animation: none;
+  }
+  .track-svg-mover, .track-hud-mover, .track-label, .radar-blip {
+    opacity: 1;
+  }
 }
 
 .route-line {
@@ -406,77 +516,86 @@ html, body, #root {
 
 .track-label {
   position: absolute;
-  min-width: 138px;
-  max-width: 168px;
-  padding: 9px 11px 8px;
-  border-radius: 12px;
-  background: rgba(2, 6, 23, 0.42);
-  border: 1px solid rgba(103, 232, 249, 0.18);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  min-width: 118px;
+  padding: 6px 9px 6px 10px;
+  border-radius: 6px;
+  /* 흐림(backdrop-filter)·숨쉬는 그림자 애니메이션 대신 조금 진한 바탕 + 고정 그림자(움직이는 라벨 5개의 매 프레임 합성 비용) */
+  background: rgba(4, 12, 24, 0.88);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  border-left: 2px solid #38bdf8;
+  box-shadow: 0 8px 24px -8px rgba(2, 6, 23, 0.8);
   pointer-events: none;
-  transform-origin: left center;
-  transform: translate(-10%, -110%);
-  animation: track-enter 900ms ease-out both, track-breathe 3.8s ease-in-out infinite;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
 }
 
 .track-label::before {
   content: '';
   position: absolute;
-  inset: -1px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(59, 130, 246, 0.04), transparent 70%);
-  opacity: 0.55;
+  inset: 0;
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), transparent 65%);
   pointer-events: none;
 }
 
 .track-label-title {
   position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.18em;
-  color: #67e8f9;
-  text-shadow: 0 0 12px rgba(103, 232, 249, 0.32);
+  letter-spacing: 0.1em;
+  color: #7dd3fc;
 }
 
 .track-label-heading {
   position: relative;
   z-index: 1;
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: rgba(226, 232, 240, 0.9);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 240, 0.92);
 }
 
 .track-label-meta {
   position: relative;
   z-index: 1;
-  margin-top: 3px;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: rgba(226, 232, 240, 0.68);
+  margin-top: 1px;
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  color: rgba(148, 163, 184, 0.92);
 }
 
 .track-label-cyan {
-  box-shadow: 0 0 18px rgba(34, 211, 238, 0.12);
+  border-left-color: #22d3ee;
+  box-shadow: 0 8px 24px -8px rgba(2, 6, 23, 0.8), 0 0 16px rgba(34, 211, 238, 0.1);
 }
 
 .track-label-blue {
-  border-color: rgba(96, 165, 250, 0.18);
-  box-shadow: 0 0 18px rgba(96, 165, 250, 0.12);
+  border-color: rgba(96, 165, 250, 0.24);
+  border-left-color: #60a5fa;
+  box-shadow: 0 8px 24px -8px rgba(2, 6, 23, 0.8), 0 0 16px rgba(96, 165, 250, 0.1);
 }
+.track-label-blue .track-label-title { color: #93c5fd; }
 
 .track-label-indigo {
-  border-color: rgba(165, 180, 252, 0.18);
-  box-shadow: 0 0 18px rgba(129, 140, 248, 0.12);
+  border-color: rgba(165, 180, 252, 0.24);
+  border-left-color: #818cf8;
+  box-shadow: 0 8px 24px -8px rgba(2, 6, 23, 0.8), 0 0 16px rgba(129, 140, 248, 0.1);
 }
+.track-label-indigo .track-label-title { color: #c7d2fe; }
 
 .track-label-mint {
-  border-color: rgba(45, 212, 191, 0.18);
-  box-shadow: 0 0 18px rgba(45, 212, 191, 0.12);
+  border-color: rgba(45, 212, 191, 0.24);
+  border-left-color: #2dd4bf;
+  box-shadow: 0 8px 24px -8px rgba(2, 6, 23, 0.8), 0 0 16px rgba(45, 212, 191, 0.1);
 }
+.track-label-mint .track-label-title { color: #5eead4; }
 
 /* TipTap 에디터 */
 .tiptap-editor .tiptap {
@@ -675,11 +794,195 @@ html, body, #root {
 .dark .sw-content :is(a[data-card-id], .sw-link) { background: rgba(14,165,233,.14); color: #bae6fd; border-color: rgba(103,232,249,.28); }
 .dark .sw-content .sw-td-link { background: rgba(59,130,246,.15); color: #93c5fd; border-color: rgba(96,165,250,.3); }
 .dark .sw-content .sw-log-link { background: rgba(139,92,246,.15); color: #c4b5fd; border-color: rgba(167,139,250,.3); }
+/* 참고 일지 카드 미리보기(logs/LogRefRow, 작업 022): 본문 색 보정(data-sw-fg)은 그대로, 기본 글자만 보조색(제목보다 흐리게).
+   다크 바탕 보정 규칙이 위에서 sw-content 를 밝은 글자로 바꾸므로, 바깥 바탕 클래스와 상관없이 보조색이 되게 고정한다 */
+.dark :is(.bg-slate-900, .bg-slate-950, .dark\:bg-slate-900, .dark\:bg-slate-950) .sw-content.sw-ref-preview,
+.dark .sw-content.sw-ref-preview { color: #94a3b8; }
+
+/* 본문 코드 블록(작업 026): 저장 HTML pre>code 그대로, 두 테마 같은 검은 칸 + 흰 고정폭 글씨 (대비 15:1 이상).
+   칸 안 글자는 본문 색 보정(data-sw-fg·data-sw-bg)을 따르지 않고 흰 글씨로 둔다. 글줄 속 code 는 건드리지 않는다 */
+:is(.sw-content, .tiptap, .ProseMirror) pre {
+  margin: 6px 0;
+  padding: 10px 12px;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  background: #0d1117;
+  color: #f0f6fc;
+  font-family: Consolas, 'D2Coding', 'Malgun Gothic', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+  tab-size: 4;
+}
+:is(.sw-content, .tiptap, .ProseMirror) pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+:is(.sw-content, .tiptap, .ProseMirror) pre [data-sw-fg],
+.dark :is(.sw-content, .tiptap, .ProseMirror) pre [data-sw-fg] { color: inherit !important; }
+:is(.sw-content, .tiptap, .ProseMirror) pre [data-sw-bg],
+.dark :is(.sw-content, .tiptap, .ProseMirror) pre [data-sw-bg] { background-color: transparent !important; }
+
+/* 노션식 코드 칸(작업 028): 저장 HTML pre>code 는 그대로, 보여 줄 때 pre 를 칸(.sw-code)으로 쓴다.
+   보기 = pre.sw-code > [막대 span.sw-code-bar: 언어 이름, 줄 번호, 복사] + code(줄마다 span.sw-cl, 토큰 span.sw-tk-종류)
+   편집 = 같은 모양의 NodeView(pre.sw-code.sw-code--edit, 막대에 언어 선택). 칸·막대·토큰 색은 두 테마 같다(늘 검은 칸).
+   줄 번호는 ::before 가짜 요소라 끌어 선택·Ctrl+C·[복사] 어디에도 섞이지 않는다. 일반 CSS 라 @source inline 등록 불필요 */
+.sw-code {
+  --c-bg: #0d1117; --c-bar: #161b22; --c-line: #30363d; --c-gut: #21262d;
+  --c-text: #f0f6fc; --c-bartext: #c9d1d9; --c-ln: #8b949e;
+  --t-kw: #ff7b72; --t-str: #a5d6ff; --t-com: #9198a1; --t-num: #79c0ff; --t-fn: #d2a8ff; --t-op: #c9d1d9;
+  --t-err: #ff7b72; --t-warn: #e3b341; --t-info: #7ee787; --t-dbg: #9198a1; --t-time: #9198a1;
+  --b-err: #f85149; --b-warn: #d29922; --c-ok: #7ee787; --c-fail: #ffa198; --c-focus: #58a6ff;
+}
+.dark .sw-code { --c-line: #3d444d; }
+:is(.sw-content, .tiptap, .ProseMirror) pre.sw-code {
+  position: relative;
+  margin: 6px 0;
+  padding: 0;
+  border: 1px solid var(--c-line);
+  border-radius: 6px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  white-space: normal;
+  overflow: hidden;
+  container-type: inline-size;
+}
+:is(.sw-content, .tiptap, .ProseMirror) pre.sw-code > code {
+  display: block;
+  padding: 8px 12px 10px 0;
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 4;
+  counter-reset: swln;
+}
+.sw-code-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 4px 0 12px;
+  background: var(--c-bar);
+  border-bottom: 1px solid var(--c-line);
+  font: 600 12px/1 'Malgun Gothic', sans-serif;
+  color: var(--c-bartext);
+  white-space: nowrap;
+  user-select: none;
+}
+.sw-code-lang[data-plain] { font-weight: 400; color: var(--t-com); }
+.sw-code-hint { font-weight: 400; color: var(--t-com); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+.sw-code-tools { margin-left: auto; display: flex; gap: 2px; }
+.sw-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--c-bartext);
+  font: 400 12px/1 'Malgun Gothic', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sw-code-btn:hover { background: #21262d; border-color: var(--c-line); color: var(--c-text); }
+.sw-code-btn:focus-visible, .sw-code-select:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+.sw-code-btn svg { width: 13px; height: 13px; flex: none; }
+.sw-code-btn[data-state="ok"] { color: var(--c-ok); }
+.sw-code-btn[data-state="fail"] { color: var(--c-fail); }
+/* 칸 폭이 좁으면(참고일지 칸·좁은 팝업) 줄 번호 단추와 편집 안내를 숨기고 복사·언어만 둔다 */
+@container (max-width: 420px) { .sw-code-ln-btn, .sw-code-hint { display: none; } }
+.sw-code-select {
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--c-line);
+  border-radius: 4px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: 600 12px 'Malgun Gothic', sans-serif;
+  color-scheme: dark;
+  cursor: pointer;
+}
+.sw-code-select:disabled { cursor: default; opacity: 1; }
+.sw-cl::before {
+  counter-increment: swln;
+  content: counter(swln);
+  display: inline-block;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: calc(var(--lnw, 2) * 1ch + 22px);
+  padding: 0 10px 0 0;
+  margin-right: 12px;
+  text-align: right;
+  color: var(--c-ln);
+  background: var(--c-bg);
+  box-shadow: inset -1px 0 0 var(--c-gut);
+  user-select: none;
+}
+/* 줄 번호 끔: 숫자 없이 3px 띠 자리만 남긴다(로그 띠는 계속 보임). 빈 글자 상자는 높이가 0 이라 높이를 준다 */
+.sw-ln-off .sw-cl::before { content: ''; width: 3px; height: 1.5em; vertical-align: top; padding: 0; margin-right: 9px; box-shadow: none; }
+/* 로그 수준 띠: ERROR 계열 빨강, WARN 호박 */
+.sw-cl[data-lv="err"]::before { color: var(--t-err); box-shadow: inset 3px 0 0 var(--b-err), inset -1px 0 0 var(--c-gut); }
+.sw-cl[data-lv="warn"]::before { color: var(--t-warn); box-shadow: inset 3px 0 0 var(--b-warn), inset -1px 0 0 var(--c-gut); }
+.sw-ln-off .sw-cl[data-lv="err"]::before { box-shadow: inset 3px 0 0 var(--b-err); }
+.sw-ln-off .sw-cl[data-lv="warn"]::before { box-shadow: inset 3px 0 0 var(--b-warn); }
+/* 편집 중 칸: 줄 번호 없음, 여백은 026 과 같게. 커서가 칸 안이면 강조 테두리(기존 파랑, 새 화면 강조색) */
+:is(.sw-content, .tiptap, .ProseMirror) pre.sw-code--edit > code { padding: 10px 12px; }
+.ProseMirror:focus-within pre.sw-code--edit.is-active { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.dark .ProseMirror:focus-within pre.sw-code--edit.is-active { outline-color: #60a5fa; }
+.ui-v2 .ProseMirror:focus-within pre.sw-code--edit.is-active { outline-color: var(--v2-accent); }
+/* 토큰 색(편집 중·보기 같은 클래스). 칸 안 규칙이라 다크 본문 보정보다 우선한다 */
+.sw-code .sw-tk-kw { color: var(--t-kw); }
+.sw-code .sw-tk-str { color: var(--t-str); }
+.sw-code .sw-tk-com { color: var(--t-com); }
+.sw-code .sw-tk-num { color: var(--t-num); }
+.sw-code .sw-tk-fn { color: var(--t-fn); }
+.sw-code .sw-tk-op { color: var(--t-op); }
+.sw-code .sw-tk-err { color: var(--t-err); font-weight: 700; }
+.sw-code .sw-tk-warn { color: var(--t-warn); font-weight: 700; }
+.sw-code .sw-tk-info { color: var(--t-info); }
+.sw-code .sw-tk-dbg { color: var(--t-dbg); }
+.sw-code .sw-tk-time { color: var(--t-time); }
+/* 참고일지 2줄 미리보기(LogRefRow·ReferencePanel 의 두 줄 자른 본문): 막대·줄 번호 없이 026 검은 칸만 */
+:is(.sw-ref-preview, .sw-content.line-clamp-2) .sw-code-bar { display: none; }
+:is(.sw-ref-preview, .sw-content.line-clamp-2) .sw-cl::before { content: none; }
+:is(.sw-ref-preview, .sw-content.line-clamp-2) pre.sw-code > code { padding: 10px 12px; }
 
 /* 인쇄(한장 보기 인쇄)는 종이가 흰색이므로 라이트 값 */
 @media print {
   .dark :is(.sw-content, .tiptap) [data-sw-fg] { color: var(--sw-fg-l) !important; }
   .dark :is(.sw-content, .tiptap) [data-sw-bg] { background-color: var(--sw-bg-l) !important; }
+  /* 코드 블록은 잉크 절약: 옅은 회색 바탕 + 검은 글씨 + 테두리, 긴 줄은 종이 안에서 줄바꿈 */
+  :is(.sw-content, .tiptap, .ProseMirror) pre {
+    background: #f3f4f6 !important;
+    color: #111827 !important;
+    border-color: #9ca3af !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+  /* 코드 칸(작업 028): 옅은 회색 칸 + 진한 짝 색, 막대는 언어 이름만, 줄 번호 숨김(로그 띠만 남김) */
+  .sw-code {
+    --c-bg: #f3f4f6; --c-bar: #e5e7eb; --c-line: #9ca3af; --c-text: #111827; --c-bartext: #374151;
+    --t-kw: #cf222e; --t-str: #0a3069; --t-com: #57606a; --t-num: #0550ae; --t-fn: #6639ba; --t-op: #24292f;
+    --t-err: #cf222e; --t-warn: #7d4e00; --t-info: #116329; --t-dbg: #57606a; --t-time: #57606a;
+    --b-err: #cf222e; --b-warn: #9a6700;
+  }
+  .dark .sw-code { --c-line: #9ca3af; }
+  .sw-code-tools, .sw-code-hint, .sw-code-select { display: none !important; }
+  :is(.sw-content, .tiptap, .ProseMirror) pre.sw-code > code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    padding-left: 12px;
+  }
+  .sw-code .sw-cl::before { content: ''; width: 3px; height: 1.5em; vertical-align: top; padding: 0; margin-right: 9px; box-shadow: none; position: static; }
+  .sw-code .sw-cl[data-lv="err"]::before { box-shadow: inset 3px 0 0 var(--b-err); }
+  .sw-code .sw-cl[data-lv="warn"]::before { box-shadow: inset 3px 0 0 var(--b-warn); }
 }
 
 /* 아이콘 버튼 공통 */
@@ -712,4 +1015,137 @@ html, body, #root {
   body.sw-pdf-open .sw-pdf-overlay { position: static; background: transparent; overflow: visible; }
   body.sw-pdf-open .sw-pdf-doc { box-shadow: none; border-radius: 0; margin: 0; width: 100% !important; height: auto !important; max-height: none !important; position: static !important; overflow: visible !important; }
   body.sw-pdf-open .sw-pdf-topbar { display: none; }
+}
+
+/* 관제시스템 문서 본문 전용 인쇄 (창 인쇄 버튼·Ctrl+P 및 미리보기 모달 인쇄) */
+@media print {
+  @page { margin: 14mm 16mm; }
+
+  html:has(.sw-td-page):not(:has(body.sw-td-modal-print)),
+  html:has(.sw-td-page):not(:has(body.sw-td-modal-print)) body,
+  html:has(.sw-td-page):not(:has(body.sw-td-modal-print)) #root,
+  body:not(.sw-td-modal-print) .sw-td-page,
+  body:not(.sw-td-modal-print) .sw-td-body,
+  body:not(.sw-td-modal-print) .sw-td-main,
+  body:not(.sw-td-modal-print) .sw-td-print-area,
+  body:not(.sw-td-modal-print) .sw-td-content-sec {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  html:has(.sw-td-page) body:not(.sw-td-modal-print) > :not(#root) {
+    display: none !important;
+  }
+  body:not(.sw-td-modal-print) .sw-td-print-area {
+    padding: 0 !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body:not(.sw-td-modal-print) .sw-td-print-area > * + * {
+    margin-top: 16px !important;
+  }
+  body:not(.sw-td-modal-print) .sw-td-page .sw-print-hide {
+    display: none !important;
+  }
+  body:not(.sw-td-modal-print) .sw-td-page .sw-print-only {
+    display: inline-block !important;
+  }
+
+  html:has(body.sw-td-modal-print),
+  body.sw-td-modal-print {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  body.sw-td-modal-print > *:not([data-td-printing="true"]) {
+    display: none !important;
+  }
+  body.sw-td-modal-print > [data-td-printing="true"],
+  body.sw-td-modal-print > [data-td-printing="true"] > .sw-td-preview-card,
+  body.sw-td-modal-print .sw-td-modal-print-area {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  body.sw-td-modal-print .sw-print-hide {
+    display: none !important;
+  }
+  body.sw-td-modal-print .sw-print-only {
+    display: inline-block !important;
+  }
+
+  :is(.sw-td-print-area, .sw-td-modal-print-area) :is(h1, h2, h3, h4) {
+    color: #0f172a !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) :is(dl, ul, li, div) {
+    border-color: #cbd5e1 !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) dt {
+    color: #64748b !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) dd {
+    color: #0f172a !important;
+    white-space: normal !important;
+    overflow: visible !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) :is(p, li, button) {
+    color: #1e293b !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) .sw-content,
+  :is(.sw-td-print-area, .sw-td-modal-print-area) .sw-content [data-sw-fg="auto"] {
+    color: #111827 !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) .sw-content :is(table, th, td) {
+    border-color: #cbd5e1 !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) .sw-content th:not([data-sw-bg]) {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) .sw-content a:not(.sw-link, .sw-td-link, .sw-log-link, [data-card-id], [data-sw-fg]) {
+    color: #1d4ed8 !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) .sw-content :is(a[data-card-id], .sw-link, .sw-td-link) {
+    background: #eff6ff !important;
+    color: #1d4ed8 !important;
+    border-color: #bfdbfe !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) .sw-content .sw-log-link {
+    background: #f5f3ff !important;
+    color: #6d28d9 !important;
+    border-color: #ddd6fe !important;
+  }
+  :is(.sw-td-print-area, .sw-td-modal-print-area) :is(img, tr) {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

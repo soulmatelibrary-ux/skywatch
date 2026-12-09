@@ -18,6 +18,10 @@ from app.models.inquiry import Inquiry  # noqa: F401
 from app.models.tech_doc import TechDocCategory, TechDoc, TechDocAttachment, TechDocVector  # noqa: F401
 from app.models.pr_batch import PrBatch, PrBatchItem, PrBatchAttachment, PrVerification, PrWorkbookImport  # noqa: F401
 from app.models.commute import CommuteMonth  # noqa: F401
+from app.models.adapt_change import (  # noqa: F401
+    AdaptChangeSet, AdaptChangeSetDoc, AdaptChangeRow, AdaptChangeRowFile,
+)
+from app.models.adapt_deploy import AdaptDeploySet, AdaptDeploySetDoc, AdaptDeploySetItem  # noqa: F401
 from app.models.work_thread import (  # noqa: F401
     WorkThread, WorkThreadPhase, WorkThreadCard, CardMemo, CardMemoCheck,
 )

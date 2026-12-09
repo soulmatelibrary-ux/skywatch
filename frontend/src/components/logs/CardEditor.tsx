@@ -15,6 +15,7 @@ import { TaskList } from '@tiptap/extension-task-list';
 import { TaskItem } from '@tiptap/extension-task-item';
 import { Highlight } from '@tiptap/extension-highlight';
 import { SwContrast } from '../../lib/swContrastExtension';
+import { SwCodeBlock } from '../../lib/codeBlockExtension';
 import { Mark } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
 import { useLinkSearch } from '../../hooks/useLinkSearch';
@@ -102,7 +103,8 @@ export function CardEditor({ initialContent, onUpdate, onFocus, onEditor, onLink
     // (목록·굵게 등은 툴바 버튼으로, 붙여넣은 서식은 그대로 유지)
     enableInputRules: false,
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, link: false, underline: false }),
+      StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] }, link: false, underline: false, codeBlock: false }),
+      SwCodeBlock,
       Underline,
       TextStyle,
       FontSize,

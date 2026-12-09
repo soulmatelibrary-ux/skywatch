@@ -1,24 +1,25 @@
 import type { IssueListItem, IssueStatus } from '../../types/issue';
 import { IssueRow } from './IssueRow';
+import { PR_PANE_HEAD, PR_PRIMARY_SM } from './PrSectionBar';
 
 export const ISSUE_STATUSES: IssueStatus[] = ['진행중', '수정완료', '경고', '반환'];
 
-export const STATUS_STYLE: Record<IssueStatus, { badge: string; border: string }> = {
+export const STATUS_STYLE: Record<IssueStatus, { badge: string; dot: string }> = {
   진행중: {
-    badge: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-    border: 'border-l-blue-400 dark:border-l-blue-500',
+    badge: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-400/25',
+    dot: 'bg-blue-500 dark:bg-sky-400',
   },
   수정완료: {
-    badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-    border: 'border-l-emerald-400 dark:border-l-emerald-500',
+    badge: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
   },
   경고: {
-    badge: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-    border: 'border-l-amber-400 dark:border-l-amber-500',
+    badge: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
+    dot: 'bg-amber-500 dark:bg-amber-400',
   },
   반환: {
-    badge: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
-    border: 'border-l-red-400 dark:border-l-red-500',
+    badge: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-400/25',
+    dot: 'bg-red-500 dark:bg-red-400',
   },
 };
 
@@ -40,54 +41,60 @@ interface Props {
   onStatusChange?: (id: number, status: IssueStatus) => void;
 }
 
-export function IssueTable({ items, total, loading, selectedId, checkedIds, page, totalPages, onSelect, onNew, onCheck, onCheckAll, onPageChange, onBulkStatusChange, onOpenPopup, onStatusChange }: Props) {
+const PAGE_BTN = 'min-w-[28px] rounded-md px-2 py-0.5 text-[12px] tabular-nums transition disabled:opacity-35';
+
+export function IssueTable({
+  items, total, loading, selectedId, checkedIds, page, totalPages,
+  onSelect, onNew, onCheck, onCheckAll, onPageChange, onBulkStatusChange, onOpenPopup, onStatusChange,
+}: Props) {
   const allChecked = items.length > 0 && items.every(i => checkedIds.has(i.id));
   const someChecked = !allChecked && items.some(i => checkedIds.has(i.id));
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shrink-0">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className={PR_PANE_HEAD}>
         <div className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={allChecked}
+            aria-label="현재 쪽 전체 선택"
             ref={el => { if (el) el.indeterminate = someChecked; }}
             onChange={e => onCheckAll(e.target.checked)}
-            className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-600 accent-blue-600 cursor-pointer"
+            className="h-3.5 w-3.5 cursor-pointer rounded border-slate-300 accent-blue-600 dark:border-slate-600"
           />
-          <span className="text-[12px] text-slate-400 dark:text-slate-500">
-            총 <b className="text-slate-600 dark:text-slate-300">{total}</b>건
+          <span className="text-[12.5px] text-slate-600 dark:text-slate-300">
+            총 <b className="font-bold tabular-nums text-slate-800 dark:text-slate-100">{total.toLocaleString()}</b>건
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onNew}
-          className="text-[12px] px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition font-medium"
-        >
+        <button type="button" onClick={onNew} className={PR_PRIMARY_SM}>
           + 이슈 등록
         </button>
       </div>
 
       {checkedIds.size > 0 && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-800 shrink-0">
-          <span className="text-[12px] font-medium text-blue-700 dark:text-blue-300">{checkedIds.size}건 선택</span>
-          <span className="text-slate-300 dark:text-slate-600 text-[11px]">|</span>
-          <span className="text-[12px] text-slate-500 dark:text-slate-400">일괄 변경:</span>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-blue-200/80 bg-blue-50/70 px-4 py-2 dark:border-sky-400/30 dark:bg-sky-500/10 v2:border-[var(--v2-line)] v2:bg-[var(--v2-accent-soft)]">
+          <span className="text-[12px] font-semibold text-blue-700 dark:text-sky-300">{checkedIds.size}건 선택</span>
+          <span className="text-[11px] text-slate-300 dark:text-slate-600">|</span>
+          <span className="text-[12px] text-slate-600 dark:text-slate-300">일괄 변경:</span>
           {ISSUE_STATUSES.map(s => (
-            <button key={s} type="button" onClick={() => onBulkStatusChange(s)}
-              className={`text-[11px] font-bold px-2 py-0.5 rounded transition hover:opacity-80 ${STATUS_STYLE[s].badge}`}>
+            <button
+              key={s}
+              type="button"
+              onClick={() => onBulkStatusChange(s)}
+              className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition hover:brightness-95 ${STATUS_STYLE[s].badge}`}
+            >
               {s}
             </button>
           ))}
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+      <div className="flex-1 divide-y divide-slate-200/75 overflow-y-auto dark:divide-slate-800 v2:divide-[var(--v2-line-soft)]">
         {loading && (
-          <div className="flex items-center justify-center h-32 text-slate-400 text-[13px]">로딩 중...</div>
+          <div className="flex h-32 items-center justify-center text-[13px] text-slate-500 dark:text-slate-400">로딩 중…</div>
         )}
         {!loading && items.length === 0 && (
-          <div className="flex items-center justify-center h-32 text-slate-400 text-[13px]">검색 결과가 없습니다.</div>
+          <div className="flex h-32 items-center justify-center text-[13px] text-slate-500 dark:text-slate-400">검색 결과가 없습니다.</div>
         )}
         {!loading && items.map(item => (
           <IssueRow
@@ -104,25 +111,37 @@ export function IssueTable({ items, total, loading, selectedId, checkedIds, page
       </div>
 
       {totalPages > 1 && (
-        <div className="shrink-0 flex items-center justify-center gap-1 py-2.5 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-          <button onClick={() => onPageChange(1)} disabled={page === 1}
-            className="rounded px-2 py-1 text-[12px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">«</button>
-          <button onClick={() => onPageChange(page - 1)} disabled={page === 1}
-            className="rounded px-2 py-1 text-[12px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">‹</button>
+        <nav
+          aria-label="쪽 이동"
+          className="flex shrink-0 items-center justify-center gap-1 border-t border-slate-200/90 bg-slate-50/50 py-2 dark:border-slate-700/85 dark:bg-slate-900/80 v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]"
+        >
+          <button type="button" onClick={() => onPageChange(1)} disabled={page === 1}
+            className={`${PAGE_BTN} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`}>«</button>
+          <button type="button" onClick={() => onPageChange(page - 1)} disabled={page === 1}
+            className={`${PAGE_BTN} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`}>‹</button>
           {Array.from({ length: Math.min(7, totalPages) }, (_, i) => {
             const p = Math.max(1, Math.min(page - 3, totalPages - 6)) + i;
             return (
-              <button key={p} onClick={() => onPageChange(p)}
-                className={`rounded px-2.5 py-1 text-[12px] transition ${p === page ? 'bg-blue-600 text-white font-semibold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+              <button
+                key={p}
+                type="button"
+                onClick={() => onPageChange(p)}
+                aria-current={p === page ? 'page' : undefined}
+                className={`${PAGE_BTN} ${
+                  p === page
+                    ? 'bg-blue-600 font-bold text-white shadow-xs dark:bg-sky-500 dark:text-slate-950 v2:bg-[var(--v2-accent)] v2:text-[var(--v2-accent-text)]'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
                 {p}
               </button>
             );
           })}
-          <button onClick={() => onPageChange(page + 1)} disabled={page >= totalPages}
-            className="rounded px-2 py-1 text-[12px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">›</button>
-          <button onClick={() => onPageChange(totalPages)} disabled={page >= totalPages}
-            className="rounded px-2 py-1 text-[12px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">»</button>
-        </div>
+          <button type="button" onClick={() => onPageChange(page + 1)} disabled={page >= totalPages}
+            className={`${PAGE_BTN} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`}>›</button>
+          <button type="button" onClick={() => onPageChange(totalPages)} disabled={page >= totalPages}
+            className={`${PAGE_BTN} text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800`}>»</button>
+        </nav>
       )}
     </div>
   );

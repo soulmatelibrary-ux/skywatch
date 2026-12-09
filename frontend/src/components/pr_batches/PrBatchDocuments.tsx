@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { prBatchApi } from '../../services/api/prBatchApi';
 import type { PrBatchAttachment, PrBatchDocType } from '../../types/prBatch';
 import { useUIStore } from '../../store/uiStore';
+import { PR_BTN_SM, PR_CARD } from '../issues/PrSectionBar';
 import { PrBatchDocUpload } from './PrBatchDocUpload';
 
 // '기준 엑셀'은 PR 목록 단계의 [엑셀로 한 번에 등록]으로만 올라온다 (직접 첨부 유형에서는 제외).
 const DOC_TYPES: PrBatchDocType[] = ['기준 엑셀', 'PR목록', '제작사 절차서', '테스트절차', '수정문서', '합의서', '납품문서', '검증결과', '기타'];
 const UPLOAD_TYPES = DOC_TYPES.filter(t => t !== '기준 엑셀');
-const PREVIEWABLE = /\.(pdf|png|jpe?g|gif|webp|txt)$/i;  // 서버도 이 형식만 브라우저에서 바로 연다
+const PREVIEWABLE = /\.(pdf|png|jpe?g|gif|webp|txt)$/i; // 서버도 이 형식만 브라우저에서 바로 연다
 
 // 서버가 보낸 사유(detail)나 HTTP 상태를 붙여 원인을 알 수 있게 한다.
 function failReason(base: string, err: unknown) {
@@ -28,8 +29,6 @@ interface Props {
   attachments: PrBatchAttachment[];
   onChanged: () => void;
 }
-
-const LINK = 'rounded-lg border border-slate-300 px-2 py-0.5 text-[11px] text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700';
 
 export function PrBatchDocuments({ batchId, attachments, onChanged }: Props) {
   const [uploading, setUploading] = useState(false);
@@ -64,7 +63,7 @@ export function PrBatchDocuments({ batchId, attachments, onChanged }: Props) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       <PrBatchDocUpload types={UPLOAD_TYPES} uploading={uploading} onUpload={(files, type) => void handleUpload(files, type)} />
 
       {/* 종류별 문서 목록 */}
@@ -73,24 +72,35 @@ export function PrBatchDocuments({ batchId, attachments, onChanged }: Props) {
         if (docs.length === 0) return null;
         return (
           <div key={type}>
-            <p className="mb-1 text-[12px] font-semibold text-slate-600 dark:text-slate-300">
-              {type} <span className="font-normal text-slate-400">{docs.length}</span>
+            <p className="mb-1.5 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">
+              {type} <span className="ml-0.5 font-normal tabular-nums text-slate-500 dark:text-slate-400">({docs.length})</span>
             </p>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               {docs.map(att => (
-                <div key={att.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-l-4 border-slate-200 border-l-sky-500 bg-white px-3 py-1.5 dark:border-slate-700 dark:border-l-sky-400 dark:bg-slate-800">
+                <div key={att.id} className={`${PR_CARD} flex items-center justify-between gap-2 px-3.5 py-2`}>
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-[12px] text-slate-700 dark:text-slate-200" title={att.original_name}>{att.original_name}</span>
-                    {att.file_size && <span className="shrink-0 text-[11px] text-slate-400">{fmtSize(att.file_size)}</span>}
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600 dark:bg-sky-400 v2:bg-[var(--v2-accent)]" />
+                    <span className="truncate text-[12.5px] font-medium text-slate-800 dark:text-slate-100" title={att.original_name}>
+                      {att.original_name}
+                    </span>
+                    {att.file_size && (
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                        {fmtSize(att.file_size)}
+                      </span>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {PREVIEWABLE.test(att.original_name) && (
-                      <a href={prBatchApi.downloadUrl(att.id)} target="_blank" rel="noreferrer" className={LINK}>보기</a>
+                      <a href={prBatchApi.downloadUrl(att.id)} target="_blank" rel="noreferrer" className={PR_BTN_SM.replace('h-[28px]', 'h-[26px]').replace('px-2.5 ', 'px-2 ').replace('text-[12px]', 'text-[11.5px]')}>보기</a>
                     )}
-                    <a href={prBatchApi.downloadUrl(att.id, true)} className={LINK}>받기</a>
-                    <button onClick={() => handleDelete(att.id, att.original_name)}
-                      className="px-1 text-[11px] text-slate-400 hover:text-red-500">삭제</button>
+                    <a href={prBatchApi.downloadUrl(att.id, true)} className={PR_BTN_SM.replace('h-[28px]', 'h-[26px]').replace('px-2.5 ', 'px-2 ').replace('text-[12px]', 'text-[11.5px]')}>받기</a>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(att.id, att.original_name)}
+                      className="rounded-md px-2 py-0.5 text-[11.5px] font-medium text-slate-500 transition hover:bg-red-50 hover:text-red-700 dark:text-slate-400 dark:hover:bg-red-500/15 dark:hover:text-red-300"
+                    >
+                      삭제
+                    </button>
                   </div>
                 </div>
               ))}
@@ -100,7 +110,7 @@ export function PrBatchDocuments({ batchId, attachments, onChanged }: Props) {
       })}
 
       {attachments.length === 0 && (
-        <p className="py-2 text-center text-[12px] text-slate-500 dark:text-slate-400">
+        <p className="py-4 text-center text-[12.5px] text-slate-500 dark:text-slate-400">
           아직 올린 문서가 없습니다. 위에서 종류를 고르고 PR 목록이나 제작사 절차서 같은 문서를 올려 주세요.
         </p>
       )}

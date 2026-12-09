@@ -4,8 +4,8 @@ import { useCsvImport } from '../../hooks/useCsvImport';
 import { techDocsApi } from '../../services/api/techDocsApi';
 import type { TechDocCsvKind } from '../../types/techDoc';
 import { CsvImportDialog } from '../common/CsvImportDialog';
+import { TD_BTN } from './TechDocBars';
 
-const BTN = 'rounded-lg border border-slate-300 px-3 py-1 text-[13px] text-slate-700 transition hover:border-sky-500 hover:text-sky-700 dark:border-slate-600 dark:text-slate-200 dark:hover:border-sky-400 dark:hover:text-sky-300';
 const LABEL: Record<TechDocCsvKind, string> = { docs: '문서 CSV', attachments: '첨부 CSV' };
 
 export function TechDocCsvImport({ onImported }: { onImported: () => void }) {
@@ -21,8 +21,8 @@ export function TechDocCsvImport({ onImported }: { onImported: () => void }) {
 
   return (
     <>
-      <button type="button" onClick={() => docRef.current?.click()} className={BTN} title="document_*.csv">문서 CSV</button>
-      <button type="button" onClick={() => attRef.current?.click()} className={BTN} title="attachfile_*.csv — 실제 파일은 uploads/tech_docs 에 직접 복사">첨부 CSV</button>
+      <button type="button" onClick={() => docRef.current?.click()} className={TD_BTN} title="document_*.csv">문서 CSV</button>
+      <button type="button" onClick={() => attRef.current?.click()} className={TD_BTN} title="attachfile_*.csv — 실제 파일은 uploads/tech_docs 에 직접 복사">첨부 CSV</button>
       <input ref={docRef} type="file" accept=".csv,.xlsx,text/csv" hidden onChange={onPick('docs')} />
       <input ref={attRef} type="file" accept=".csv,.xlsx,text/csv" hidden onChange={onPick('attachments')} />
       {imp.kind && (

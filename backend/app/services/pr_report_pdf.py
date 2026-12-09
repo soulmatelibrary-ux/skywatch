@@ -16,9 +16,11 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 from reportlab.platypus.doctemplate import LayoutError
 
 from app.models.pr_batch import PrBatchItem, PrVerification
+from app.services.pr_report_cover import cover_cell
 from app.services.pr_report_html import html_to_flowables, html_to_text
 
 CONTENT_WIDTH = 511
+PAGE_FRAME_H = 842 - 42 * 2 - 12  # A4 높이 - 위아래 여백 - 틀 안쪽 여백
 CID_FONT = "HYGothic-Medium"
 FONT_DIR = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
 DEFAULT_SEGMENT = "시험평가시스템"
@@ -86,9 +88,9 @@ def make_report_pdf(item: PrBatchItem, v: PrVerification, author: str) -> bytes:
     raise RuntimeError("unreachable")
 
 
-def _body(content: str | None, style: ParagraphStyle, text_only: bool) -> list:
+def _body(content: str | None, style: ParagraphStyle, text_only: bool, width: float = CONTENT_WIDTH) -> list:
     if not text_only:
-        return html_to_flowables(content, style, CONTENT_WIDTH)
+        return html_to_flowables(content, style, width)
     text, rich = html_to_text(content, limit=None)
     note = "\n(그림·표가 너무 커서 글자만 표시했습니다. 원본은 화면에서 확인하세요.)" if rich else ""
     return [Paragraph(_esc(text + note, br=True), style)]
@@ -102,8 +104,9 @@ def _detail_table(item: PrBatchItem, v: PrVerification, st: dict, text_only: boo
     head, body = st["head"], st["body"]
     rows = [[Paragraph("<b>시험항목</b>", head), Paragraph(_esc(item.title), body)]]
     section_rows = []
-    sections = [("시험방법", _body(v.verify_method, body, text_only)),
-                ("<b>시험결과</b>", _body(v.result_summary, body, text_only))]
+    inner = CONTENT_WIDTH - 16  # 표 칸 좌우 여백 8 + 8 — 붙여넣은 표가 바깥 테두리를 넘지 않게
+    sections = [("시험방법", _body(v.verify_method, body, text_only, inner)),
+                ("<b>시험결과</b>", _body(v.result_summary, body, text_only, inner))]
     if v.notes:  # 비고도 칸으로 (줄마다 한 행)
         sections.append(("<b>비고</b>", [Paragraph(_esc(ln), body) for ln in v.notes.splitlines() if ln.strip()]))
     for name, flows in sections:
@@ -140,9 +143,6 @@ def _story(item: PrBatchItem, v: PrVerification, author: str, text_only: bool, b
     started = v.started_at.strftime("%Y-%m-%d %H:%M") if v.started_at else "-"
     ended = v.ended_at.strftime("%Y-%m-%d %H:%M") if v.ended_at else "-"
     attendees = v.attendees or author
-    summary, has_rich = html_to_text(v.result_summary)
-    if has_rich:
-        summary = f"{summary}\n(그림·표는 뒷장 시험결과 참조)".strip()
 
     def row(name: str, value) -> list:
         return [Paragraph(f"<b>{name}</b>", label), Paragraph(_esc(value), body), "", ""]
@@ -158,17 +158,26 @@ def _story(item: PrBatchItem, v: PrVerification, author: str, text_only: bool, b
     ]
     spans = [("SPAN", (1, r), (3, r)) for r in range(1, len(info_rows))]
     info = _table(info_rows, [110, 130, 92, 179], spans)  # 첫 칸: "Adaptation 버전"이 한 줄에 들어가는 폭
-    result = _table(
-        [[Paragraph("<b>시험항목</b>", head), Paragraph("<b>시험결과</b>", head)],
-         [Paragraph(_esc(pr_no), body), Paragraph(_esc(summary, br=True), body)]],
-        [110, 401], [("BACKGROUND", (0, 0), (-1, 0), _HEADER_BG), ("ALIGN", (0, 1), (0, 1), "CENTER")],
-    )
+    def first_page(cover_text: bool) -> list:
+        result = _table(
+            [[Paragraph("<b>시험항목</b>", head), Paragraph("<b>시험결과</b>", head)],
+             [Paragraph(_esc(pr_no), body), cover_cell(v, body, cover_text)]],
+            [110, 401], [("BACKGROUND", (0, 0), (-1, 0), _HEADER_BG), ("ALIGN", (0, 1), (0, 1), "CENTER")],
+        )
+        return [
+            Paragraph("<b>시험 확인서</b>", st["title"]), Spacer(1, 20), info, Spacer(1, 16),
+            Paragraph("□ 시험항목 및 결과", st["section"]), Spacer(1, 6), result, Spacer(1, 14),
+            Paragraph("☞ 뒷장 &lt;시험보고서&gt; : 시험항목별 시험방법 등의 세부내역 기술", body),
+        ]
+
+    # 첫 장 검증결과(표·그림)가 첫 장에 다 안 들어가면 첫 장만 글자로 줄인다 — 2장 양식 유지, 뒷장 표·그림은 그대로.
+    page1 = first_page(text_only)
+    if not text_only and sum(f.wrap(CONTENT_WIDTH, PAGE_FRAME_H)[1] for f in page1) > PAGE_FRAME_H:
+        page1 = first_page(True)
     item_row = _table([[Paragraph("<b>시험항목</b>", head), Paragraph(_esc(item.title), body)]], [110, 401])
 
     story = [
-        Paragraph("<b>시험 확인서</b>", st["title"]), Spacer(1, 20), info, Spacer(1, 16),
-        Paragraph("□ 시험항목 및 결과", st["section"]), Spacer(1, 6), result, Spacer(1, 14),
-        Paragraph("☞ 뒷장 &lt;시험보고서&gt; : 시험항목별 시험방법 등의 세부내역 기술", body),
+        *page1,
         PageBreak(),
         Paragraph("<b>시험 확인서</b>", st["title"]), Spacer(1, 20),
         Paragraph(f"□ 작 성 자: {_esc(author)}", body),

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.tech_doc import TechDoc, TechDocAttachment, TechDocCategory
@@ -20,6 +20,16 @@ from app.schemas.tech_doc import (
 
 
 _SEARCH_FIELDS = lambda: [TechDoc.title, TechDoc.summary, TechDoc.content]
+
+
+def _tok_match(tok: str, fields):
+    """제목·요약·본문 또는 첨부 본문(content_text)에 단어가 있으면 참."""
+    attach_has = exists().where(
+        TechDocAttachment.tech_doc_id == TechDoc.id,
+        TechDocAttachment.is_deleted.is_(False),
+        TechDocAttachment.content_text.ilike(f'%{tok}%'),
+    )
+    return or_(*[f.ilike(f'%{tok}%') for f in fields], attach_has)
 
 
 def _resolve_author_name(
@@ -49,7 +59,7 @@ def _apply_q(stmt, q: str):
                 if tok.startswith('-') and len(tok) > 1:
                     not_terms.append(tok[1:])
                 else:
-                    or_conds.append(or_(*[f.ilike(f'%{tok}%') for f in fields]))
+                    or_conds.append(_tok_match(tok, fields))
         if or_conds:
             stmt = stmt.where(or_(*or_conds))
     else:
@@ -57,10 +67,10 @@ def _apply_q(stmt, q: str):
             if tok.startswith('-') and len(tok) > 1:
                 not_terms.append(tok[1:])
             else:
-                stmt = stmt.where(or_(*[f.ilike(f'%{tok}%') for f in fields]))
+                stmt = stmt.where(_tok_match(tok, fields))
 
-    for nt in not_terms:
-        stmt = stmt.where(~or_(*[f.ilike(f'%{nt}%') for f in fields]))
+    for nt in not_terms:  # 제외어도 넣기 조건과 같게 첨부 본문까지 본다(빈 요약·본문 NULL 은 "없음"으로)
+        stmt = stmt.where(~func.coalesce(_tok_match(nt, fields), False))
 
     return stmt
 

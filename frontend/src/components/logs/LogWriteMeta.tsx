@@ -1,6 +1,10 @@
 // 일지 작성/수정 모달의 편집 가능한 메타 섹션 — 작성자·참여자 선택 + 타임스탬프
 import type { LogDetail, ParticipantIn, User } from '../../types/log';
+import type { ShiftType } from '../../types/shiftLog';
+import { ShiftWeatherField } from '../shiftlog/ShiftWeatherField';
 import { AdditionalWorkerSelectorCompact } from './AdditionalWorkerSelectorCompact';
+
+const WEATHER_SHIFTS = ['주간', '야간', '주야'];
 
 function fmtDatetime(iso: string): string {
   const d = new Date(iso);
@@ -27,12 +31,14 @@ interface Props {
   editTarget?: LogDetail | null;
   onUpdatePrimaryWorker: (userId: number) => void;
   onChangeParticipants: (p: ParticipantIn[]) => void;
+  /** 새 일지에서 고른 날씨 (저장 뒤 함께 저장) */
+  onWeatherPending?: (codes: string[]) => void;
 }
 
 export function LogWriteMeta({
   date, shiftType, participants, selectableUsers, dutyUserIds, isLoadingWorkers,
   inputsDisabled, isNewLogWriteMode, editTarget,
-  onUpdatePrimaryWorker, onChangeParticipants,
+  onUpdatePrimaryWorker, onChangeParticipants, onWeatherPending,
 }: Props) {
   const primaryParticipant = participants.find(p => p.role === 'primary');
   const isModified = editTarget && editTarget.updated_at !== editTarget.created_at;
@@ -72,6 +78,14 @@ export function LogWriteMeta({
           />
         </div>
       </div>
+
+      {/* 근무 날씨 (작업 018) — 근무일지와 같은 기록. 새 일지는 저장할 때 함께 저장 */}
+      {WEATHER_SHIFTS.includes(editTarget?.shift_type ?? shiftType) && (
+        <div className="flex shrink-0 items-center">
+          <ShiftWeatherField date={editTarget?.date ?? date} shift={(editTarget?.shift_type ?? shiftType) as ShiftType}
+            deferred={!editTarget} readOnly={inputsDisabled} onPending={onWeatherPending} />
+        </div>
+      )}
 
       {/* 근무자 미배정 경고 */}
       {isNewLogWriteMode && dutyUserIds.size === 0 && !isLoadingWorkers && !inputsDisabled && (

@@ -16,7 +16,7 @@ from app.services.pr_report_pdf import make_report_pdf
 JUDGMENTS = {"미판정", "PASS", "운영검증", "REJECT", "보류", "제외"}
 RECORD_FIELDS = (
     "skyline_version", "adaptation_version", "test_segment", "attendees", "tested_on",
-    "started_at", "ended_at", "verify_method", "result_summary", "notes",
+    "started_at", "ended_at", "verify_method", "cover_result", "result_summary", "notes",
 )
 FIELD_LIMITS = {  # DB 컬럼 길이
     "skyline_version": ("Skyline 버전", 100), "adaptation_version": ("Adaptation 버전", 100),
@@ -119,7 +119,7 @@ def get_verification(db: Session, verification_id: int) -> dict | None:
 def save_verification(db: Session, item_id: int, actor: User, values: dict, result: str) -> int:
     if result not in JUDGMENTS:
         raise ValueError("판정은 미판정, PASS, 운영검증, REJECT, 보류, 제외 중 하나여야 합니다.")
-    if sum(len(values.get(k) or "") for k in ("verify_method", "result_summary", "notes")) > MAX_BODY_CHARS:
+    if sum(len(values.get(k) or "") for k in ("verify_method", "cover_result", "result_summary", "notes")) > MAX_BODY_CHARS:
         raise ValueError("본문이 너무 큽니다. 붙여넣은 이미지 수나 크기를 줄여 주세요.")
     check_lengths(values)
     item = db.get(PrBatchItem, item_id)

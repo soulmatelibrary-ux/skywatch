@@ -1,7 +1,8 @@
 from sqlalchemy import (
     Boolean, Column, Date, DateTime, ForeignKey,
-    Integer, String, Text, UniqueConstraint, func, ARRAY, LargeBinary,
+    Integer, String, Text, UniqueConstraint, func, text, ARRAY, LargeBinary,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 
 try:
     from pgvector.sqlalchemy import Vector
@@ -33,6 +34,8 @@ class Log(Base):
     is_deleted     = Column(Boolean, nullable=False, default=False)
     deleted_by     = Column(Integer, ForeignKey("skywatch_users.id"))
     deleted_at     = Column(DateTime(timezone=True))
+    # 근무 날씨 기록 [{code, at, by, by_name}] — 작업 018, 최대 3개 (shift_weather_service 가 검증)
+    weather        = Column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
 
     author       = relationship("User", foreign_keys=[author_id])
     cards        = relationship("LogCard", back_populates="log", order_by="LogCard.position")

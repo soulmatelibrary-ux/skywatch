@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>목업 024 — 심의 건 · 배포 1년 보기</title>
+<!-- 작업 024 목업 (2차: 사용자 지시 반영 — 글·선택 최소, 흐름 3단계, 첫 화면 1년 보기).
+     외부 리소스 없음(내부망). 가짜 데이터, 오늘 = 2026-01-27 로 가정. 색 토큰은 adaptation-change-sets.html(014)과 같다.
+     실제 화면: 관제시스템 문서 창 "변경 건" 보기 + 반쪽 창 /tech-docs/deploy-sets/:id
+     주소 뒤 #s=1&t=dark&u=classic&w=960&st=empty&y=2025 로 바로 열 수 있다. -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#d9dde3;color:#1b2430;font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:2px solid var(--accent,#2160D6);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 목업 조작 막대(실제 화면 아님) */
+.mk{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 16px;background:#2b3442;color:#e8edf3;font-size:13px}
+.mk b{font-weight:600;color:#fff}
+.mk .grp{display:flex;gap:2px;align-items:center}
+.mk .grp span{margin-right:4px;color:#b8c2cf}
+.mk button{border:1px solid #556175;background:#343e4e;color:#e8edf3;border-radius:5px;padding:3px 9px;font-size:12.5px}
+.mk button[aria-pressed=true]{background:#e8edf3;color:#1b2430;border-color:#e8edf3;font-weight:600}
+.mk .guide{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:#c9d2dd;font-size:12.5px}
+.mk .guide button{padding:2px 8px}
+.mk .say{flex-basis:100%;color:#fff;font-size:13px;line-height:1.6;background:#3a4556;border-radius:5px;padding:6px 10px}
+.stage{padding:18px;overflow:auto}
+.decide{display:inline-block;margin:8px 0;border-left:4px solid #E3B341;background:#2b3442;color:#e8edf3;border-radius:4px;padding:4px 10px;font-size:12px;line-height:1.5}
+.decide b{color:#FFD970}
+.hide-notes .decide{display:none}
+
+/* 테마 변수 (014 목업과 같음) */
+.win[data-ui=classic][data-theme=light]{--bg:#F3F6F9;--panel:#FFFFFF;--sub:#F8FAFC;--line:#E2E8F0;--line-soft:#F1F5F9;--text:#1E293B;--strong:#0F172A;--muted:#64748B;--hover:#F1F5F9;--sel:#E0F2FE;--accent:#0284C7;--accent-soft:#E0F2FE;--accent-text:#FFFFFF;--link:#0369A1;--tick:#64748B;--r:8px}
+.win[data-ui=classic][data-theme=dark]{--bg:#0B1524;--panel:#0F172A;--sub:#131E31;--line:#1E293B;--line-soft:#172234;--text:#F1F5F9;--strong:#FFFFFF;--muted:#94A3B8;--hover:#1E293B;--sel:rgba(14,165,233,.16);--accent:#0EA5E9;--accent-soft:rgba(14,165,233,.16);--accent-text:#020617;--link:#7DD3FC;--tick:#94A3B8;--r:8px}
+.win[data-ui=v2][data-theme=light]{--bg:#F2F4F7;--panel:#FFFFFF;--sub:#F7F9FB;--line:#DCE1E8;--line-soft:#EBEEF2;--text:#1B2430;--strong:#1B2430;--muted:#606B7A;--hover:#F5F7FA;--sel:#EEF4FE;--accent:#2160D6;--accent-soft:#EAF1FD;--accent-text:#FFFFFF;--link:#1A4FB5;--tick:#606B7A;--r:6px}
+.win[data-ui=v2][data-theme=dark]{--bg:#0E1521;--panel:#151E2B;--sub:#111926;--line:#263243;--line-soft:#1E2938;--text:#E3E8EF;--strong:#F3F6FA;--muted:#8A96A6;--hover:#1A2433;--sel:#1B2A44;--accent:#5B9BF3;--accent-soft:#1B2A44;--accent-text:#0B1220;--link:#8DB3EE;--tick:#8A96A6;--r:6px}
+.win[data-theme=light]{--ok-bg:#DCFCE7;--ok-fg:#15803D;--no-bg:#FEE2E2;--no-fg:#B91C1C;--hold-bg:#FEF3C7;--hold-fg:#B45309;--mark:#FDE68A}
+.win[data-theme=dark]{--ok-bg:rgba(34,197,94,.15);--ok-fg:#86EFAC;--no-bg:rgba(239,68,68,.15);--no-fg:#FCA5A5;--hold-bg:rgba(245,158,11,.15);--hold-fg:#FCD34D;--mark:#FDE68A}
+
+.win{margin:0 auto;height:900px;display:flex;flex-direction:column;background:var(--bg);color:var(--text);border:1px solid #8a94a3;box-shadow:0 8px 30px rgba(0,0,0,.18);overflow:hidden;position:relative}
+.titlebar{height:28px;flex:none;display:flex;align-items:center;padding:0 10px;font-size:12px;background:#e4e7eb;color:#333;border-bottom:1px solid #c5cbd3}
+.win[data-theme=dark] .titlebar{background:#2a2f37;color:#d0d5dc;border-color:#3a414c}
+.top{flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--strong);white-space:nowrap}
+.top .inp{flex:1;min-width:0;max-width:460px}
+.inp{height:32px;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:0 10px;font-size:13px;color:var(--text);outline:none}
+.win[data-ui=classic] .inp{border-color:#CBD5E1}
+.win[data-ui=classic][data-theme=dark] .inp{border-color:#475569;background:#0b1220}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.inp::placeholder{color:var(--muted)}
+.inp.sm{height:28px;font-size:12.5px;padding:0 8px}
+.btn{height:32px;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);padding:0 12px;font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap}
+.win[data-ui=classic] .btn{border-color:#CBD5E1}
+.win[data-ui=classic][data-theme=dark] .btn{border-color:#475569}
+.btn:hover{background:var(--hover);border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.btn.sm{height:28px;padding:0 9px;font-size:12px}
+.btn.danger{color:var(--no-fg)}
+.lnk{border:0;background:none;padding:0;color:var(--link);font-size:12.5px;font-weight:600;text-align:left}
+.lnk:hover{text-decoration:underline}
+.muted{color:var(--muted)}
+.strong{color:var(--strong)}
+.num{font-variant-numeric:tabular-nums}
+.sp{flex:1}
+.seg{display:inline-flex;flex:none;background:var(--line-soft);border:1px solid var(--line);border-radius:var(--r);padding:2px}
+.seg button{border:0;background:none;border-radius:calc(var(--r) - 2px);height:24px;padding:0 9px;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--strong);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.win[data-ui=v2] .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-text);box-shadow:none}
+
+.body{flex:1;min-height:0;display:flex}
+aside.side{width:192px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--sub)}
+.viewsw{height:44px;flex:none;display:flex;align-items:center;padding:0 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.viewsw div{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:100%;padding:2px;border-radius:var(--r);background:var(--line-soft);border:1px solid var(--line)}
+.viewsw button{border:0;background:none;height:28px;border-radius:calc(var(--r) - 2px);font-size:12.5px;color:var(--muted);font-weight:600}
+.viewsw button[aria-pressed=true]{background:var(--panel);color:var(--strong);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.win[data-ui=v2] .viewsw button[aria-pressed=true]{background:var(--accent);color:var(--accent-text)}
+.side-scroll{flex:1;overflow:auto;padding:4px 10px 12px}
+.f-lab{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:12px 2px 4px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;padding:2px}
+.chk input{accent-color:var(--accent)}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel);container-type:inline-size;container-name:main;position:relative}
+.head{flex:none;height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--sub);font-size:13px;color:var(--muted)}
+.win[data-ui=v2] .head{background:var(--panel)}
+.head .dot{width:7px;height:7px;border-radius:2px;background:var(--accent)}
+.head b{color:var(--strong);font-size:13px}
+.scroll{flex:1;overflow:auto;min-height:0}
+
+/* ① 파일 놓기 칸 — 1년 보기 맨 위 한 줄 */
+.drop{flex:none;display:flex;align-items:center;gap:8px;margin:10px 16px 0;height:44px;padding:0 6px 0 14px;border:1.5px dashed var(--line);border-radius:var(--r);font-size:13px;font-weight:600;color:var(--text);background:var(--sub)}
+.win[data-ui=classic][data-theme=light] .drop{border-color:#94A3B8}
+.win[data-theme=dark] .drop{border-color:#475569}
+.drop .ic{font-size:16px;color:var(--link)}
+.drop small{font-size:12px;font-weight:400;color:var(--muted)}
+.drop .btn{margin-left:auto}
+.due{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 10px;border-radius:var(--r);background:var(--no-bg);color:var(--no-fg);font-size:12.5px;font-weight:700;white-space:nowrap}
+.due .btn{height:22px;padding:0 7px;font-size:11.5px;color:var(--strong)}
+
+/* 배지·칩 */
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
+.s-plan{background:var(--line-soft);color:var(--text)}
+.s-applied{background:var(--accent-soft);color:var(--link)}
+.s-soon{background:var(--hold-bg);color:var(--hold-fg)}
+.s-late{background:var(--no-bg);color:var(--no-fg)}
+.s-done{background:var(--ok-bg);color:var(--ok-fg)}
+.s-na{border:1px solid var(--muted);color:var(--text)}
+.s-old{border:1px dashed var(--muted);color:var(--text)}
+.kind{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;font-size:12px;font-weight:700;border:1px solid var(--muted);color:var(--text);white-space:nowrap}
+/* 근거 문서 칩: 있음 = 채운 칩(누르면 문서 열림), 없음 = 점선 칩(누르면 올리기), 해당 없음 = 점·취소선. 색 + 테두리 모양 + 숨은 글자로 구분 */
+.ev{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:4px;font-size:12px;font-weight:700;white-space:nowrap;border:1px solid var(--accent);background:var(--accent-soft);color:var(--link)}
+.ev:hover{background:var(--accent);color:var(--accent-text)}
+.ev.no{border:1px dashed var(--muted);background:transparent;color:var(--muted);font-weight:600}
+.ev.no:hover{background:var(--hover);color:var(--text)}
+.ev.na{border:1px dotted var(--muted);background:transparent;color:var(--muted);font-weight:500;text-decoration:line-through}
+.evs{display:inline-flex;flex-wrap:wrap;gap:4px}
+
+/* 1년 보기 */
+.yr-bar{flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px 8px}
+.yr-bar select{height:32px;font-size:15px;font-weight:700;color:var(--strong)}
+.cols,.yr-row{display:grid;grid-template-columns:76px 150px minmax(260px,1fr) 210px;gap:12px;align-items:start}
+.cols{padding:6px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted);background:var(--sub)}
+.mon{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--sub);font-size:13px;font-weight:700;color:var(--strong)}
+.yr-row{width:100%;padding:10px 16px;border:0;border-bottom:1px solid var(--line-soft);background:var(--panel);text-align:left;cursor:pointer}
+.yr-row:hover{background:var(--hover)}
+.yr-row.on{background:var(--sel)}
+.win[data-ui=v2] .yr-row.on{box-shadow:inset 3px 0 0 var(--accent)}
+.yr-row .d{font-size:15px;font-weight:700;color:var(--strong);font-variant-numeric:tabular-nums;line-height:1.3}
+.yr-row .d small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.yr-row .k{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px;font-weight:600;color:var(--text)}
+.sets{display:flex;flex-direction:column;gap:5px;min-width:0}
+.set{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13.5px;min-width:0}
+.set .no{font-weight:700;color:var(--strong);font-variant-numeric:tabular-nums;font-size:13px}
+.set .t{color:var(--strong);font-weight:600}
+.yr-row .set .evs{margin-left:auto}
+.dep-ev{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.row-open{padding:6px 16px 12px 104px;background:var(--sel);border-bottom:1px solid var(--line)}
+.win[data-ui=v2] .row-open{box-shadow:inset 3px 0 0 var(--accent)}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.dl{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);font-size:12.5px;text-align:left;min-width:0;width:100%}
+.dl:hover{border-color:var(--accent)}
+.dl b{color:var(--strong);font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl .r{font-size:11.5px;font-weight:700;color:var(--link);white-space:nowrap}
+.pend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 16px;border-bottom:1px solid var(--line-soft);background:var(--panel)}
+.pend input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.pend .set{flex:1}
+@container main (max-width:900px){
+  .cols{display:none}
+  .yr-row{grid-template-columns:60px minmax(0,1fr);row-gap:8px}
+  .yr-row .k{flex-direction:row;flex-wrap:wrap;align-items:center}
+  .yr-row .sets,.yr-row .dep-ev{grid-column:2/-1}
+  .yr-row .dep-ev{flex-direction:row;flex-wrap:wrap;align-items:center}
+  .row-open{padding-left:88px}
+  .yr-row .set .evs{margin-left:0}
+}
+
+/* ② 채우기 표 */
+.fill-wrap{flex:1;overflow:auto;padding:12px 16px 20px}
+.fr{display:grid;grid-template-columns:24px minmax(200px,1.2fr) minmax(300px,2fr) 28px;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.fr + .fr{margin-top:6px}
+.fr.need{border-color:var(--hold-fg);box-shadow:inset 3px 0 0 var(--hold-fg)}
+.fr .ix{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.fr .fn{min-width:0;font-size:13px;color:var(--strong);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr .vals{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13px;color:var(--text)}
+.fr .vals .v b{color:var(--strong);font-weight:700}
+.plus{display:inline-flex;align-items:center;height:26px;padding:0 9px;border:1px dashed var(--hold-fg);border-radius:var(--r);background:var(--hold-bg);color:var(--hold-fg);font-size:12.5px;font-weight:700}
+.fr .x{border:0;background:none;color:var(--muted);font-size:17px;padding:0}
+@container main (max-width:900px){.fr{grid-template-columns:24px minmax(0,1fr) 28px}.fr .vals{grid-column:2/3}}
+/* ③ 배포일 줄 */
+.step3{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 16px;border-top:1px solid var(--line);background:var(--sub);font-size:13px}
+.step3 .lab{font-weight:700;color:var(--strong)}
+.chipb{height:28px;padding:0 10px;border:1px dashed var(--accent);border-radius:999px;background:var(--panel);color:var(--link);font-size:12.5px;font-weight:700;white-space:nowrap}
+.chipb[aria-pressed=true]{border-style:solid;background:var(--accent);color:var(--accent-text)}
+.warn{flex-basis:100%;font-size:12px;color:var(--hold-fg);font-weight:600}
+
+/* 묶음 상세 · 개성 한 곳: 진행 레일 */
+.pane-body{flex:1;overflow:auto;padding:14px 20px 40px}
+.h-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--muted);font-weight:600}
+.h-title{margin:4px 0;font-size:21px;font-weight:700;letter-spacing:-.02em;color:var(--strong);line-height:1.35}
+.rail-wrap{margin-top:12px;padding:14px 16px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.rail{display:grid;grid-template-columns:auto minmax(36px,1fr) auto minmax(200px,3.2fr) auto;align-items:center;column-gap:8px}
+.stn{width:22px;height:22px;border-radius:50%;border:2px solid var(--tick);background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--accent-text)}
+.stn.on{background:var(--accent);border-color:var(--accent)}
+.stn.mark{border-style:dashed;border-color:var(--accent);background:var(--accent-soft);color:var(--link)}
+.stn.na{border-style:dashed}
+.link-ln{height:4px;border-radius:2px;background:var(--line)}
+.link-ln.on{background:var(--accent)}
+.ruler{position:relative;height:30px;display:grid;grid-template-columns:repeat(14,1fr);align-items:end}
+.ruler i{display:block;height:8px;border-left:1px solid var(--tick)}
+.ruler i.wk{height:14px}
+.ruler i:first-child{border-left:0}
+.ruler .base{position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:2px;background:var(--line)}
+.ruler .fill{position:absolute;left:0;bottom:0;height:4px;border-radius:2px;background:var(--accent);transition:width .3s}
+.ruler .fill.late{background:var(--no-fg)}
+.ruler .today{position:absolute;bottom:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:11.5px;font-weight:700;color:var(--strong);white-space:nowrap}
+.ruler .today::after{content:'';border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--strong);margin-top:1px}
+.ruler.na .base{background:none;border-top:2px dashed var(--tick);height:0}
+.ruler .na-t{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.slot{border:1px solid var(--line);border-radius:var(--r);background:var(--sub);padding:9px 10px;display:flex;flex-direction:column;gap:6px;min-height:96px}
+.slot .sh{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--strong)}
+.slot .sh small{font-weight:500;font-size:12px;color:var(--muted)}
+.slot .dz{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;border:1.5px dashed var(--line);border-radius:var(--r);padding:8px;font-size:12.5px;color:var(--muted);background:var(--panel)}
+.win[data-ui=classic][data-theme=light] .slot .dz{border-color:#94A3B8}
+.win[data-theme=dark] .slot .dz{border-color:#475569}
+@container main (max-width:640px){.slots{grid-template-columns:1fr}}
+.sec{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.sec-h{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:8px}
+.sec-h h3{margin:0;font-size:15px;font-weight:700;color:var(--strong)}
+.box{border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 10px;border-bottom:1px solid var(--line-soft);font-size:13px}
+.item:last-child{border-bottom:0}
+.item .no{font-weight:700;color:var(--strong);font-variant-numeric:tabular-nums;font-size:12.5px}
+.item .t{flex:1;min-width:140px;color:var(--strong);font-weight:600}
+.disc{display:flex;width:100%;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--r);background:var(--sub);padding:7px 12px;font-size:13px;font-weight:700;color:var(--strong);text-align:left}
+.disc .car{font-size:11px;color:var(--muted);width:12px}
+
+.msg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:40px 20px}
+.msg p{margin:0}
+.msg .t{font-size:14.5px;font-weight:600;color:var(--text)}
+.msg .t.err{color:var(--no-fg)}
+.msg .d{font-size:12.5px;color:var(--muted);max-width:44ch;line-height:1.55}
+.toast{position:absolute;right:16px;bottom:16px;z-index:30;display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:var(--r);background:#0f172a;color:#fff;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.toast button{border:0;background:none;color:#7DD3FC;font-weight:700;font-size:13px;padding:0}
+.win[data-theme=dark] .toast{background:#E3E8EF;color:#0f172a}
+.win[data-theme=dark] .toast button{color:#0369A1}
+</style>
+</head>
+<body>
+<div class="mk" role="toolbar" aria-label="목업 조작">
+  <b>목업 024 · 심의 건 · 배포 1년 보기</b>
+  <div class="grp"><span>테마</span><button data-mk="theme" data-v="light">라이트</button><button data-mk="theme" data-v="dark">다크</button></div>
+  <div class="grp"><span>화면</span><button data-mk="ui" data-v="classic">기존(classic)</button><button data-mk="ui" data-v="v2">새(v2)</button></div>
+  <div class="grp"><span>창 폭</span><button data-mk="width" data-v="1600">1600 전체</button><button data-mk="width" data-v="960">960 반쪽</button></div>
+  <div class="grp"><span>1년 보기 상태</span><button data-mk="st" data-v="ok">보통</button><button data-mk="st" data-v="empty">빈 해</button><button data-mk="st" data-v="loading">불러오는 중</button><button data-mk="st" data-v="error">오류</button></div>
+  <div class="grp"><span>메모</span><button data-mk="notes" data-v="on">결정 필요 보이기</button><button data-mk="notes" data-v="off">숨기기</button></div>
+  <div class="guide" id="guide"></div>
+  <div class="say" id="say"></div>
+</div>
+<div class="stage"><div class="win" id="win"></div></div>
+
+<script>
+const TODAY = '2026-01-27';
+const S = { theme: 'light', ui: 'v2', width: 1600, st: 'ok', notes: 'on', scene: 1, year: 2026, open: 5, date: '', kind: 'adapt', toast: '' };
+
+/* ---------- 가짜 자료 ---------- */
+const SETS = {
+  1: { no: '2026-1호', t: '대구ACC 섹터 경계 좌표 정정', req: 1, res: 1 },
+  3: { no: '2026-3호', t: '항공기 기종 추가', req: 0, res: 1 },
+  4: { no: '2026-4호', t: 'STCA 경보 수평 분리 기준 조정', req: 1, res: 1 },
+  5: { no: '2026-5호', t: '비행정보 게시판 문구 변경', req: 1, res: 1 },
+  6: { no: '2026-6호', t: '신규 RNAV 출발절차 추가', req: 1, res: 1 },
+  7: { no: '2026-7호', t: '기상 레이어 색상 변경', req: 1, res: 0 },
+  12: { no: '2025-12호', t: 'STCA 경보 시간 조정', req: 1, res: 1 },
+};
+/* 묶음. old = 작업 014 때 건에 직접 적은 적용일(예전 기록)을 1년 보기에 그대로 보여 주는 줄(옮기지 않음) */
+const B = [
+  { id: 8, date: '2026-02-05', kind: 'base', name: 'Skyline 6.4.3', sets: [], plan: 1, res: 0, chk: 0 },
+  { id: 6, date: '2026-01-20', kind: 'none', name: '', sets: [5], plan: 0, res: 1, chk: 0 },
+  { id: 5, date: '2026-01-16', kind: 'adapt', name: '인천ACC', sets: [3, 4], plan: 1, res: 1, chk: 0 },
+  { id: 4, date: '2026-01-09', kind: 'adapt', name: '대구ACC', sets: [1], plan: 1, res: 1, chk: 0 },
+  { id: 3, date: '2025-12-30', kind: 'base', name: 'Skyline 6.4.2', sets: [], plan: 1, res: 1, chk: 1 },
+  { id: 2, date: '2025-12-20', kind: 'adapt', name: 'ADP 25.4', sets: [12], plan: 0, res: 1, chk: 0, old: true },
+];
+const KIND = { base: '베이스', adapt: '적응자료', none: '배포 아님' };
+const KIND_LONG = { base: '베이스 버전', adapt: '적응자료·프로그램', none: '스카이라인 배포 아님' };
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const dt = s => new Date(s + 'T00:00:00');
+const md = s => s.slice(5);
+const wd = s => WD[dt(s).getDay()];
+function addD(s, n) { const d = dt(s); d.setDate(d.getDate() + n); const p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+const diff = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
+
+function status(b) {
+  if (b.old) return { k: 'old', t: '예전 기록' };
+  if (!b.res && !b.markRes) return { k: 'plan', t: '계획' };
+  if (b.kind === 'none') return { k: 'na', t: '적용' };
+  if (b.chk || b.markChk) return { k: 'done', t: '확인 완료' };
+  const due = addD(b.date, 14), left = diff(TODAY, due);
+  if (left < 0) return { k: 'late', t: `2주 지남 +${-left}일` };
+  return { k: left <= 7 ? 'soon' : 'applied', t: left === 0 ? '2주 확인 오늘' : `2주 확인 D-${left}` };
+}
+const badge = b => { const s = status(b); return `<span class="badge s-${s.k}">${s.t}</span>`; };
+function ev(label, has, what, na) {
+  if (na) return `<span class="ev na" title="${what} 해당 없음">${label}</span>`;
+  return has ? `<button class="ev" title="${what} 문서 열기" aria-label="${what} 문서 열기">${label}</button>`
+    : `<button class="ev no" title="${what} 문서 없음 · 누르면 올리기" aria-label="${what} 문서 없음, 올리기">${label}</button>`;
+}
+const setEv = s => `<span class="evs">${ev('요청', s.req, '심의 요청')}${ev('결과', s.res, '심의 결과')}</span>`;
+const depEv = b => `<span class="evs">${ev('계획', b.plan, '적용 계획')}${ev('결과', b.res || b.markRes, '적용 결과')}${ev('2주', b.chk || b.markChk, '2주 확인', b.kind === 'none' || b.old)}</span>`;
+const decide = (n, html) => `<div class="decide"><b>결정 ${n}</b> ${html}</div>`;
+const msg = (t, d, act, err) => `<div class="msg"${err ? ' role="alert"' : ''}><p class="t${err ? ' err' : ''}">${t}</p>${d ? `<p class="d">${d}</p>` : ''}${act ? `<button class="btn" style="margin-top:8px">${act}</button>` : ''}</div>`;
+
+/* ---------- 장면(따라하기) ---------- */
+const SCENES = [
+  [1, '1년 보기', '첫 화면. 한 줄 = 배포일 · 종류 · 담긴 심의 건 · 근거 문서. 채운 칩은 있는 문서(누르면 열림), 점선 칩은 없는 문서(누르면 올리기). 줄을 누르면 근거 문서가 그 자리에 펼쳐집니다. 연도는 위 고르기 하나.'],
+  [2, '① 올리기 ② 빈 칸만', '맨 위 칸에 파일을 놓으면 채우기 표로 바뀝니다. 찾은 값은 글자로만, 못 찾은 칸만 노란 "＋". 심의 문서·배포 문서 모두 같은 칸.'],
+  [3, '③ 배포일', '아래 한 줄이 ③. 문서에서 찾은 날짜는 칩(눌러야 들어감, 24:00 이후면 두 날짜). 있는 배포일을 고르면 그 묶음, 새 날짜면 종류 하나만 더 고르면 새 묶음. [올리기]로 한 세트 끝.'],
+  [4, '배포일 없는 건', '배포일 없이 올린 심의 건은 1년 보기 맨 위 "배포일 없음"에 남습니다. 체크 → 배포일 하나 고르기 → [배포일 넣기].'],
+  [5, '묶음 자세히', '줄의 [자세히] → 묶음. 진행 레일이 2주 중 오늘(D-3)을 보여 줍니다. 빈 칸에 문서를 놓거나 "문서 없이 완료".'],
+  [6, '2주 지남', '위 빨간 표시 [보기] → 지난 묶음(+4일). "문서 없이 완료"는 대화상자 없이 바로, 알림에 [되돌리기].'],
+  [7, '심의 건 자세히', '심의 건: 배포 줄(인천ACC·대구ACC), 근거 문서, 나머지는 "더 적기" 하나에 접힘.'],
+  [8, '예전 기록(014)', '014 때 건에 적은 적용일은 1년 보기에 "예전 기록" 줄로 그대로 나옵니다(2025년 고르기). 옮기고 싶을 때만 [묶음으로 옮기기].'],
+  [9, '반쪽 창', '묶음은 반쪽 창(960)으로도. 베이스 6.4.2, 세 문서 모두 있어 확인 완료.'],
+];
+
+/* ---------- 조각 ---------- */
+function topBar() {
+  return `<div class="top"><h1>관제시스템 문서</h1><input class="inp" placeholder="번호·제목·본문 찾기 (예: 기종 추가, 2026-3호)" aria-label="찾기"><span class="sp"></span><button class="btn sm">? 도움말</button></div>`;
+}
+function side() {
+  const c = t => `<label class="chk"><input type="checkbox">${t}</label>`;
+  return `<aside class="side"><div class="viewsw"><div role="group" aria-label="보기 바꾸기"><button aria-pressed="false">문서</button><button aria-pressed="true">변경 건</button></div></div>
+  <div class="side-scroll"><span class="f-lab">종류</span>${c('베이스')}${c('적응자료')}${c('배포 아님')}
+  <span class="f-lab">근거</span>${c('빠진 문서 있음')}${c('2주 지남')}
+  <span class="f-lab">대상 이력</span><input class="inp sm" style="width:100%" placeholder="대상 이름 (예: Z901)"></div></aside>`;
+}
+function head(title, back, extra = '') {
+  return `<div class="head">${back ? `<button class="btn sm" data-go="1">‹ ${back}</button>` : ''}<span class="dot"></span><b>${title}</b><span class="sp"></span>${extra}</div>`;
+}
+const dropLine = () => `<div class="drop" role="button" tabindex="0" aria-label="파일 올리기"><span class="ic" aria-hidden="true">⇩</span>파일 끌어다 놓기 <small>심의 문서 · 배포 문서</small><button class="btn sm" data-go="2">파일 고르기</button></div>`;
+const dateSelect = () => `<select class="inp sm" aria-label="배포일"><option>배포일 고르기</option><option>02-05 베이스 Skyline 6.4.3</option><option>01-16 적응자료 인천ACC</option><option>새 날짜…</option></select>`;
+
+/* ---------- 1년 보기 ---------- */
+function yearRow(b) {
+  const open = S.open === b.id;
+  const sets = b.sets.length ? b.sets.map(id => { const s = SETS[id]; return `<span class="set"><span class="no">제${s.no}</span><span class="t">${s.t}</span>${setEv(s)}</span>`; }).join('')
+    : `<span class="set muted" style="font-size:12.5px">심의 건 없음</span>`;
+  const row = `<div class="yr-row${open ? ' on' : ''}" role="button" tabindex="0" aria-expanded="${open}" data-open="${b.id}">
+    <span class="d">${md(b.date)}<small>${wd(b.date)}</small></span>
+    <span class="k"><span class="kind">${KIND[b.kind]}</span>${b.name ? `<span>${b.name}</span>` : ''}</span>
+    <span class="sets">${sets}</span>
+    <span class="dep-ev">${depEv(b)}${badge(b)}</span></div>`;
+  if (!open) return row;
+  const docs = [];
+  b.sets.forEach(id => { const s = SETS[id]; if (s.req) docs.push(['심의 요청', `제${s.no} 개선계획(안)`]); if (s.res) docs.push(['심의 결과', `${id === 3 ? '붙임3. ' : ''}전산개발위원회 심의결과(제${s.no} ${s.t})`]); });
+  if (b.plan) docs.push(['적용 계획', `${b.name} 적용 계획`]);
+  if (b.res) docs.push(['적용 결과', `${b.name || '게시판 문구 변경'} 적용 결과`]);
+  if (b.chk) docs.push(['2주 확인', `${b.name} 2주 경과 이상 없음`]);
+  return row + `<div class="row-open"><div class="doclist">${docs.map(([r, t]) => `<button class="dl"><span class="r">${r}</span><b>${t}</b></button>`).join('')}</div>
+    <div style="margin-top:8px;display:flex;gap:12px"><button class="lnk" data-go="${b.old ? 8 : 5}">자세히</button><button class="lnk">반쪽 창</button></div></div>`;
+}
+function yearView() {
+  let body;
+  if (S.st === 'loading') body = msg('불러오는 중…');
+  else if (S.st === 'error') body = msg('불러오지 못했습니다.', '서버 연결을 확인하세요. 문서 보기는 그대로 됩니다.', '다시 불러오기', true);
+  else if (S.st === 'empty') body = msg(`${S.year}년 배포 기록이 없습니다.`, '위 칸에 심의 문서를 놓으면 시작합니다.');
+  else {
+    const list = B.filter(b => +b.date.slice(0, 4) === S.year);
+    const months = [...new Set(list.map(b => b.date.slice(0, 7)))];
+    const pendOpen = S.scene === 4;
+    const pend = S.year !== 2026 ? '' : pendOpen
+      ? `<div class="mon">배포일 없음 <span class="muted num">2</span><span class="sp"></span><button class="lnk" data-go="1">접기</button></div>
+        <div class="pend"><input type="checkbox" checked aria-label="제2026-6호 고르기"><span class="set"><span class="no">제2026-6호</span><span class="t">${SETS[6].t}</span>${setEv(SETS[6])}</span></div>
+        <div class="pend"><input type="checkbox" checked aria-label="제2026-7호 고르기"><span class="set"><span class="no">제2026-7호</span><span class="t">${SETS[7].t}</span>${setEv(SETS[7])}</span></div>
+        <div class="pend" style="background:var(--sub)"><span class="muted" style="font-size:12.5px">고른 2건</span>${dateSelect()}<button class="btn sm pri">배포일 넣기</button></div>`
+      : `<div class="mon">배포일 없음 <span class="muted num">2</span><span class="sp"></span><button class="lnk" data-go="4">펼치기</button></div>`;
+    body = pend + `<div class="cols"><span>배포일</span><span>종류</span><span>심의 건 · 근거</span><span>배포 근거 · 상태</span></div>`
+      + months.map(m => `<div class="mon">${+m.slice(5)}월</div>` + list.filter(b => b.date.startsWith(m)).map(yearRow).join('')).join('');
+  }
+  return `${head('배포 1년 보기', '', `<span class="seg" role="group" aria-label="보기"><button aria-pressed="true">1년 보기</button><button aria-pressed="false">건 목록</button></span>`)}
+    ${dropLine()}
+    <div class="yr-bar"><select class="inp" aria-label="연도" data-year><option ${S.year === 2026 ? 'selected' : ''}>2026</option><option ${S.year === 2025 ? 'selected' : ''}>2025</option></select>
+      <span class="sp"></span>${S.st === 'ok' && S.year === 2026 ? `<span class="due" role="status">2주 지남 1 · 이번 주 1 <button class="btn" data-go="6">보기</button></span>` : ''}</div>
+    <div class="scroll">${body}</div>`;
+}
+
+/* ---------- ② 채우기 표 + ③ 배포일 ---------- */
+function fillView() {
+  const rows = [
+    { f: '붙임3. 전산개발위원회 심의결과(제2026-3호 항공기 기종 추가).hwpx', vals: [['심의 결과'], ['번호', '제2026-3호'], ['제목', '항공기 기종 추가'], ['심의일', '01-08']] },
+    { f: '전산개발위원회 개선계획(안)_제2026-4호.pdf', vals: [['심의 요청'], ['붙임', '제2026-4호']] },
+    { f: '회의자료_기상레이어_색상변경.hwp', vals: [['심의 요청'], ['제목', '회의자료_기상레이어_색상변경'], ['심의일', '01-22']], need: '번호' },
+    { f: '1월 적응자료 적용 결과 보고(인천ACC).hwpx', vals: [['적용 결과']] },
+  ];
+  const body = rows.map((r, i) => `<div class="fr${r.need ? ' need' : ''}"><span class="ix">${i + 1}</span>
+    <span class="fn" title="${r.f}">${r.f}</span>
+    <span class="vals">${r.vals.map(([k, v]) => v ? `<span class="v"><span class="muted">${k}</span> <b class="num">${v}</b></span>` : `<span class="kind">${k}</span>`).join('')}${r.need ? `<button class="plus">＋ ${r.need}</button>` : ''}</span>
+    <button class="x" aria-label="${i + 1}번 파일 빼기">×</button></div>`).join('');
+  const c = S.date;
+  const kindPart = c ? `<span class="seg" role="group" aria-label="종류">${['base', 'adapt', 'none'].map(k => `<button aria-pressed="${S.kind === k}" data-kind="${k}">${KIND[k]}</button>`).join('')}</span>
+    ${S.kind === 'base' ? '<select class="inp sm" aria-label="PR 버전"><option>Skyline 6.4.3</option><option>Skyline 6.4.2</option></select>' : '<input class="inp sm" style="width:96px" value="인천ACC" aria-label="장소">'}` : '';
+  return `${head('파일 올리기', '그만두기', '<span class="num">4개</span>')}
+  <div class="fill-wrap">${body}<div>${decide(2, '파일 = 관제문서 자동 등록(권장). 아니면 건 첨부로만.')}</div></div>
+  <div class="step3"><span class="lab">배포일</span>
+    <button class="chipb" aria-pressed="${c === '15'}" data-date="15">01-15</button><button class="chipb" aria-pressed="${c === '16'}" data-date="16">01-16 0시</button>
+    ${dateSelect()}${kindPart}
+    <span class="sp"></span><button class="btn">그만두기</button><button class="btn pri">4개 올리기</button>
+    <span class="warn">문서: "인천ACC에 2026. 1. 15. 24:00 이후" · 24:00 이후는 다음날 0시</span>
+  </div>`;
+}
+
+/* ---------- 묶음 상세 ---------- */
+function rail(b) {
+  const a = !!(b.res || b.markRes), c = !!(b.chk || b.markChk);
+  const stn = (on, mark, l) => `<span class="stn ${on ? 'on' : mark ? 'mark' : ''}" role="img" aria-label="${l} ${on ? '문서 있음' : mark ? '문서 없이 완료' : '비어 있음'}">${on || mark ? '✓' : ''}</span>`;
+  let ruler;
+  if (b.kind === 'none') ruler = `<div class="ruler na"><span class="base"></span><span class="na-t">2주 확인 없음</span></div>`;
+  else {
+    const ticks = Array.from({ length: 14 }, (_, i) => `<i class="${i === 7 ? 'wk' : ''}"></i>`).join('');
+    let fill = '', today = '';
+    if (a) {
+      const el = diff(b.date, TODAY);
+      if (c) fill = `<span class="fill" style="width:100%"></span>`;
+      else if (el > 14) { fill = `<span class="fill late" style="width:100%"></span>`; today = `<span class="today" style="left:100%;transform:translateX(-100%)">오늘 · +${el - 14}일</span>`; }
+      else { const p = Math.max(0, el) / 14 * 100; fill = `<span class="fill" style="width:${p}%"></span>`; today = `<span class="today" style="left:${p}%">오늘 · D-${14 - el}</span>`; }
+    }
+    ruler = `<div class="ruler" role="img" aria-label="적용 후 2주: ${status(b).t}"><span class="base"></span>${fill}${ticks}${today}</div>`;
+  }
+  const slot = (name, sub, has, mark, canMark, na) => {
+    let inner;
+    if (na) inner = `<div class="dz" style="border-style:dotted">없음</div>`;
+    else if (has) inner = `<button class="dl"><b>${b.name || '게시판'} ${name}</b><span class="r">열기</span></button>`;
+    else if (mark) inner = `<div class="dl" style="cursor:default"><b>문서 없이 완료 · ${mark}</b></div>`;
+    else inner = `<div class="dz">여기에 놓기 <button class="btn sm">고르기</button>${canMark ? `<button class="lnk" data-mark="${name}">문서 없이 완료</button>` : ''}</div>`;
+    return `<div class="slot"><span class="sh">${name}<small class="num">${sub}</small></span>${inner}</div>`;
+  };
+  return `<div class="rail-wrap" aria-label="배포 진행"><div class="rail">${stn(b.plan, false, '적용 계획')}<span class="link-ln ${a ? 'on' : ''}"></span>${stn(b.res, b.markRes && !b.res, '적용 결과')}${ruler}${b.kind === 'none' ? '<span class="stn na" role="img" aria-label="2주 확인 없음"></span>' : stn(b.chk, b.markChk && !b.chk, '2주 확인')}</div>
+    <div class="slots">${slot('계획', '', b.plan)}${slot('결과', md(b.date), b.res, b.markRes, true)}${slot('2주 확인', b.kind === 'none' ? '' : md(addD(b.date, 14)), b.chk, b.markChk, true, b.kind === 'none')}</div></div>`;
+}
+function bundleView(b, popup) {
+  const items = b.sets.length ? `<div class="box">${b.sets.map(id => { const s = SETS[id]; return `<div class="item"><span class="no">제${s.no}</span><span class="t">${s.t}</span>${setEv(s)}<button class="btn sm">옮기기</button><button class="btn sm">빼기</button></div>`; }).join('')}</div>`
+    : `<p class="muted" style="margin:0;font-size:13px">없음</p>`;
+  return `${head('배포 묶음', popup ? '' : '1년 보기', `${popup ? '' : '<button class="btn sm">반쪽 창</button>'}<button class="btn sm">고치기</button><button class="btn sm danger">삭제</button>`)}
+  <div class="pane-body">
+    <div class="h-sub"><span class="kind">${KIND_LONG[b.kind]}</span>${b.name ? `<span>${b.name}</span>` : ''}${badge(b)}${b.kind === 'base' ? '<button class="lnk">PR 버전 검증</button>' : ''}</div>
+    <h2 class="h-title num">${b.date} (${wd(b.date)}) 배포</h2>
+    ${rail(b)}
+    <div class="sec"><div class="sec-h"><h3>심의 건</h3><span class="muted num">${b.sets.length}</span><span class="sp"></span><button class="btn sm">＋ 담기</button></div>${items}</div>
+    <p class="muted" style="font-size:12px;margin:14px 0 0">01-13 김민수 만듦${b.markChk ? ` · ${b.markChk} 문서 없이 완료` : ''}</p>
+  </div>`;
+}
+
+/* ---------- 심의 건 상세 ---------- */
+function setView(id) {
+  const s = SETS[id], isOld = id === 12;
+  const deps = isOld
+    ? `<div class="item"><span class="badge s-old">예전 기록</span><span class="num">2025-12-20</span><span class="t" style="font-weight:500">ADP 25.4 · Skyline 6.4.1</span><button class="btn sm">묶음으로 옮기기</button></div>`
+    : B.filter(b => b.sets.includes(id)).map(b => `<div class="item"><span class="t">${b.name}</span><span class="num">${b.date}</span>${badge(b)}<button class="lnk" data-go="5">열기</button></div>`).join('')
+      + `<div class="item"><span class="t">대구ACC</span><span class="muted">배포일 없음</span><button class="lnk">＋ 배포일</button></div>`;
+  return `${head('심의 건', '1년 보기', '<button class="btn sm">반쪽 창</button><button class="btn sm danger">삭제</button>')}
+  <div class="pane-body">
+    <div class="h-sub"><span class="kind">전산개발위</span><span class="num">제${s.no}</span><span class="num">심의 ${isOld ? '2025-11-27' : '2026-01-08'}</span><button class="lnk">고치기</button></div>
+    <h2 class="h-title">${s.t}</h2>
+    <div class="sec" style="margin-top:12px"><div class="sec-h"><h3>배포</h3></div><div class="box">${deps}</div>${isOld ? decide(4, '예전 값은 읽기만(권장). 아니면 새 건에도 적용일 칸.') : decide(1, '한 건이 여러 묶음(권장). 아니면 이 칸은 한 줄.')}</div>
+    <div class="sec"><div class="sec-h"><h3>근거 문서</h3><span class="sp"></span><button class="btn sm">＋ 문서</button></div>
+      <div class="doclist"><button class="dl"><span class="r">심의 결과</span><b>${id === 3 ? '붙임3. ' : ''}전산개발위원회 심의결과(제${s.no} ${s.t})</b></button>${id !== 3 ? `<button class="dl"><span class="r">심의 요청</span><b>개선계획(안) 제${s.no}</b></button>` : ''}</div></div>
+    <div class="sec"><button class="disc" aria-expanded="false"><span class="car">▶</span>더 적기 <span class="muted" style="font-weight:400;font-size:12.5px">${isOld ? '작업 내용 · 변경 줄 3' : ''}</span></button></div>
+  </div>`;
+}
+
+/* ---------- 조립 ---------- */
+function render() {
+  const win = document.getElementById('win');
+  win.dataset.theme = S.theme; win.dataset.ui = S.ui;
+  win.style.width = S.width + 'px';
+  document.body.classList.toggle('hide-notes', S.notes === 'off');
+  const sc = S.scene;
+  let main = '', title = '관제시스템 문서 · 변경 건';
+  if (sc === 1 || sc === 4) main = yearView();
+  if (sc === 2 || sc === 3) { main = fillView(); title = '파일 올리기 · 관제시스템 문서'; }
+  if (sc === 5) { main = bundleView(B.find(b => b.id === 5)); title = '2026-01-16 인천ACC 배포'; }
+  if (sc === 6) { main = bundleView(B.find(b => b.id === 4)); title = '2026-01-09 대구ACC 배포'; }
+  if (sc === 7) { main = setView(3); title = '제2026-3호 · 항공기 기종 추가'; }
+  if (sc === 8) { main = setView(12); title = '제2025-12호 · STCA 경보 시간 조정'; }
+  if (sc === 9) {
+    win.style.width = '960px';
+    win.innerHTML = `<div class="titlebar">2025-12-30 Skyline 6.4.2 배포</div><div class="body"><main class="main">${bundleView(B.find(b => b.id === 3), true)}</main></div>`;
+    return;
+  }
+  win.innerHTML = `<div class="titlebar">${title}</div>${topBar()}<div class="body">${side()}<main class="main">${main}</main></div>${S.toast ? `<div class="toast" role="status">${S.toast}<button data-undo="1">되돌리기</button></div>` : ''}`;
+}
+function syncMk() {
+  document.querySelectorAll('[data-mk]').forEach(b => b.setAttribute('aria-pressed', String(String(S[b.dataset.mk]) === b.dataset.v)));
+  document.getElementById('guide').innerHTML = '<span>따라하기</span>' + SCENES.map(([n, t]) => `<button data-scene="${n}" aria-pressed="${S.scene === n}">${n}. ${t}</button>`).join('');
+  document.getElementById('say').textContent = SCENES.find(x => x[0] === S.scene)[2];
+}
+document.addEventListener('change', e => { if (e.target.dataset.year !== undefined) { S.year = +e.target.value; render(); } });
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-open]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.mk) S[d.mk] = d.mk === 'width' ? +d.v : d.v;
+  else if (d.scene) { S.scene = +d.scene; S.toast = ''; S.st = 'ok'; S.date = S.scene === 3 ? '16' : ''; if (S.scene === 8) S.year = 2026; }
+  else if (d.go) { S.scene = +d.go; S.toast = ''; }
+  else if (d.open) S.open = S.open === +d.open ? 0 : +d.open;
+  else if (d.date) { S.date = S.date === d.date ? '' : d.date; S.scene = S.date ? 3 : 2; }
+  else if (d.kind) S.kind = d.kind;
+  else if (d.mark) { const b = B.find(x => x.id === (S.scene === 6 ? 4 : 5)); if (d.mark === '결과') b.markRes = '01-27 김민수'; else b.markChk = '01-27 김민수'; S.toast = '문서 없이 완료로 표시했습니다.'; }
+  else if (d.undo) { B.forEach(b => { delete b.markChk; delete b.markRes; }); S.toast = ''; }
+  else return;
+  syncMk(); render();
+});
+(location.hash.slice(1) || '').split('&').forEach(kv => { const [k, v] = kv.split('='); if (k === 's') { S.scene = +v; if (+v === 3) S.date = '16'; } if (k === 't') S.theme = v; if (k === 'u') S.ui = v; if (k === 'w') S.width = +v; if (k === 'st') S.st = v; if (k === 'y') S.year = +v; });
+syncMk(); render();
+</script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useNotifStore } from '../../../store/notifStore';
 import { useUIStore } from '../../../store/uiStore';
+import { SkywatchBrandIcon } from '../../common/SkywatchBrandIcon';
 import { NAV_ITEMS, SKYNET_ITEMS, TECH_DOCS_ITEM, isNavActive, openNavPopup, type NavItem } from '../navMenu';
 
 const MAIN = NAV_ITEMS.filter(i => i.id !== 'spa-viewer' && i.id !== 'manage');
@@ -59,7 +60,7 @@ export function RailNav() {
     // 극단적으로 낮은 화면에서만 넘치므로 스크롤 막대는 숨긴다 (휠로는 계속 움직인다)
     <nav aria-label="주요 메뉴" className="flex w-16 shrink-0 flex-col gap-px overflow-y-auto bg-[#1C2B3F] px-1.5 py-[6px] [scrollbar-width:none] dark:bg-[#0A111B] [&::-webkit-scrollbar]:hidden">
       <div className="mb-px grid h-[34px] shrink-0 place-items-center">
-        <span className="grid h-[28px] w-[28px] place-items-center rounded-[7px] bg-[#2160D6] text-[12px] font-extrabold tracking-tight text-white">SW</span>
+        <SkywatchBrandIcon size={30} />
       </div>
       {MAIN.map(item => (
         <Fragment key={item.id}>

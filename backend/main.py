@@ -42,6 +42,10 @@ from app.core.safe_static import SafeStaticFiles
 
 from app.api import admin, attachments, auth, backup, board, card_statuses, cards, carry_over, categories, chains, comments, inquiries, issues, logs, notices, notifications, pr_batches, schedules, search, tasks, tech_docs, users, shift_adapter, skynet_router, skynet_settings_router, vector
 from app.api import admin_daily_import, commute_calc, commute_months, duty_roster, shift_logs, tech_doc_import, work_threads
+from app.api import adapt_change_files, adapt_changes, adapt_deploys
+from app.api import shift_weather
+from app.api import release_notes
+from app.api import bar_fx_settings
 from app.core.config import settings
 from app.websocket import router as ws_router
 
@@ -284,10 +288,18 @@ app.include_router(skynet_router.router)
 app.include_router(skynet_settings_router.router)
 app.include_router(ws_router.router)
 app.include_router(shift_logs.router)
+app.include_router(shift_weather.router)
 app.include_router(work_threads.router)
 app.include_router(duty_roster.router)
 app.include_router(commute_calc.router)
 app.include_router(commute_months.router)
+app.include_router(adapt_changes.router)
+app.include_router(adapt_changes.tech_doc_router)
+app.include_router(adapt_change_files.router)
+app.include_router(adapt_deploys.router)
+app.include_router(adapt_deploys.tech_doc_router)
+app.include_router(release_notes.router)
+app.include_router(bar_fx_settings.router)
 
 
 _KO_WEEKDAY = {'월': 0, '화': 1, '수': 2, '목': 3, '금': 4, '토': 5, '일': 6}

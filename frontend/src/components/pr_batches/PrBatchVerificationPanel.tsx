@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { usePrVerification } from '../../hooks/usePrVerification';
 import { useAuthStore } from '../../store/authStore';
 import type { PrBatch, PrBatchItem, PrJudgment, PrVerification } from '../../types/prBatch';
+import { PR_INPUT, PrSearchIcon } from '../issues/PrSectionBar';
 import { PrVerificationItem } from './PrVerificationItem';
 import { PrVerificationSubmitDialog } from './PrVerificationSubmitDialog';
 import { PrVerificationToolbar } from './PrVerificationToolbar';
@@ -17,7 +18,7 @@ interface Props { batch: PrBatch; onChanged: () => void; focusItemId?: number | 
 
 export function PrBatchVerificationPanel({ batch, onChanged, focusItemId = null }: Props) {
   const me = useAuthStore(s => s.currentUser);
-  const { working, save, remove, uploadWorkbook, loadDetail } = usePrVerification(batch.id, onChanged);
+  const { working, save, saveCover, remove, uploadWorkbook, loadDetail } = usePrVerification(batch.id, onChanged);
   // 개별 PR 화면에서 넘어온 PR은 패널이 처음 열릴 때 입력창을 바로 띄운다.
   const [editing, setEditing] = useState<PrBatchItem | null>(() => batch.items.find(row => row.id === focusItemId) ?? null);
   const [query, setQuery] = useState('');
@@ -57,31 +58,86 @@ export function PrBatchVerificationPanel({ batch, onChanged, focusItemId = null 
   const toggle = (id: number) => setSelected(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
   const allVisibleChecked = visible.length > 0 && visible.every(i => selected.includes(i.id));
 
-  return <div className="space-y-3">
-    <p className="text-[13px] font-semibold text-slate-700 dark:text-slate-200">
-      검증한 PR {verified}/{batch.items.length}건, 보고서 {all.length}건
-      <span className="ml-2 text-[11px] font-normal text-slate-400">검증 결과와 보고서는 모든 근무자가 볼 수 있습니다.</span>
-    </p>
-    <PrVerificationToolbar batch={batch} working={working} onUpload={f => void uploadWorkbook(f)}
-      workers={workers} workerId={activeWorker} onWorker={setWorkerId} selectedIds={selected} reportCount={reportCount} />
-    <div className="flex flex-wrap items-center gap-2">
-      <input type="checkbox" checked={allVisibleChecked} aria-label="보이는 PR 전체 선택" title="보이는 PR 전체 선택"
-        onChange={() => setSelected(allVisibleChecked ? selected.filter(id => !visible.some(i => i.id === id)) : [...new Set([...selected, ...visible.map(i => i.id)])])} />
-      <select value={filter} onChange={e => setFilter(e.target.value as Filter)} aria-label="검증 상태"
-        className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[12px] dark:border-slate-600 dark:bg-slate-800">
-        {FILTERS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-      </select>
-      <input value={query} onChange={e => setQuery(e.target.value)} placeholder="PR 번호 또는 제목 검색"
-        className="min-w-40 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12px] dark:border-slate-600 dark:bg-slate-800" />
-      <span className="text-[11px] text-slate-500">{visible.length}/{batch.items.length}건 표시</span>
+  return (
+    <div className="space-y-3">
+      <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+        검증한 PR <span className="tabular-nums">{verified}/{batch.items.length}</span>건, 보고서 <span className="tabular-nums">{all.length}</span>건
+        <span className="ml-2 text-[11.5px] font-normal text-slate-500 dark:text-slate-400">검증 결과와 보고서는 모든 근무자가 볼 수 있습니다.</span>
+      </p>
+
+      <PrVerificationToolbar
+        batch={batch}
+        working={working}
+        onUpload={f => void uploadWorkbook(f)}
+        workers={workers}
+        workerId={activeWorker}
+        onWorker={setWorkerId}
+        selectedIds={selected}
+        reportCount={reportCount}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="checkbox"
+          checked={allVisibleChecked}
+          aria-label="보이는 PR 전체 선택"
+          title="보이는 PR 전체 선택"
+          className="h-3.5 w-3.5 cursor-pointer rounded border-slate-300 accent-blue-600 dark:border-slate-600"
+          onChange={() => setSelected(allVisibleChecked ? selected.filter(id => !visible.some(i => i.id === id)) : [...new Set([...selected, ...visible.map(i => i.id)])])}
+        />
+        <select value={filter} onChange={e => setFilter(e.target.value as Filter)} aria-label="검증 상태" className={PR_INPUT}>
+          {FILTERS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+        </select>
+        <div className="relative min-w-44 flex-1">
+          <PrSearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <input
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder="PR 번호 또는 제목 검색"
+            className={`w-full pl-8 ${PR_INPUT}`}
+          />
+        </div>
+        <span className="text-[12px] tabular-nums text-slate-500 dark:text-slate-400">{visible.length}/{batch.items.length}건 표시</span>
+      </div>
+
+      <div className="space-y-2">
+        {visible.map(item => (
+          <PrVerificationItem
+            key={item.id}
+            item={item}
+            rows={rowsByItem.get(item.id) ?? []}
+            meId={me?.id}
+            isAdmin={me?.role === 'admin'}
+            checked={selected.includes(item.id)}
+            onCheck={() => toggle(item.id)}
+            onEdit={() => setEditing(item)}
+            onDelete={v => void remove(v.id)}
+            loadDetail={loadDetail}
+            onSaveCover={saveCover}
+          />
+        ))}
+      </div>
+
+      {!batch.items.length && (
+        <p className="py-8 text-center text-[12.5px] text-slate-500 dark:text-slate-400">"1. PR 목록" 탭에서 이번 버전에 포함된 PR을 먼저 등록해 주세요.</p>
+      )}
+      {batch.items.length > 0 && !visible.length && (
+        <p className="py-8 text-center text-[12.5px] text-slate-500 dark:text-slate-400">조건에 맞는 PR이 없습니다.</p>
+      )}
+
+      {editing && me && (
+        <PrVerificationSubmitDialog
+          item={editing}
+          authorName={me.name}
+          defaults={batch}
+          mineId={(rowsByItem.get(editing.id) ?? []).find(v => v.user_id === me.id)?.id}
+          lastMine={lastMine}
+          saving={working}
+          loadDetail={loadDetail}
+          onSave={data => save(editing.id, data)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
-    {visible.map(item => <PrVerificationItem key={item.id} item={item} rows={rowsByItem.get(item.id) ?? []}
-      meId={me?.id} isAdmin={me?.role === 'admin'} checked={selected.includes(item.id)} onCheck={() => toggle(item.id)}
-      onEdit={() => setEditing(item)} onDelete={v => void remove(v.id)} loadDetail={loadDetail} />)}
-    {!batch.items.length && <p className="py-8 text-center text-[12px] text-slate-400">"1. PR 목록" 탭에서 이번 버전에 포함된 PR을 먼저 등록해 주세요.</p>}
-    {batch.items.length > 0 && !visible.length && <p className="py-8 text-center text-[12px] text-slate-400">조건에 맞는 PR이 없습니다.</p>}
-    {editing && me && <PrVerificationSubmitDialog item={editing} authorName={me.name} defaults={batch}
-      mineId={(rowsByItem.get(editing.id) ?? []).find(v => v.user_id === me.id)?.id} lastMine={lastMine}
-      saving={working} loadDetail={loadDetail} onSave={data => save(editing.id, data)} onClose={() => setEditing(null)} />}
-  </div>;
+  );
 }

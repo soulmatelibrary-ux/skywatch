@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { Editor } from '@tiptap/core';
 import { LogReferencePanel } from './LogReferencePanel';
+import { useEscLayer } from '../../hooks/useEscLayer';
 
 interface Props {
   editor: Editor | null;
@@ -120,17 +121,13 @@ export function LogReferencePanelPopup({ editor, onClose }: Props) {
       });
     };
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-
     window.addEventListener('resize', handleResize);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // 이 창만 닫고 뒤 일지 창은 남긴다. 막 없는 떠 있는 창이라 이 창 안에 포커스가 있거나 마지막으로 누른 곳이 이 창일 때만 (작업 023)
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEscLayer(onClose, true, boxRef);
 
   function startResize(dir: string) {
     return (event: ReactMouseEvent) => {
@@ -217,6 +214,7 @@ export function LogReferencePanelPopup({ editor, onClose }: Props) {
   return (
     <div className="pointer-events-none fixed inset-0 z-[450]">
       <div
+        ref={boxRef}
         className="pointer-events-auto absolute overflow-hidden rounded-2xl border border-emerald-500/70 bg-white shadow-2xl dark:border-emerald-300/45 dark:bg-slate-900 v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)] v2:shadow-xl"
         style={{ left: pos.left, top: pos.top, width: size.width, height: size.height }}
       >

@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>날씨 기록 + 상단 바 날씨·기념일 효과 목업 (작업 018)</title>
+<!--
+  SkyWatch 작업 018 목업. 외부 리소스·CDN·글꼴 다운로드 없음 (인라인 CSS/JS/SVG/canvas 만).
+  - 위쪽 점선 상자 = 목업 전용 조작 막대 (실제 앱에는 없음).
+  - 아래 = 앱 화면 재현: 상단 바(v2 TopBarV2 52px / classic TopBar 56px) + 근무일지 쓰기 머리(ShiftHeader) + 일지 보기(근무 목록 + ShiftReaderHead)
+           + 따로 연 보기 창(일지 보기 팝업 머리 줄, LogDetailHeader) — 이 창은 "그날 두 번째 창"이라 정지 아이콘으로 시작한다.
+  - 효과 층(canvas)은 각 막대 안에만, 글자·버튼 뒤(z-index 0), pointer-events:none. 막대 하나당 입자 60개 이하.
+  - 코더 참고: Fx 클래스·KINDS 의 init/draw 가 utils/barFx.ts 로, 아이콘 SVG 가 components/fx/FxIcons.tsx 로 옮길 내용이다.
+-->
+<style>
+  :root { font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 14px; line-height: 1.5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 20px 80px; background: #E6E9EE; color: #1B2430; }
+  body.page-dark { background: #070B12; color: #E3E8EF; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- 목업 전용 조작 막대 ---------- */
+  .mock { border: 2px dashed #8A96A6; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; background: rgba(255,255,255,.65); display: grid; gap: 8px; max-width: 1600px; }
+  .page-dark .mock { background: rgba(21,30,43,.8); }
+  .mock h1 { margin: 0; font-size: 16px; }
+  .mock p { margin: 0; font-size: 12.5px; color: #4B5563; max-width: 110ch; }
+  .page-dark .mock p { color: #A5B0BF; }
+  .mrow { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+  .mrow > b { font-size: 12px; min-width: 84px; }
+  .seg { display: inline-flex; border: 1px solid #9AA5B4; border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: inherit; padding: 3px 10px; font-size: 12px; min-height: 28px; }
+  .seg button[aria-pressed="true"] { background: #2160D6; color: #fff; }
+  .page-dark .seg button[aria-pressed="true"] { background: #5B9BF3; color: #0B1220; }
+  .mchips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mchips button { border: 1px solid #9AA5B4; background: transparent; color: inherit; border-radius: 999px; padding: 2px 10px; font-size: 12px; min-height: 28px; display: inline-flex; gap: 4px; align-items: center; }
+  .mchips button[aria-pressed="true"] { border-color: #2160D6; box-shadow: inset 0 0 0 1px #2160D6; font-weight: 700; }
+  .page-dark .mchips button[aria-pressed="true"] { border-color: #5B9BF3; box-shadow: inset 0 0 0 1px #5B9BF3; }
+  .mock label { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
+  .mock .plain { border: 1px solid #9AA5B4; background: transparent; color: inherit; border-radius: 6px; padding: 3px 10px; font-size: 12px; min-height: 28px; }
+
+  /* ---------- 앱 무대 ---------- */
+  .stage-wrap { overflow-x: auto; }
+  .stage { margin: 0; transition: width .2s; }
+  .app { display: flex; height: 560px; border: 1px solid #C5CCD6; border-radius: 6px; overflow: hidden; }
+  .win { margin-top: 18px; border: 1px solid #9AA5B4; border-radius: 6px; overflow: hidden; width: 960px; max-width: 100%; }
+  .win-chrome { height: 30px; display: flex; align-items: center; padding: 0 10px; font-size: 12px; background: #D9DEE5; color: #1B2430; gap: 8px; }
+  .win-chrome span:last-child { margin-left: auto; letter-spacing: 8px; }
+  .caption { font-size: 12px; margin: 6px 0 0; color: #4B5563; }
+  .page-dark .caption { color: #A5B0BF; }
+  .page-dark .win-chrome { background: #1F2A3A; color: #E3E8EF; }
+
+  /* v2 색 (index.css 와 같은 값) */
+  .ui-v2 {
+    --v2-bg: #F2F4F7; --v2-panel: #FFFFFF; --v2-sub: #F7F9FB; --v2-line: #DCE1E8; --v2-line-soft: #EBEEF2;
+    --v2-text: #1B2430; --v2-muted: #606B7A; --v2-hover: #F5F7FA; --v2-sel: #EEF4FE;
+    --v2-accent: #2160D6; --v2-accent-soft: #EAF1FD; --v2-accent-text: #FFFFFF;
+    --v2-night-fg: #3F37B8; --v2-night-bg: #ECEDFC; --v2-night-band: #5B50D6;
+    --v2-day-fg: #94480A; --v2-day-bg: #FDEFD8; --v2-day-band: #E3930E;
+  }
+  .dark .ui-v2, .ui-v2.dark {
+    --v2-bg: #0E1521; --v2-panel: #151E2B; --v2-sub: #111926; --v2-line: #263243; --v2-line-soft: #1E2938;
+    --v2-text: #E3E8EF; --v2-muted: #8A96A6; --v2-hover: #1A2433; --v2-sel: #1B2A44;
+    --v2-accent: #5B9BF3; --v2-accent-soft: #1B2A44; --v2-accent-text: #0B1220;
+    --v2-night-fg: #B2ADFF; --v2-night-bg: #25234A; --v2-night-band: #7B72F0;
+    --v2-day-fg: #F2B45A; --v2-day-bg: #3A2A12;
+  }
+  /* classic 색 (Tailwind slate 값 그대로) */
+  .classic { --c-bar: #FFFFFF; --c-line: #E2E8F0; --c-page: #F8FAFC; --c-panel: #FFFFFF; --c-text: #1E293B; --c-muted: #64748B; --c-hover: #F1F5F9; }
+  .dark .classic, .classic.dark { --c-bar: #1E293B; --c-line: #334155; --c-page: #0F172A; --c-panel: #1E293B; --c-text: #E2E8F0; --c-muted: #94A3B8; --c-hover: #1E293B; }
+
+  /* 왼쪽 메뉴 */
+  .rail { width: 72px; flex-shrink: 0; background: #1C2B3F; display: flex; flex-direction: column; gap: 2px; padding: 6px; }
+  .dark .rail { background: #0A111B; }
+  .rail i { display: grid; place-items: center; height: 46px; border-radius: 6px; color: #B9C4D3; font-style: normal; font-size: 10.5px; }
+  .rail i.on { background: rgba(255,255,255,.12); color: #fff; }
+  .side { width: 220px; flex-shrink: 0; background: #1E3A8A; color: #fff; }
+  .dark .side { background: #0F172A; border-right: 1px solid #334155; }
+  .side .logo { height: 56px; display: flex; align-items: center; padding: 0 16px; font-weight: 800; font-size: 20px; border-bottom: 1px solid #1E40AF; }
+  .side a { display: block; padding: 7px 18px; font-size: 13px; color: #DBEAFE; }
+  .side a.on { background: rgba(255,255,255,.12); color: #fff; font-weight: 700; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  main { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px; container-type: inline-size; }
+  .ui-v2 main { background: var(--v2-bg); color: var(--v2-text); }
+  .classic main { background: var(--c-page); color: var(--c-text); }
+
+  /* ---------- 상단 바 (효과가 사는 곳) ---------- */
+  .bar { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; flex-shrink: 0; }
+  .bar > :not(canvas) { position: relative; z-index: 1; }
+  .fx-layer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .tb-v2 { height: 52px; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--v2-line); background: var(--v2-panel); }
+  .tb-v2 .where { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--v2-muted); white-space: nowrap; }
+  .tb-v2 .where b { font-size: 17px; font-weight: 700; letter-spacing: -.3px; color: var(--v2-text); }
+  .tb-v2 .ghost { border: 0; background: transparent; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; color: #475569; }
+  .dark .tb-v2 .ghost { color: #CBD5E1; }
+  .tb-v2 .outline { border: 1px solid var(--v2-line); background: var(--v2-panel); color: #475569; border-radius: 6px; padding: 4px 12px; font-size: 12px; }
+  .dark .tb-v2 .outline { background: transparent; color: #CBD5E1; }
+  .tb-v2 .ibtn { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: #64748B; }
+  .dark .tb-v2 .ibtn { color: #94A3B8; }
+  .tb-v2 .ibtn:hover, .tb-v2 .ghost:hover { background: var(--v2-hover); }
+  .tb-v2 .user { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--v2-line-soft); padding-left: 12px; font-size: 13px; }
+  .tb-v2 .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--v2-accent-soft); color: var(--v2-accent); font-weight: 700; font-size: 12px; }
+  .flex1 { flex: 1; }
+
+  .tb-c { height: 56px; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--c-line); background: var(--c-bar); }
+  .tb-c .left, .tb-c .right { display: flex; align-items: center; gap: 16px; }
+  .tb-c .cbtn { border: 1px solid #CBD5E1; background: transparent; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 500; color: #475569; }
+  .dark .tb-c .cbtn { border-color: #475569; color: #CBD5E1; }
+  .tb-c .bell { border: 0; background: transparent; padding: 8px; border-radius: 8px; color: #64748B; }
+  .tb-c .newlog { border: 0; background: #1E40AF; color: #fff; border-radius: 8px; padding: 8px 16px; font-size: 14px; font-weight: 500; }
+
+  /* 효과 자리: 바 안 작은 아이콘 + 끄기 */
+  .fx-slot { display: inline-flex; align-items: center; gap: 2px; }
+  .fx-ico { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; padding: 0; }
+  .fx-ico:hover { background: var(--hov, rgba(100,116,139,.12)); }
+  .fx-ico:focus-visible, .fx-off:focus-visible, .wx-chip button:focus-visible, .wx-add:focus-visible, .wx-opt:focus-visible, .fx-missing:focus-visible { outline: 2px solid #2160D6; outline-offset: 1px; }
+  .dark .fx-ico:focus-visible, .dark .fx-off:focus-visible, .dark .wx-add:focus-visible, .dark .wx-opt:focus-visible, .dark .fx-missing:focus-visible { outline-color: #5B9BF3; }
+  .fx-ico[data-static] { cursor: default; }
+  .fx-ico[data-static]:hover { background: transparent; }
+  /* 재생 중: 아이콘 아래 얇은 남은 시간 막대 */
+  .fx-ico .prog { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 2px; border-radius: 2px; background: currentColor; opacity: .55; transform-origin: left; transform: scaleX(0); }
+  .fx-off { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: #64748B; }
+  .dark .fx-off { color: #94A3B8; }
+  .fx-off:hover { background: rgba(100,116,139,.12); }
+  .fx-off[aria-pressed="true"] { color: #B42318; }
+  .dark .fx-off[aria-pressed="true"] { color: #FDA29B; }
+  .fx-missing { border: 1px dashed var(--v2-line); background: transparent; color: var(--v2-muted); border-radius: 6px; font-size: 12px; padding: 2px 8px; min-height: 26px; }
+  .fx-missing:hover { color: var(--v2-text); border-style: solid; }
+  .fx-sep { width: 1px; height: 18px; background: var(--v2-line, #E2E8F0); margin: 0 4px; }
+  .classic .fx-sep { background: var(--c-line); }
+
+  /* 아이콘 색 — 글자가 아닌 그래픽이라 3:1 기준 */
+  .ic-clear, .ic-newyear { color: #B45309; } .dark .ic-clear, .dark .ic-newyear { color: #F2B45A; }
+  .ic-clouds, .ic-overcast, .ic-fog { color: #64748B; } .dark .ic-clouds, .dark .ic-overcast, .dark .ic-fog { color: #A5B0BF; }
+  .ic-rain { color: #2160D6; } .dark .ic-rain { color: #5B9BF3; }
+  .ic-snow { color: #4F6B8A; } .dark .ic-snow { color: #D6E2F0; }
+  .ic-dust { color: #92400E; } .dark .ic-dust { color: #E0B872; }
+  .ic-wind { color: #0D6A62; } .dark .ic-wind { color: #5FD3C4; }
+  .ic-storm { color: #5B21B6; } .dark .ic-storm { color: #B2ADFF; }
+  .ic-seollal, .ic-children, .ic-buddha { color: #BE123C; } .dark .ic-seollal, .dark .ic-children, .dark .ic-buddha { color: #FDA4AF; }
+  .ic-memorial { color: #475569; } .dark .ic-memorial { color: #A5B0BF; }
+  .ic-gaecheon, .ic-chuseok { color: #A16207; } .dark .ic-gaecheon, .dark .ic-chuseok { color: #F6DC8C; }
+  .ic-hangul { color: #2160D6; } .dark .ic-hangul { color: #5B9BF3; }
+  .ic-christmas { color: #15803D; } .dark .ic-christmas { color: #86EFAC; }
+
+  /* 말풍선 (마우스 올림·포커스) */
+  .tip { position: fixed; z-index: 100; pointer-events: none; background: #1B2430; color: #F2F4F7; font-size: 12px; padding: 4px 8px; border-radius: 6px; max-width: 280px; display: none; }
+  .page-dark .tip { background: #E3E8EF; color: #1B2430; }
+
+  /* ---------- 근무일지 쓰기 머리 (ShiftHeader 재현) ---------- */
+  .panel { border: 1px solid; border-radius: 12px; }
+  .ui-v2 .panel { border-color: var(--v2-line); background: var(--v2-panel); border-radius: 6px; }
+  .classic .panel { border-color: #E2E8F0; background: var(--c-panel); }
+  .dark .classic .panel { border-color: #334155; }
+  .sh { padding: 8px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .sh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .sh-row2 { gap: 4px 8px; border-top: 1px solid #F1F5F9; padding-top: 6px; }
+  .ui-v2 .sh-row2 { border-color: var(--v2-line-soft); }
+  .dark .classic .sh-row2 { border-color: rgba(51,65,85,.7); }
+  .sh h2 { margin: 0; font-size: 16px; font-weight: 800; }
+  .hint { font-size: 11px; color: #64748B; }
+  .dark .hint { color: #94A3B8; }
+  .lbl { font-size: 12px; font-weight: 700; color: #64748B; }
+  .dark .lbl { color: #94A3B8; }
+  .ui-v2 .lbl, .ui-v2 .hint { color: var(--v2-muted); }
+  .ctl { height: 32px; border: 1px solid #E2E8F0; border-radius: 8px; background: #fff; color: inherit; padding: 0 8px; font-size: 13px; display: inline-flex; align-items: center; }
+  .dark .ctl { border-color: #475569; background: #0F172A; }
+  .ui-v2 .ctl { border-color: var(--v2-line); background: var(--v2-panel); border-radius: 6px; }
+  .segc { display: inline-flex; height: 32px; border: 1px solid var(--v2-line, #E2E8F0); border-radius: 6px; overflow: hidden; }
+  .segc span { min-width: 54px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--v2-muted, #64748B); }
+  .segc span.on { background: var(--v2-accent, #2563EB); color: var(--v2-accent-text, #fff); }
+  .classic .segc span.on { background: #2563EB; color: #fff; }
+  .quick { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--v2-accent, #3B82F6); background: var(--v2-accent-soft, #EFF6FF); color: var(--v2-accent, #2563EB); border-radius: 6px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+  .classic .quick { border-color: #3B82F6; background: #EFF6FF; color: #2563EB; }
+  .dark .classic .quick { background: rgba(30,58,138,.4); color: #93C5FD; }
+  .badge-n { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 999px; background: var(--v2-night-bg, #EEF2FF); color: var(--v2-night-fg, #3730A3); }
+  .classic .badge-n { background: #EEF2FF; color: #3730A3; }
+  .dark .classic .badge-n { background: rgba(99,102,241,.15); color: #A5B4FC; }
+  .worker { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #E2E8F0; background: #F8FAFC; border-radius: 999px; padding: 0 4px 0 10px; font-size: 13px; height: 26px; }
+  .dark .worker { border-color: #475569; background: #1E293B; color: #E2E8F0; }
+  .worker b { width: 22px; height: 22px; display: grid; place-items: center; font-weight: 400; color: #64748B; }
+  .vsep { width: 1px; height: 16px; background: #E2E8F0; margin: 0 4px; }
+  .dark .vsep { background: #334155; }
+  .ui-v2 .vsep { background: var(--v2-line); }
+
+  /* 날씨 칸 */
+  .wx { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .wx-chip { display: inline-flex; align-items: center; gap: 4px; height: 26px; border: 1px solid #E2E8F0; background: #fff; border-radius: 999px; padding: 0 2px 0 8px; font-size: 13px; color: #1E293B; }
+  .dark .wx-chip { border-color: #475569; background: #0F172A; color: #E2E8F0; }
+  .ui-v2 .wx-chip { border-color: var(--v2-line); background: var(--v2-panel); color: var(--v2-text); }
+  .wx-chip svg { flex-shrink: 0; }
+  .wx-chip button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: #64748B; display: grid; place-items: center; padding: 0; font-size: 14px; }
+  .dark .wx-chip button { color: #94A3B8; }
+  .wx-chip button:hover { background: #FEF2F2; color: #B42318; }
+  .dark .wx-chip button:hover { background: rgba(239,68,68,.15); color: #FDA29B; }
+  .wx-arrow { color: #64748B; font-size: 12px; }
+  .dark .wx-arrow { color: #94A3B8; }
+  .wx-empty { font-size: 12px; color: #64748B; }
+  .dark .wx-empty { color: #94A3B8; }
+  .ui-v2 .wx-empty, .ui-v2 .wx-arrow { color: var(--v2-muted); }
+  .wx-add { height: 26px; border: 1px dashed #CBD5E1; background: transparent; color: #475569; border-radius: 999px; padding: 0 10px; font-size: 12px; font-weight: 600; }
+  .dark .wx-add { border-color: #475569; color: #CBD5E1; }
+  .ui-v2 .wx-add { border-color: var(--v2-line); color: var(--v2-text); }
+  .wx-add:hover { border-style: solid; }
+  .wx-add:disabled { opacity: .45; cursor: not-allowed; }
+  .wx-saved { font-size: 12px; color: #0D6A62; min-width: 4em; }
+  .dark .wx-saved { color: #5FD3C4; }
+  .wx.flash { animation: wxflash 1.2s ease-out; border-radius: 8px; }
+  @keyframes wxflash { 0% { box-shadow: 0 0 0 3px rgba(33,96,214,.55); } 100% { box-shadow: 0 0 0 3px rgba(33,96,214,0); } }
+
+  .pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 300px; border: 1px solid #E2E8F0; background: #fff; color: #1E293B; border-radius: 8px; box-shadow: 0 8px 24px rgba(15,23,42,.18); padding: 10px; }
+  .dark .pop { border-color: #334155; background: #1E293B; color: #E2E8F0; }
+  .ui-v2 .pop { border-color: var(--v2-line); background: var(--v2-panel); color: var(--v2-text); border-radius: 6px; }
+  .pop h3 { margin: 0; font-size: 13px; }
+  .pop p { margin: 2px 0 8px; font-size: 12px; color: #64748B; }
+  .dark .pop p { color: #94A3B8; }
+  .ui-v2 .pop p { color: var(--v2-muted); }
+  .wx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .wx-opt { height: 40px; border: 1px solid #E2E8F0; background: transparent; color: inherit; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; }
+  .dark .wx-opt { border-color: #334155; }
+  .ui-v2 .wx-opt { border-color: var(--v2-line); }
+  .wx-opt:hover:not(:disabled) { background: #F5F7FA; }
+  .dark .wx-opt:hover:not(:disabled) { background: #1A2433; }
+  .wx-opt:disabled { opacity: .4; cursor: not-allowed; }
+  .pop .full { font-size: 12px; color: #94480A; margin: 8px 0 0; }
+  .dark .pop .full { color: #F2B45A; }
+  .confirm { width: 280px; }
+  .confirm .acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+  .btn-danger { border: 0; background: #B42318; color: #fff; border-radius: 6px; padding: 5px 12px; font-size: 12px; font-weight: 700; }
+  .dark .btn-danger { background: #F97066; color: #1B0A08; }
+  .btn-plain { border: 1px solid #E2E8F0; background: transparent; color: inherit; border-radius: 6px; padding: 5px 12px; font-size: 12px; }
+  .dark .btn-plain { border-color: #475569; }
+
+  /* ---------- 일지 보기 ---------- */
+  .read { display: grid; grid-template-columns: 300px 1fr; gap: 12px; margin-top: 12px; align-items: start; }
+  @container (max-width: 639px) { .read { grid-template-columns: 1fr; } }
+  .list-h, .rh { padding: 10px 16px; font-size: 14px; font-weight: 700; border-bottom: 1px solid #E2E8F0; }
+  .dark .list-h, .dark .rh { border-color: #334155; }
+  .ui-v2 .list-h, .ui-v2 .rh { border-color: var(--v2-line-soft); }
+  .lrow { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #F1F5F9; font-size: 13px; }
+  .dark .lrow { border-color: rgba(51,65,85,.6); }
+  .ui-v2 .lrow { border-color: var(--v2-line-soft); }
+  .lrow.on { background: var(--v2-sel, #EFF6FF); box-shadow: inset 3px 0 0 var(--v2-night-band, #6366F1); }
+  .dark .classic .lrow.on { background: rgba(30,58,138,.3); }
+  .lrow .sub { font-size: 12px; color: #64748B; }
+  .dark .lrow .sub { color: #94A3B8; }
+  .ui-v2 .lrow .sub { color: var(--v2-muted); }
+  .lrow .cnt { font-size: 12px; color: #64748B; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .dark .lrow .cnt { color: #94A3B8; }
+  .ui-v2 .lrow .cnt { color: var(--v2-muted); }
+  .rh { padding: 16px 20px; box-shadow: inset 4px 0 0 var(--v2-night-band, transparent); }
+  .classic .rh { box-shadow: none; }
+  .rh-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; }
+  .step { border: 1px solid #E2E8F0; background: transparent; color: #475569; border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 600; }
+  .dark .step { border-color: #475569; color: #CBD5E1; }
+  .ui-v2 .step { border-color: var(--v2-line); background: var(--v2-panel); color: var(--v2-text); }
+  .meta { margin-top: 10px; display: grid; grid-template-columns: 64px 1fr; gap: 4px 10px; font-size: 13px; font-weight: 400; }
+  .meta .k { font-size: 12px; font-weight: 700; color: #64748B; }
+  .dark .meta .k { color: #94A3B8; }
+  .ui-v2 .meta .k { color: var(--v2-muted); }
+  .meta .wxline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  .meta .wxline small { font-size: 12px; color: #64748B; }
+  .dark .meta .wxline small { color: #94A3B8; }
+  .ui-v2 .meta .wxline small { color: var(--v2-muted); }
+  .cardph { padding: 14px 20px; font-size: 13px; color: #64748B; }
+  .ui-v2 .cardph { color: var(--v2-muted); }
+
+  /* 보기 창 머리 줄 (LogDetailHeader 재현) */
+  .ph { padding: 8px 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(226,232,240,.9); background: rgba(248,250,252,.9); }
+  .dark .classic .ph { border-color: rgba(51,65,85,.9); background: rgba(30,41,59,.85); }
+  .ui-v2 .ph { min-height: 46px; border-color: var(--v2-line); background: var(--v2-panel); }
+  .ph .date { font-size: 13px; font-weight: 600; color: #475569; }
+  .dark .ph .date { color: #CBD5E1; }
+  .ui-v2 .ph .date { color: var(--v2-muted); }
+  .ph .title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ph .acts { display: flex; gap: 6px; }
+  .ph .acts span { border: 1px solid #CBD5E1; border-radius: 6px; padding: 3px 10px; font-size: 12px; color: #475569; }
+  .dark .ph .acts span { border-color: #475569; color: #CBD5E1; }
+  .ui-v2 .ph .acts span { border-color: var(--v2-line); color: var(--v2-text); }
+  .pbody { padding: 16px 24px; height: 150px; font-size: 14px; }
+  .ui-v2 .pbody { background: var(--v2-panel); color: var(--v2-text); }
+  .classic .pbody { background: var(--c-panel); color: var(--c-text); }
+
+  @media (prefers-reduced-motion: reduce) { .wx.flash { animation: none; } .stage { transition: none; } }
+</style>
+</head>
+<body>
+
+<section class="mock" aria-label="목업 조작 (실제 앱에는 없음)">
+  <h1>근무일지 날씨 기록 + 상단 바 날씨·기념일 효과 (작업 018 목업)</h1>
+  <p>점선 상자는 목업 전용 조작입니다. 효과는 상단 바(보기 창은 머리 줄) 안에서만 글자·버튼 뒤로 9초 움직이고 멈춥니다. 남는 것은 바 안 작은 아이콘 하나이고, 누르면 그 창에서만 다시 봅니다. 끄기는 이 PC의 열린 창 모두에 같이 적용됩니다(같은 파일을 탭 두 개로 열어 확인).</p>
+  <div class="mrow"><b>화면</b>
+    <span class="seg" id="mMode"><button data-v="v2">새 화면(v2)</button><button data-v="classic">기존 화면(classic)</button></span>
+    <b>테마</b><span class="seg" id="mTheme"><button data-v="light">라이트</button><button data-v="dark">다크</button></span>
+    <b>창 폭</b><span class="seg" id="mWidth"><button data-v="1600">전체 1600px</button><button data-v="960">반쪽 960px</button></span>
+  </div>
+  <div class="mrow"><b>이 창은</b>
+    <span class="seg" id="mFirst"><button data-v="first">그날 처음 연 창 (자동 재생)</button><button data-v="second">두 번째 창 (정지로 시작)</button></span>
+    <label><input type="checkbox" id="mReduce"> 움직임 줄이기 설정 흉내 (prefers-reduced-motion)</label>
+    <button class="plain" id="mReopen">창 다시 열기</button>
+  </div>
+  <div class="mrow"><b>오늘 기념일</b><span class="mchips" id="mHoliday"></span></div>
+  <div class="mrow"><b>지금 근무 날씨</b><span class="mchips" id="mWeather"></span></div>
+</section>
+
+<div class="stage-wrap"><div class="stage" id="stage">
+  <div class="app" id="app">
+    <nav class="rail" aria-label="주요 메뉴" data-mode="v2"><i>홈</i><i class="on">근무일지</i><i>업무일지</i><i>문의</i><i>PR</i><i>문서</i><i>검색</i></nav>
+    <nav class="side" aria-label="주요 메뉴" data-mode="classic"><div class="logo">Skywatch</div><a>홈</a><a class="on">근무일지</a><a>업무일지</a><a>문의사항</a><a>PR 관리</a><a>관제시스템 문서</a><a>통합검색</a></nav>
+    <div class="col">
+      <!-- v2 상단 바 (TopBarV2) -->
+      <header class="bar tb-v2" id="barV2" data-mode="v2">
+        <nav class="where" aria-label="현재 위치"><b>근무일지</b></nav>
+        <span class="fx-slot" data-slot="main"></span>
+        <span class="flex1"></span>
+        <button class="ghost">? 도움말</button>
+        <button class="outline">기존 화면으로</button>
+        <button class="ibtn" aria-label="알림" title="알림"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
+        <span class="fx-slot" data-slot="off"></span>
+        <button class="ibtn" id="themeBtn" aria-label="다크 모드로 전환" title="다크 모드로 전환"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+        <div class="user"><span class="avatar">이</span><span>이도윤 <small style="color:var(--v2-muted)">B조</small></span><button class="outline">로그아웃</button></div>
+      </header>
+      <!-- classic 상단 바 (TopBar) — 기존 버튼은 그대로, 왼쪽 빈 곳에 효과 아이콘·끄기만 추가 -->
+      <header class="bar tb-c" id="barC" data-mode="classic">
+        <div class="left"><button class="cbtn">새 화면으로</button><span class="fx-slot" data-slot="main"></span><span class="fx-slot" data-slot="off"></span></div>
+        <div class="right">
+          <button class="cbtn">? 도움말</button>
+          <button class="bell" aria-label="알림"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>
+          <button class="newlog">+ 새 일지 작성</button>
+        </div>
+      </header>
+
+      <main>
+        <!-- 근무일지 쓰기 머리 (ShiftHeader) -->
+        <div class="panel sh">
+          <div class="sh-row">
+            <h2>근무일지 작성</h2><span class="hint">날짜와 근무조를 확인한 뒤 작성하세요.</span>
+            <span class="flex1"></span>
+            <span class="lbl">작성 대상</span>
+            <span class="ctl" style="width:32px;justify-content:center;border:0;background:transparent">◀</span>
+            <span class="ctl">2026-12-08</span>
+            <span class="segc"><span>주간</span><span class="on">야간</span><span>주야</span></span>
+            <span class="ctl" style="width:32px;justify-content:center;border:0;background:transparent;opacity:.3">▶</span>
+            <span class="ctl" style="font-size:12px">최근 7일 근무 ▾</span>
+          </div>
+          <div class="sh-row sh-row2">
+            <span class="lbl">오늘 내 근무</span>
+            <span class="quick"><span class="badge-n">야간</span>B조</span>
+            <span class="vsep"></span>
+            <span class="lbl">근무자</span><span class="hint" style="font-size:12px">B조</span>
+            <span class="worker">김민수<b>×</b></span><span class="worker">박지영<b>×</b></span><span class="worker">이도윤<b>×</b></span>
+            <span class="ctl" style="height:26px;font-size:12px">＋ 근무자 추가</span>
+            <span class="vsep"></span>
+            <!-- 날씨 칸 (새로 추가) -->
+            <span class="wx" id="wx">
+              <span class="lbl" id="wxLbl">날씨</span>
+              <span id="wxChips" style="display:contents"></span>
+              <button type="button" class="wx-add" id="wxAdd" aria-haspopup="dialog" aria-expanded="false" aria-describedby="wxLbl">＋ 날씨</button>
+              <span class="wx-saved" id="wxSaved" role="status" aria-live="polite"></span>
+            </span>
+            <span class="flex1"></span>
+          </div>
+        </div>
+
+        <!-- 일지 보기 (근무 목록 + 머리) -->
+        <div class="read">
+          <div class="panel">
+            <div class="list-h">근무 목록 <span class="hint" style="font-size:12px">최근 순</span></div>
+            <div id="list"></div>
+          </div>
+          <div class="panel">
+            <div class="rh">
+              <div class="rh-top"><button class="step">‹ 이전 근무</button>12/8(화) <span class="badge-n" style="font-size:12px;padding:1px 8px">야간</span> B조<button class="step" disabled style="opacity:.35">다음 근무 ›</button></div>
+              <div class="meta" id="meta"></div>
+            </div>
+            <div class="cardph">카드 5장 (생략)</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 따로 연 보기 창 — 상단 바가 없어 머리 줄 빈 곳에 아이콘만, 막대를 새로 만들지 않음 -->
+  <div class="win" id="win">
+    <div class="win-chrome"><span>12/8(화) 야간 B조 업무일지</span><span>— ▢ ✕</span></div>
+    <div class="ph-wrap">
+      <div class="bar ph" id="barPop">
+        <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px">
+          <span class="date">2026-12-08</span><span class="badge-n" style="font-size:12px;padding:1px 10px">야간</span>
+          <span class="title">B조 야간 업무일지</span>
+          <span class="fx-slot" data-slot="main"></span>
+        </div>
+        <div class="acts"><span>읽음 3/12</span><span>참고일지</span><span>수정</span><span>닫기</span></div>
+      </div>
+    </div>
+    <div class="pbody">본문 (생략) — 이 창은 "그날 두 번째로 연 창"이라 자동 재생 없이 아이콘으로 시작합니다. 아이콘을 누르면 이 머리 줄 안에서만 한 번 움직입니다.</div>
+  </div>
+  <p class="caption">보기 창 머리 줄 높이는 그대로(v2 46px)입니다. 효과 층도 이 줄 안에서만 그려집니다.</p>
+</div></div>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+'use strict';
+/* =================== 기본 정보 =================== */
+const WEATHER = { clear:'맑음', clouds:'구름', overcast:'흐림', rain:'비', snow:'눈', fog:'안개', dust:'황사/연무', wind:'강풍', storm:'뇌우' };
+const HOLIDAY = { newyear:'신정', seollal:'설날', samil:'삼일절', children:'어린이날', buddha:'부처님오신날', memorial:'현충일', liberation:'광복절', gaecheon:'개천절', hangul:'한글날', chuseok:'추석', christmas:'성탄절' };
+const NAMES = Object.assign({}, WEATHER, HOLIDAY);
+const DUR = 9000;               // 움직이는 시간 (8~10초 안)
+const KEY_OFF = 'sw-fx-off';    // PC별 끄기
+const KEY_PLAYED = 'sw-fx-played-day'; // 하루 한 번 자동 재생
+const ME = '이도윤';
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* 저장 불가 PC: 이번 창만 */ } };
+const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+
+/* =================== 아이콘 (SVG) =================== */
+const CL = 'M7 14h10a3.6 3.6 0 0 0 .5-7.2A5 5 0 0 0 7.9 6 3.5 3.5 0 0 0 7 14z';
+const PATHS = {
+  clear: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+  clouds: '<path d="M8.5 4.5v1.4M3.6 9.4H5M5 5.9l1 1M12 6.9l1-1"/><path d="M5.4 11.4a3.5 3.5 0 0 1 6.3-3.2"/><path d="M9 19h8a3.5 3.5 0 0 0 .4-7 4.8 4.8 0 0 0-9.2 1.3A2.9 2.9 0 0 0 9 19z"/>',
+  overcast: '<path d="M6 18h9.5a3.6 3.6 0 0 0 .5-7.2 5 5 0 0 0-9.6 1.2A3 3 0 0 0 6 18z"/><path d="M17.8 14.6a3 3 0 0 0 1.7-5.4 4 4 0 0 0-5.6-2.6"/>',
+  rain: `<path d="${CL}"/><path d="M8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3"/>`,
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6.5l2.5-2M9.5 19.5 12 17.5l2.5 2"/>',
+  fog: '<path d="M6.5 10.5a5.5 5.5 0 0 1 10.6-1.6"/><path d="M3 13.5h18M5 17h14M8 20.5h8"/>',
+  dust: '<circle cx="12" cy="12" r="7.5" stroke-dasharray="2 2.6"/><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14.2" cy="13.5" r="1" fill="currentColor"/><circle cx="12.5" cy="8.6" r=".7" fill="currentColor"/>',
+  wind: '<path d="M3 9h11a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3 13.5h15a3 3 0 1 1-3 3"/><path d="M3 18h6"/>',
+  storm: `<path d="${CL}"/><path d="M12.5 14.5 10 18.5h3.5L11 22"/>`,
+  newyear: '<path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0"/><path d="M12 6.5V9M5.5 10l1.6 1.4M18.5 10l-1.6 1.4M8 20.5h8"/>',
+  seollal: '<path d="M9 7.5c-3 1.8-4.5 4.6-4.5 7.5 0 3.3 3.3 5.5 7.5 5.5s7.5-2.2 7.5-5.5c0-2.9-1.5-5.7-4.5-7.5"/><path d="M8.5 7.5h7M10 7.5 9 4.5h6l-1 3"/><path d="M12 11.5v5M9.5 14h5"/>',
+  children: '<path d="M12 3.5c-3.3 0-5.5 2.6-5.5 5.7 0 3.6 3 6.3 5.5 6.3s5.5-2.7 5.5-6.3c0-3.1-2.2-5.7-5.5-5.7z"/><path d="M11 15.5h2l-1 1.5zM12 17c0 1.8-1.5 2.2-1.5 4"/>',
+  buddha: '<path d="M12 2.5V5M8 5h8"/><path d="M6.5 11.5C6.5 8 9 5 12 5s5.5 3 5.5 6.5S15 18 12 18s-5.5-3-5.5-6.5z"/><path d="M12 5v13M9 18h6M12 18v3.5"/>',
+  memorial: '<path d="M6 21.5V2.5"/><path d="M6 11h10.5l-2 2.5 2 2.5H6"/><path d="M3.5 21.5h5"/>',
+  gaecheon: '<path d="M3 18h18"/><path d="M12 18V8M12 18 6.5 10M12 18l5.5-8M12 18 3.5 13.5M12 18l8.5-4.5"/>',
+  hangul: '<text x="12" y="17.5" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" stroke="none" font-family="Malgun Gothic, sans-serif">가</text>',
+  chuseok: '<circle cx="12" cy="12" r="7.5" fill="currentColor" fill-opacity=".28"/><circle cx="9.5" cy="10.5" r="1.3"/><circle cx="14" cy="14" r="1"/>',
+  christmas: '<path d="M12 3 7 9.5h3L6 15h4l-4 4.5h12L14 15h4l-4-5.5h3z"/><path d="M12 19.5V22"/>',
+};
+function icon(code, size = 18) {
+  if (code === 'samil' || code === 'liberation') return flagSVG(size * 1.35);
+  if (code === 'seollal') return `<span class="ic-seollal" style="display:inline-block">${pouchSVG(size)}</span>`;
+  return `<svg class="ic-${code}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[code]}</svg>`;
+}
+
+/* 태극기 — 가로 3 : 세로 2, 태극 지름 = 세로의 1/2, 괘는 대각선 위 (단위 12 = 태극 반지름 6 의 2배 기준)
+   빨강 #CD2E3A 위 / 파랑 #0047A0 아래, 건(좌상)·곤(우하)·감(우상)·리(좌하) */
+function flagSVG(w) {
+  const h = w * 2 / 3, th = Math.atan2(24, 36) * 180 / Math.PI;  // 대각선 각도 33.69°
+  const bar = (x, broken) => broken
+    ? `<rect x="${x}" y="-3" width="1" height="2.75"/><rect x="${x}" y=".25" width="1" height="2.75"/>`
+    : `<rect x="${x}" y="-3" width="1" height="6"/>`;
+  // 안쪽부터 바깥쪽: 9, 10.5, 12 (두께 1, 간격 .5) — 가운데 끊김 .5
+  const tri = (sign, pat) => pat.map((b, i) => bar(sign > 0 ? 9 + i * 1.5 : -(10 + i * 1.5), b === 0)).join('');
+  return `<svg width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="-18 -12 36 24" aria-hidden="true" style="display:block">
+    <rect x="-18" y="-12" width="36" height="24" fill="#fff" stroke="#9AA5B4" stroke-width=".4"/>
+    <g transform="rotate(${th})">
+      <path d="M-6 0A6 6 0 0 1 6 0Z" fill="#CD2E3A"/><path d="M-6 0A6 6 0 0 0 6 0Z" fill="#0047A0"/>
+      <circle cx="-3" cy="0" r="3" fill="#CD2E3A"/><circle cx="3" cy="0" r="3" fill="#0047A0"/>
+      <g fill="#000">${tri(-1, [1, 1, 1])}${tri(1, [0, 0, 0])}</g>
+    </g>
+    <g transform="rotate(${-th})"><g fill="#000">${tri(1, [0, 1, 0])}${tri(-1, [1, 0, 1])}</g></g>
+  </svg>`;
+}
+/* 설날 색동 복주머니 (사용자 결정: 연 대신) — 앱 utils/fx/fxPouch.ts 와 같은 모양. 24 단위 상자 기준 */
+const POUCH_BODY = 'M8.2 8.4C5.5 10 4.3 12.6 4.3 15.2c0 3.4 3.3 5.9 7.7 5.9s7.7-2.5 7.7-5.9c0-2.6-1.2-5.2-3.9-6.8Z';
+const POUCH_FRILL = 'M8.4 8.4 7.1 4.5c1.7.9 3.3 1 4.9 0 1.6 1 3.2.9 4.9 0l-1.3 3.9Z';
+const POUCH_CORD = 'M7.6 8.6h8.8', POUCH_TASSEL = 'M11.3 9.6l-1.2 3.4M12.7 9.6l1.2 3.4';
+const SAEKDONG = ['#D7263D', '#F2A541', '#3BB273', '#2E86AB', '#EC4899'], GOLD = '#D4A017', STRIPE = 2.4;
+let pouchUid = 0;
+function pouchSVG(size) {
+  const id = 'pouch' + (++pouchUid);
+  const stripes = Array.from({ length: 6 }, (_, i) => `<rect x="3" y="${(8 + i * STRIPE).toFixed(1)}" width="18" height="${STRIPE + 0.05}" fill="${SAEKDONG[i % 5]}"/>`).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><defs><clipPath id="${id}"><path d="${POUCH_BODY}"/></clipPath></defs>`
+    + `<g clip-path="url(#${id})">${stripes}</g><path d="${POUCH_FRILL}" fill="${SAEKDONG[0]}"/>`
+    + `<g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="${POUCH_BODY}"/><path d="${POUCH_FRILL}"/></g>`
+    + `<g fill="none" stroke="${GOLD}" stroke-width="1.5" stroke-linecap="round"><path d="${POUCH_CORD}"/><path d="${POUCH_TASSEL}"/></g><circle cx="12" cy="8.8" r="1.3" fill="${GOLD}"/></svg>`;
+}
+let POUCH_P = null;
+function drawPouch(ctx, x, y, size, tilt, alpha, ink) {
+  POUCH_P = POUCH_P || { body: new Path2D(POUCH_BODY), frill: new Path2D(POUCH_FRILL), cord: new Path2D(POUCH_CORD), tassel: new Path2D(POUCH_TASSEL) };
+  const s = size / 24; ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(s, s); ctx.translate(-12, -12);
+  ctx.save(); ctx.clip(POUCH_P.body); SAEKDONG.concat(SAEKDONG[0]).forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(3, 8 + i * STRIPE, 18, STRIPE + 0.05); }); ctx.restore();
+  ctx.fillStyle = SAEKDONG[0]; ctx.fill(POUCH_P.frill);
+  ctx.lineWidth = 1.1; ctx.lineJoin = 'round'; ctx.strokeStyle = `rgba(${ink},0.75)`; ctx.stroke(POUCH_P.body); ctx.stroke(POUCH_P.frill);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.stroke(POUCH_P.cord); ctx.stroke(POUCH_P.tassel);
+  ctx.fillStyle = GOLD; ctx.beginPath(); ctx.arc(12, 8.8, 1.3, 0, 7); ctx.fill(); ctx.restore();
+}
+
+let FLAG_IMG = null;
+function flagImage() {
+  if (FLAG_IMG) return FLAG_IMG;
+  FLAG_IMG = new Image();
+  const svg = flagSVG(120).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  FLAG_IMG.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  return FLAG_IMG;
+}
+
+/* =================== 효과 (canvas) =================== */
+const R = (a, b) => a + Math.random() * (b - a);
+function pal() {
+  const dark = document.getElementById('stage').classList.contains('dark');
+  return dark
+    ? { dark, snow: '238,243,250', rain: '150,190,245', cloud: '138,150,166', ink: '227,232,239', dust: '217,178,122', glow: '255,200,90', moon: '246,220,140', wash: 0.10 }
+    : { dark, snow: '130,145,165', rain: '33,96,214', cloud: '148,163,184', ink: '27,36,48', dust: '176,136,80', glow: '245,160,30', moon: '233,185,73', wash: 0.07 };
+}
+const rgba = (c, a) => `rgba(${c},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+function cloudShape(ctx, x, y, s) {
+  ctx.beginPath();
+  ctx.arc(x, y, 7 * s, 0, 7); ctx.arc(x + 9 * s, y - 4 * s, 9 * s, 0, 7); ctx.arc(x + 19 * s, y, 7 * s, 0, 7);
+  ctx.rect(x, y - 1 * s, 19 * s, 8 * s);
+  ctx.fill();
+}
+function flakes(n, w, h) { return Array.from({ length: n }, () => ({ x: R(0, w), y: R(-h, h), r: R(0.8, 2.1), vy: R(9, 20), ph: R(0, 6.3), sw: R(4, 10) })); }
+function drawFlakes(s, p, a, landing) {
+  const { ctx, w, h } = s;
+  for (const f of s.f) {
+    f.y += f.vy * s.dt; const x = f.x + Math.sin(s.t / 1000 * 1.3 + f.ph) * f.sw;
+    if (f.y > h - (landing ? landing(x) : 0)) {
+      if (landing) s.land(x);
+      if (s.t < DUR - 1600) { f.y = R(-10, -2); f.x = R(0, w); } else f.y = 1e4;
+    }
+    ctx.fillStyle = rgba(p.snow, a * (p.dark ? 0.85 : 0.75));
+    ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 7); ctx.fill();
+  }
+}
+function rainDrops(n, w, h) { return Array.from({ length: n }, () => ({ x: R(0, w + 40), y: R(-h, h), l: R(6, 11), v: R(150, 220) })); }
+function drawRain(s, p, a, alpha = 0.45) {
+  const { ctx, w, h } = s; ctx.strokeStyle = rgba(p.rain, a * alpha); ctx.lineWidth = 1; ctx.beginPath();
+  for (const d of s.r) {
+    d.y += d.v * s.dt; d.x -= d.v * 0.25 * s.dt;
+    if (d.y > h) { if (s.t < DUR - 1600) { d.y = R(-12, 0); d.x = R(0, w + 40); } else d.y = 1e4; }
+    ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * 0.25, d.y + d.l);
+  }
+  ctx.stroke();
+}
+
+const KINDS = {
+  clear: { init: (w, h) => ({ x: w * 0.42 }), draw(s, p, a) {
+      const { ctx, h } = s; const x = s.x + s.t / 1000 * 6, y = h * 0.5;
+      const g = ctx.createRadialGradient(x, y, 2, x, y, 120); g.addColorStop(0, rgba(p.glow, a * 0.30)); g.addColorStop(1, rgba(p.glow, 0));
+      ctx.fillStyle = g; ctx.fillRect(x - 120, 0, 240, h);
+      ctx.strokeStyle = rgba(p.glow, a * 0.35); ctx.lineWidth = 1.2; ctx.beginPath();
+      for (let i = 0; i < 12; i++) { const an = i / 12 * 6.283 + s.t / 4000; ctx.moveTo(x + Math.cos(an) * 14, y + Math.sin(an) * 14); ctx.lineTo(x + Math.cos(an) * 30, y + Math.sin(an) * 30); }
+      ctx.stroke(); } },
+  clouds: { init: (w, h) => ({ c: Array.from({ length: 5 }, () => ({ x: R(-60, w), y: R(h * 0.3, h * 0.75), s: R(0.8, 1.3), v: R(8, 16) })) }), draw(s, p, a) {
+      s.ctx.fillStyle = rgba(p.cloud, a * 0.30); for (const c of s.c) { c.x += c.v * s.dt; cloudShape(s.ctx, c.x, c.y, c.s); } } },
+  overcast: { init: (w, h) => ({ c: Array.from({ length: 9 }, () => ({ x: R(-60, w), y: R(h * 0.2, h * 0.8), s: R(1, 1.7), v: R(5, 10) })) }), draw(s, p, a) {
+      const { ctx, w, h } = s; const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, rgba(p.cloud, a * p.wash * 1.6)); g.addColorStop(1, rgba(p.cloud, 0));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.fillStyle = rgba(p.cloud, a * 0.34);
+      for (const c of s.c) { c.x += c.v * s.dt; cloudShape(ctx, c.x, c.y, c.s); } } },
+  rain: { init: (w, h) => ({ r: rainDrops(55, w, h) }), draw: (s, p, a) => drawRain(s, p, a) },
+  snow: { init: (w, h) => ({ f: flakes(50, w, h) }), draw: (s, p, a) => drawFlakes(s, p, a) },
+  fog: { init: (w, h) => ({ b: Array.from({ length: 6 }, () => ({ x: R(-200, w), y: R(4, h - 4), l: R(160, 320), v: R(6, 14) })) }), draw(s, p, a) {
+      const { ctx } = s; for (const b of s.b) { b.x += b.v * s.dt; const g = ctx.createLinearGradient(b.x, 0, b.x + b.l, 0);
+        g.addColorStop(0, rgba(p.cloud, 0)); g.addColorStop(0.5, rgba(p.cloud, a * 0.28)); g.addColorStop(1, rgba(p.cloud, 0));
+        ctx.fillStyle = g; ctx.fillRect(b.x, b.y - 4, b.l, 8); } } },
+  dust: { init: (w, h) => ({ d: Array.from({ length: 60 }, () => ({ x: R(0, w), y: R(0, h), r: R(0.6, 1.5), v: R(18, 40), ph: R(0, 6.3) })) }), draw(s, p, a) {
+      const { ctx, w, h } = s; ctx.fillStyle = rgba(p.dust, a * p.wash); ctx.fillRect(0, 0, w, h); ctx.fillStyle = rgba(p.dust, a * 0.55);
+      for (const d of s.d) { d.x += d.v * s.dt; if (d.x > w) d.x = -4; ctx.beginPath(); ctx.arc(d.x, d.y + Math.sin(s.t / 600 + d.ph) * 2, d.r, 0, 7); ctx.fill(); } } },
+  wind: { init: (w, h) => ({ l: Array.from({ length: 12 }, () => ({ x: R(-300, w), y: R(6, h - 6), len: R(60, 130), v: R(160, 260), ph: R(0, 6.3) })) }), draw(s, p, a) {
+      const { ctx, w } = s; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+      for (const l of s.l) { l.x += l.v * s.dt; if (l.x > w + 20 && s.t < DUR - 1600) l.x = -l.len - R(0, 200);
+        const g = ctx.createLinearGradient(l.x, 0, l.x + l.len, 0); g.addColorStop(0, rgba(p.cloud, 0)); g.addColorStop(1, rgba(p.cloud, a * 0.6));
+        ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.quadraticCurveTo(l.x + l.len / 2, l.y - 4 * Math.sin(l.ph), l.x + l.len, l.y); ctx.stroke(); } } },
+  storm: { init: (w, h) => ({ r: rainDrops(44, w, h), bolts: [2200, 5600].map(t => ({ t, x: R(w * 0.3, w * 0.7) })) }), draw(s, p, a) {
+      const { ctx, w, h } = s; drawRain(s, p, a, 0.4);
+      for (const b of s.bolts) { const dt = s.t - b.t; if (dt < 0 || dt > 350) continue; const k = 1 - dt / 350;   // 두 번만, 부드럽게 (깜빡임 금지)
+        ctx.fillStyle = rgba(p.ink, a * 0.07 * k); ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = rgba(p.dark ? '255,236,170' : '120,90,10', a * 0.7 * k); ctx.lineWidth = 1.4; ctx.beginPath();
+        ctx.moveTo(b.x, 0); ctx.lineTo(b.x - 6, h * 0.4); ctx.lineTo(b.x + 3, h * 0.45); ctx.lineTo(b.x - 4, h); ctx.stroke(); } } },
+
+  newyear: { init: (w, h) => ({ x: w * 0.45, sp: Array.from({ length: 10 }, () => ({ x: R(0, w), y: R(4, h - 4), ph: R(0, 6.3) })) }), draw(s, p, a) {
+      const { ctx, h } = s; const k = Math.min(1, s.t / 5000), y = h + 14 - k * (h * 0.55);
+      const g = ctx.createRadialGradient(s.x, y, 4, s.x, y, 140); g.addColorStop(0, rgba(p.glow, a * 0.45)); g.addColorStop(1, rgba(p.glow, 0));
+      ctx.fillStyle = g; ctx.fillRect(s.x - 140, 0, 280, h); ctx.fillStyle = rgba(p.glow, a * 0.75); ctx.beginPath(); ctx.arc(s.x, y, 11, 0, 7); ctx.fill();
+      for (const q of s.sp) { ctx.fillStyle = rgba(p.glow, a * 0.5 * (0.5 + 0.5 * Math.sin(s.t / 500 + q.ph))); ctx.fillRect(q.x, q.y, 1.6, 1.6); } } },
+  seollal: { init: (w, h) => ({ p: [0, 1, 2].map(i => ({ x: -40 - i * w * 0.22, y: h * 0.48, ph: i * 2.1, sz: h * (0.5 + (i % 2) * 0.08) })) }), draw(s, p, a) {   // 색동 띠 + 복주머니 셋
+      const { ctx, w, h } = s; const len = Math.min(1, s.t / 3500) * w;
+      SAEKDONG.forEach((c, i) => { ctx.globalAlpha = a * 0.75; ctx.fillStyle = c; ctx.fillRect(0, h - 5 + i, len, 1); }); ctx.globalAlpha = 1;
+      for (const q of s.p) { q.x += Math.max(60, w / 14) * s.dt;
+        drawPouch(ctx, q.x, q.y + Math.sin(s.t / 650 + q.ph) * 3, q.sz, Math.sin(s.t / 800 + q.ph) * 0.18, a * 0.95, p.ink); } } },
+  /* ---- 과감한 한 곳 ①: 광복절·삼일절 — 정확한 태극기가 바 안에서 펄럭이며 지나간다 ---- */
+  liberation: { init: (w, h) => ({ x: -60, img: flagImage() }), draw(s, p, a) {
+      const { ctx, w, h } = s; if (!s.img.complete) return;
+      const fh = Math.round(h * 0.56), fw = Math.round(fh * 1.5), y0 = (h - fh) / 2 - 2;
+      s.x += Math.max(40, w / 20) * s.dt;
+      ctx.globalAlpha = a; ctx.strokeStyle = rgba(p.ink, 0.55); ctx.lineWidth = 1.2;          // 깃대
+      ctx.beginPath(); ctx.moveTo(s.x - 1, y0 - 3); ctx.lineTo(s.x - 1, h); ctx.stroke();
+      const sw = 3, iw = s.img.naturalWidth || 120, ih = s.img.naturalHeight || 80;
+      for (let i = 0; i < fw; i += sw) {                                                      // 세로 조각마다 물결 — 깃대 쪽은 고정
+        const amp = (i / fw) * 2.6, dy = Math.sin(i / 9 - s.t / 260) * amp, sh = 1 + Math.cos(i / 9 - s.t / 260) * 0.06 * (i / fw);
+        ctx.drawImage(s.img, i / fw * iw, 0, sw / fw * iw, ih, s.x + i, y0 + dy, sw + 0.6, fh * sh);
+      }
+      ctx.globalAlpha = 1; } },
+  children: { init: (w, h) => ({ b: Array.from({ length: 9 }, (_, i) => ({ x: R(0.1, 0.9) * w, y: h + R(10, 120), v: R(10, 18), c: ['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7'][i % 5], ph: R(0, 6.3) })) }), draw(s, p, a) {
+      const { ctx } = s; for (const b of s.b) { b.y -= b.v * s.dt; const x = b.x + Math.sin(s.t / 900 + b.ph) * 4;
+        ctx.globalAlpha = a * 0.75; ctx.fillStyle = b.c; ctx.beginPath(); ctx.ellipse(x, b.y, 5.5, 7, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = rgba(p.ink, 0.4); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(x, b.y + 7); ctx.lineTo(x - 2, b.y + 20); ctx.stroke(); } ctx.globalAlpha = 1; } },
+  buddha: { init: w => ({ l: Array.from({ length: 8 }, (_, i) => ({ x: (i + 0.5) / 8 * w, c: ['#E11D48', '#F472B6', '#F59E0B', '#16A34A'][i % 4], ph: R(0, 6.3) })) }), draw(s, p, a) {
+      const { ctx, w, h } = s; ctx.strokeStyle = rgba(p.ink, a * 0.25); ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(0, 5); ctx.quadraticCurveTo(w / 2, 11, w, 5); ctx.stroke();
+      for (const l of s.l) { const sway = Math.sin(s.t / 800 + l.ph) * 0.12, x = l.x + Math.sin(sway) * 14, y = 7 + 3 + h * 0.32;
+        const g = ctx.createRadialGradient(x, y, 1, x, y, 20); g.addColorStop(0, rgba(p.glow, a * 0.35)); g.addColorStop(1, rgba(p.glow, 0)); ctx.fillStyle = g; ctx.fillRect(x - 20, y - 20, 40, 40);
+        ctx.globalAlpha = a * 0.85; ctx.fillStyle = l.c; ctx.beginPath(); ctx.ellipse(x, y, 7, 8.5, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = rgba(p.ink, a * 0.3); ctx.beginPath(); ctx.moveTo(l.x, 8); ctx.lineTo(x, y - 8.5); ctx.stroke(); } } },
+  gaecheon: { init: w => ({ x: w * 0.5 }), draw(s, p, a) {
+      const { ctx, h } = s; const k = Math.min(1, s.t / 3000), x = s.x;
+      for (let i = -6; i <= 6; i++) { const an = -Math.PI / 2 + i * 0.22 * k;
+        const g = ctx.createLinearGradient(x, h, x + Math.cos(an) * 260, h + Math.sin(an) * 260); g.addColorStop(0, rgba(p.glow, a * 0.30)); g.addColorStop(1, rgba(p.glow, 0));
+        ctx.strokeStyle = g; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, h + 4); ctx.lineTo(x + Math.cos(an) * 260, h + Math.sin(an) * 260); ctx.stroke(); } } },
+  hangul: { init: (w, h) => ({ g: Array.from({ length: 22 }, () => ({ x: R(0, w), y: R(h * 0.4, h + 40), v: R(5, 11), ch: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'[Math.floor(R(0, 24))], s: R(11, 16) })) }), draw(s, p, a) {
+      const { ctx } = s; ctx.fillStyle = rgba(p.dark ? '91,155,243' : '33,96,214', a * 0.38);
+      for (const g of s.g) { g.y -= g.v * s.dt; ctx.font = `600 ${g.s}px "Malgun Gothic", sans-serif`; ctx.fillText(g.ch, g.x, g.y); } } },
+  chuseok: { init: (w, h) => ({ x: w * 0.62, c: Array.from({ length: 3 }, () => ({ x: R(-100, w * 0.5), y: R(h * 0.3, h * 0.7), v: R(12, 20) })) }), draw(s, p, a) {
+      const { ctx, h } = s; const k = Math.min(1, s.t / 4000), y = h + 16 - k * (h * 0.62);
+      const g = ctx.createRadialGradient(s.x, y, 6, s.x, y, 90); g.addColorStop(0, rgba(p.moon, a * 0.45)); g.addColorStop(1, rgba(p.moon, 0));
+      ctx.fillStyle = g; ctx.fillRect(s.x - 90, 0, 180, h); ctx.fillStyle = rgba(p.moon, a * 0.95); ctx.beginPath(); ctx.arc(s.x, y, 13, 0, 7); ctx.fill();
+      ctx.fillStyle = rgba(p.cloud, a * 0.32); for (const c of s.c) { c.x += c.v * s.dt; cloudShape(ctx, c.x, c.y, 0.8); } } },
+  /* ---- 과감한 한 곳 ②: 성탄절 — 눈 + 썰매 실루엣 + 막대 윗선·아랫선에 울퉁불퉁 쌓이는 눈 ---- */
+  christmas: { init(w, h) {
+      const n = Math.ceil(w / 6) + 1, top = Array.from({ length: n }, (_, i) => 1.5 + Math.abs(Math.sin(i * 0.9) * 2.2) + Math.abs(Math.sin(i * 0.37)) * 1.6);
+      return { f: flakes(48, w, h), top, pile: new Float32Array(n), x: -140, n };
+    }, draw(s, p, a) {
+      const { ctx, w, h } = s; const k = Math.min(1, s.t / 1500);
+      // 윗선 눈 덮개 (캡처의 울퉁불퉁한 모양)
+      ctx.fillStyle = rgba(p.snow, a * (p.dark ? 0.9 : 0.55) * k); ctx.beginPath(); ctx.moveTo(0, 0);
+      s.top.forEach((t, i) => { const x = i * 6; ctx.quadraticCurveTo(x - 3, t * 1.4, x, t); }); ctx.lineTo(w, 0); ctx.closePath(); ctx.fill();
+      // 썰매 (사슴 둘 + 썰매 + 사람 실루엣, 단순 도형)
+      s.x += Math.max(120, w / 8) * s.dt; const sx = s.x, sy = h * 0.42 + Math.sin(s.t / 500) * 2;
+      ctx.fillStyle = rgba(p.ink, a * (p.dark ? 0.55 : 0.38)); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1;
+      for (const dx of [64, 88]) { const x = sx + dx, y = sy - 2;
+        ctx.beginPath(); ctx.ellipse(x, y, 7, 3, 0, 0, 7); ctx.fill();                       // 몸
+        ctx.beginPath(); ctx.arc(x + 8, y - 4, 2.2, 0, 7); ctx.fill();                       // 머리
+        ctx.beginPath(); ctx.moveTo(x + 8, y - 6); ctx.lineTo(x + 6, y - 10); ctx.moveTo(x + 9, y - 6); ctx.lineTo(x + 11, y - 10);
+        const leg = Math.sin(s.t / 120 + dx) * 2; ctx.moveTo(x - 4, y + 2); ctx.lineTo(x - 5 - leg, y + 7); ctx.moveTo(x + 4, y + 2); ctx.lineTo(x + 5 + leg, y + 7); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(sx + 30, sy); ctx.lineTo(sx + 58, sy - 3); ctx.stroke();                       // 고삐
+      ctx.beginPath(); ctx.moveTo(sx, sy - 6); ctx.lineTo(sx + 26, sy - 6); ctx.lineTo(sx + 30, sy + 2); ctx.lineTo(sx + 2, sy + 2); ctx.closePath(); ctx.fill(); // 썰매 몸
+      ctx.beginPath(); ctx.moveTo(sx - 2, sy + 5); ctx.lineTo(sx + 30, sy + 5); ctx.quadraticCurveTo(sx + 35, sy + 5, sx + 34, sy + 1); ctx.stroke();               // 날
+      ctx.beginPath(); ctx.arc(sx + 12, sy - 9, 4, 0, 7); ctx.fill();                       // 사람
+      ctx.beginPath(); ctx.moveTo(sx + 9, sy - 12); ctx.lineTo(sx + 15, sy - 12); ctx.lineTo(sx + 19, sy - 17); ctx.closePath(); ctx.fill(); // 고깔 모자
+      ctx.fillStyle = rgba(p.dark ? '252,165,165' : '190,18,60', a * 0.7); ctx.beginPath(); ctx.arc(sx + 19.5, sy - 17.5, 1.3, 0, 7); ctx.fill();
+      // 눈 + 아랫선에 쌓임
+      s.land = x => { const i = Math.max(0, Math.min(s.n - 1, Math.round(x / 6))); if (s.pile[i] < 4) { s.pile[i] += 0.9; if (i > 0) s.pile[i - 1] += 0.3; if (i < s.n - 1) s.pile[i + 1] += 0.3; } };
+      drawFlakes(s, p, a, x => s.pile[Math.max(0, Math.min(s.n - 1, Math.round(x / 6)))] || 0);
+      ctx.fillStyle = rgba(p.snow, a * (p.dark ? 0.85 : 0.5)); ctx.beginPath(); ctx.moveTo(0, h);
+      for (let i = 0; i < s.n; i++) ctx.lineTo(i * 6, h - Math.min(4, s.pile[i])); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    } },
+};
+KINDS.samil = KINDS.liberation;
+flagImage();   // 미리 읽어 둠
+
+/* =================== 막대 하나의 효과 층 =================== */
+const active = new Set(); let raf = 0, last = 0;
+function tick(now) {
+  raf = 0; if (document.hidden) return;                    // 숨은 창은 그리지 않음 (남은 시간도 멈춤)
+  const dt = last ? Math.min(50, now - last) : 16; last = now;
+  for (const fx of [...active]) fx.frame(dt);
+  if (active.size) raf = requestAnimationFrame(tick); else last = 0;
+}
+function kick() { if (!raf && !document.hidden && active.size) { last = 0; raf = requestAnimationFrame(tick); } }
+document.addEventListener('visibilitychange', kick);
+
+class Fx {
+  constructor(bar) {
+    this.bar = bar; this.cv = document.createElement('canvas'); this.cv.className = 'fx-layer'; this.cv.setAttribute('aria-hidden', 'true');
+    bar.prepend(this.cv); this.ctx = this.cv.getContext('2d'); this.kind = null; this.btn = null;
+  }
+  get playing() { return active.has(this); }
+  play(kind) {
+    if (!KINDS[kind] || this.bar.offsetParent === null) return;
+    const dpr = window.devicePixelRatio || 1, w = this.bar.clientWidth, h = this.bar.clientHeight;
+    this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr); this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.kind = kind; this.t = 0; this.s = Object.assign({ ctx: this.ctx, w, h, t: 0, dt: 0 }, KINDS[kind].init(w, h));
+    active.add(this); kick(); this.sync();
+  }
+  stop() { active.delete(this); this.ctx.clearRect(0, 0, this.cv.width, this.cv.height); this.sync(); }
+  frame(dt) {
+    this.t += dt; if (this.t >= DUR) { this.stop(); return; }
+    const s = this.s; s.t = this.t; s.dt = dt / 1000;
+    const a = Math.min(1, this.t / 600, (DUR - this.t) / 1500);
+    this.ctx.clearRect(0, 0, s.w, s.h); KINDS[this.kind].draw(s, pal(), a);
+    const pr = this.btn && this.btn.querySelector('.prog'); if (pr) pr.style.transform = `scaleX(${1 - this.t / DUR})`;
+  }
+  sync() { render(); }
+}
+
+/* =================== 상태 =================== */
+const S = {
+  mode: 'v2', theme: 'light', width: 1600, reduceSim: false, holiday: 'christmas',
+  weather: [ { code: 'clear', at: '2026-12-08T18:40', by: '박지영' }, { code: 'snow', at: '2026-12-09T03:12', by: '김민수' } ],
+  pop: null,    // null | 'pick' | {confirm: index}
+};
+const reduced = () => S.reduceSim || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isOff = () => lsGet(KEY_OFF) === '1';
+const lastWx = () => S.weather.length ? S.weather[S.weather.length - 1].code : null;
+/** 지금 움직일 효과: 기념일 > 날씨. 현충일은 움직임 없음. 날씨가 비면 없음 (직전 근무로 대신하지 않음) */
+function effectKind() { if (S.holiday === 'memorial') return null; return S.holiday || lastWx(); }
+
+const FX = { barV2: new Fx(document.getElementById('barV2')), barC: new Fx(document.getElementById('barC')), barPop: new Fx(document.getElementById('barPop')) };
+const mainFx = () => S.mode === 'v2' ? FX.barV2 : FX.barC;
+const fmtAt = at => { const d = new Date(at); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const hhmm = at => at.slice(11, 16);
+
+/* =================== 그리기 =================== */
+function fxButtons(fx, slotName) {
+  const kind = effectKind(), wx = lastWx(), off = isOff(), out = [];
+  if (slotName === 'off') {
+    if (!S.holiday && !wx) return '';
+    return `<button type="button" class="fx-off" data-act="off" aria-pressed="${off}" aria-label="${off ? '날씨·기념일 효과 켜기' : '날씨·기념일 효과 끄기'}" data-tip="${off ? '효과 켜기 — 이 PC의 모든 창' : '효과 끄기 — 이 PC의 모든 창, 다음 날에도 유지'}">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/>${off ? '<path d="M4 20 20 4"/>' : ''}</svg></button>`;
+  }
+  if (S.holiday === 'memorial') {
+    out.push(`<span class="fx-ico" data-static role="img" aria-label="현충일" data-tip="현충일 — 순국선열과 호국영령을 기리는 날">${icon('memorial')}</span>`);
+  } else if (kind) {
+    const name = NAMES[kind], playing = fx.playing;
+    const tip = playing ? `${name} — 누르면 멈춤` : off ? `${name} — 효과 꺼짐, 누르면 이 창에서 한 번 보기` : `${name} — 누르면 다시 보기`;
+    out.push(`<button type="button" class="fx-ico" data-act="replay" aria-pressed="${playing}" aria-label="${name} 효과 ${playing ? '멈추기' : '다시 보기'}" data-tip="${tip}" style="${off ? 'opacity:.6' : ''}">${icon(kind)}<span class="prog" ${playing ? '' : 'hidden'}></span></button>`);
+  }
+  if (S.holiday && wx) {   // 기념일이면 날씨는 움직이지 않는 아이콘으로만
+    out.push(`<span class="fx-ico" data-static role="img" aria-label="지금 근무 날씨 ${WEATHER[wx]}" data-tip="지금 근무 날씨: ${S.weather.map(w => WEATHER[w.code]).join(' → ')}">${icon(wx, 16)}</span>`);
+  }
+  if (!wx && fx === FX.barV2) {
+    out.push(`<button type="button" class="fx-missing" data-act="gowx" data-tip="지금 근무(12/8 야간)의 날씨를 넣으러 쓰기 화면으로">날씨 미입력</button>`);
+  }
+  return out.join('');
+}
+function render() {
+  const stage = document.getElementById('stage'), app = document.getElementById('app'), win = document.getElementById('win');
+  stage.classList.toggle('dark', S.theme === 'dark'); document.body.classList.toggle('page-dark', S.theme === 'dark');
+  stage.style.width = S.width + 'px';
+  for (const el of [app, win]) { el.classList.toggle('ui-v2', S.mode === 'v2'); el.classList.toggle('classic', S.mode === 'classic'); }
+  document.querySelectorAll('[data-mode]').forEach(el => { el.style.display = el.dataset.mode === S.mode ? '' : 'none'; });
+  for (const [id, fx] of Object.entries(FX)) {
+    const bar = document.getElementById(id);
+    bar.querySelectorAll('.fx-slot').forEach(slot => {
+      slot.innerHTML = fxButtons(fx, slot.dataset.slot);
+      const b = slot.querySelector('[data-act="replay"]'); if (b) fx.btn = b;
+    });
+  }
+  const tb = document.getElementById('themeBtn'); const tl = S.theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'; tb.title = tl; tb.setAttribute('aria-label', tl);
+  renderWeatherField(); renderReader(); renderMock();
+}
+
+function renderWeatherField() {
+  const chips = document.getElementById('wxChips'), add = document.getElementById('wxAdd');
+  if (!S.weather.length) chips.innerHTML = '<span class="wx-empty">날씨 미입력</span>';
+  else chips.innerHTML = S.weather.map((w, i) => `${i ? '<span class="wx-arrow" aria-hidden="true">→</span>' : ''}<span class="wx-chip" data-tip="${WEATHER[w.code]} — ${w.by}, ${fmtAt(w.at)} 넣음" tabindex="0">${icon(w.code, 16)}${WEATHER[w.code]}<button type="button" data-del="${i}" aria-label="${WEATHER[w.code]} 지우기 (${w.by}, ${fmtAt(w.at)} 넣음)">×</button></span>`).join('');
+  add.setAttribute('aria-expanded', S.pop === 'pick');
+  add.textContent = S.weather.length ? '＋ 날씨 바뀜' : '＋ 날씨';
+  const wx = document.getElementById('wx'); wx.querySelector('.pop')?.remove();
+  if (S.pop === 'pick') {
+    const full = S.weather.length >= 3, lw = lastWx();
+    wx.insertAdjacentHTML('beforeend', `<div class="pop" role="dialog" aria-label="날씨 넣기">
+      <h3>${S.weather.length ? '바뀐 날씨 넣기' : '지금 날씨 넣기'}</h3><p>고른 순서대로 이어집니다. 근무당 3개까지, 누르면 바로 저장됩니다.</p>
+      <div class="wx-grid">${Object.entries(WEATHER).map(([c, n]) => `<button type="button" class="wx-opt" data-pick="${c}" ${full || c === lw ? 'disabled' : ''} ${c === lw ? 'title="지금 마지막 날씨와 같습니다"' : ''}>${icon(c, 18)}${n}</button>`).join('')}</div>
+      ${full ? '<p class="full">3개까지 넣을 수 있습니다. 하나를 지운 뒤 넣으세요.</p>' : ''}</div>`);
+    const first = wx.querySelector('.wx-opt:not(:disabled)'); (first || add).focus();
+  } else if (S.pop && S.pop.confirm != null) {
+    const w = S.weather[S.pop.confirm];
+    wx.insertAdjacentHTML('beforeend', `<div class="pop confirm" role="alertdialog" aria-label="날씨 지우기 확인">
+      <h3>${w.by} 님이 넣은 날씨를 지울까요?</h3><p>${fmtAt(w.at)}에 넣은 '${WEATHER[w.code]}'이 지워집니다.</p>
+      <div class="acts"><button type="button" class="btn-plain" data-act="keep">그대로 두기</button><button type="button" class="btn-danger" data-act="del">지우기</button></div></div>`);
+    wx.querySelector('[data-act="keep"]').focus();
+  }
+}
+function renderReader() {
+  const m = document.getElementById('meta');
+  const wxRow = S.weather.length ? `<span class="k">날씨</span><span class="wxline">${S.weather.map((w, i) => `${i ? '<span class="wx-arrow" aria-hidden="true">→</span>' : ''}<span style="display:inline-flex;align-items:center;gap:4px" title="${w.by}, ${fmtAt(w.at)} 넣음">${icon(w.code, 16)}${WEATHER[w.code]} <small>${hhmm(w.at)} ${w.by}</small></span>`).join('')}</span>` : '';
+  m.innerHTML = `<span class="k">근무자</span><span>김민수, 박지영, 이도윤</span>${wxRow}<span class="k">작성자</span><span>김민수, 박지영</span><span class="k">카드</span><span>5장 · 전달·메모 1건</span>`;
+  const rows = [
+    { d: '12/8(화)', s: '야간', t: 'B조', who: '김민수·박지영·이도윤', n: '5장', wx: lastWx(), on: true },
+    { d: '12/8(화)', s: '주간', t: 'A조', who: '최유리·정하늘', n: '7장', wx: 'clouds' },
+    { d: '12/7(월)', s: '야간', t: 'D조', who: '한소희·오준호', n: '3장', wx: null },
+    { d: '12/7(월)', s: '주간', t: 'C조', who: '윤서진·강도현', n: '6장', wx: 'rain' },
+  ];
+  document.getElementById('list').innerHTML = rows.map(r => `<div class="lrow ${r.on ? 'on' : ''}"><div style="flex:1;min-width:0"><div><b>${r.d}</b> ${r.s} <span class="sub">${r.t}</span></div><div class="sub">${r.who}</div></div>
+    <span class="cnt">${r.wx ? `<span role="img" aria-label="날씨 ${WEATHER[r.wx]}" title="날씨: ${WEATHER[r.wx]}">${icon(r.wx, 16)}</span>` : ''}${r.n}</span></div>`).join('');
+}
+function renderMock() {
+  const setSeg = (id, v) => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+  setSeg('mMode', S.mode); setSeg('mTheme', S.theme); setSeg('mWidth', S.width);
+  setSeg('mFirst', S.openedAs);
+  document.querySelectorAll('#mHoliday button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (S.holiday || ''))));
+  document.querySelectorAll('#mWeather button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (lastWx() || ''))));
+}
+
+/* =================== 창 열기 (하루 한 번 자동 재생) =================== */
+function openWindow() {
+  Object.values(FX).forEach(f => active.has(f) && f.stop());
+  const today = kstToday(), kind = effectKind();
+  S.openedAs = lsGet(KEY_PLAYED) === today ? 'second' : 'first';
+  const auto = kind && !isOff() && !reduced() && S.openedAs === 'first';
+  render();
+  if (auto) { lsSet(KEY_PLAYED, today); mainFx().play(kind); }  // 보기 창(barPop)은 늘 두 번째 창: 아이콘으로 시작
+  renderMock();
+}
+
+/* =================== 동작 =================== */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) { if (S.pop && !e.target.closest('.pop')) { S.pop = null; render(); } return; }
+  const bar = t.closest('.bar'); const fx = bar && FX[bar.id];
+  if (t.dataset.act === 'replay' && fx) { fx.playing ? fx.stop() : fx.play(effectKind()); return; }
+  if (t.dataset.act === 'off') { const off = !isOff(); lsSet(KEY_OFF, off ? '1' : null); if (off) Object.values(FX).forEach(f => f.playing && f.stop()); render(); return; }
+  if (t.dataset.act === 'gowx') { S.pop = 'pick'; render(); const wx = document.getElementById('wx'); wx.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); wx.classList.remove('flash'); void wx.offsetWidth; wx.classList.add('flash'); return; }
+  if (t.id === 'wxAdd') { S.pop = S.pop === 'pick' ? null : 'pick'; render(); return; }
+  if (t.dataset.pick) {
+    const now = new Date(); const at = `2026-12-09T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    S.weather.push({ code: t.dataset.pick, at, by: ME }); S.pop = null; saved(); render();
+    // 이 창에서 직접 고른 경우만 한 번 보여 줌 (다른 창은 아이콘만 바뀌고 다시 재생하지 않음)
+    if (!S.holiday && !isOff() && !reduced()) mainFx().play(t.dataset.pick);
+    document.getElementById('wxAdd').focus(); return;
+  }
+  if (t.dataset.del != null) { const i = +t.dataset.del; if (S.weather[i].by !== ME) { S.pop = { confirm: i }; render(); } else { S.weather.splice(i, 1); saved(); render(); document.getElementById('wxAdd').focus(); } return; }
+  if (t.dataset.act === 'del') { S.weather.splice(S.pop.confirm, 1); S.pop = null; saved(); render(); document.getElementById('wxAdd').focus(); return; }
+  if (t.dataset.act === 'keep') { S.pop = null; render(); document.getElementById('wxAdd').focus(); return; }
+  if (t.id === 'themeBtn') { S.theme = S.theme === 'dark' ? 'light' : 'dark'; render(); return; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pop) { S.pop = null; render(); document.getElementById('wxAdd').focus(); } });
+let savedTimer = 0;
+function saved() { const el = document.getElementById('wxSaved'); el.textContent = '저장됨'; clearTimeout(savedTimer); savedTimer = setTimeout(() => { el.textContent = ''; }, 2000); }
+// 다른 창에서 끄기/켜기 → 이 창도 같이 (PC별)
+window.addEventListener('storage', e => { if (e.key === KEY_OFF) { if (isOff()) Object.values(FX).forEach(f => f.playing && f.stop()); render(); } });
+
+/* 말풍선 */
+const tip = document.getElementById('tip');
+function showTip(el) { const r = el.getBoundingClientRect(); tip.textContent = el.dataset.tip; tip.style.display = 'block'; tip.style.left = Math.min(r.left, innerWidth - 290) + 'px'; tip.style.top = (r.bottom + 6) + 'px'; }
+document.addEventListener('mouseover', e => { const el = e.target.closest('[data-tip]'); el ? showTip(el) : (tip.style.display = 'none'); });
+document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); el ? showTip(el) : (tip.style.display = 'none'); });
+document.addEventListener('focusout', () => { tip.style.display = 'none'; });
+
+/* 목업 조작 */
+document.getElementById('mHoliday').innerHTML = `<button data-v="">없음</button>` + Object.entries(HOLIDAY).map(([c, n]) => `<button data-v="${c}">${icon(c, 14)}${n}</button>`).join('');
+document.getElementById('mWeather').innerHTML = Object.entries(WEATHER).map(([c, n]) => `<button data-v="${c}">${icon(c, 14)}${n}</button>`).join('') + `<button data-v="">비우기 (미입력)</button>`;
+const seg = (id, fn) => document.getElementById(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); });
+seg('mMode', v => { S.mode = v; openWindow(); });
+seg('mTheme', v => { S.theme = v; render(); });
+seg('mWidth', v => { S.width = +v; Object.values(FX).forEach(f => f.playing && f.play(f.kind)); render(); });
+seg('mFirst', v => { lsSet(KEY_PLAYED, v === 'first' ? null : kstToday()); openWindow(); });
+seg('mHoliday', v => { S.holiday = v || null; lsSet(KEY_PLAYED, null); openWindow(); });
+seg('mWeather', v => { S.weather = v ? [{ code: v, at: '2026-12-08T18:40', by: '박지영' }] : []; S.holiday = null; lsSet(KEY_PLAYED, null); openWindow(); });
+document.getElementById('mReduce').addEventListener('change', e => { S.reduceSim = e.target.checked; openWindow(); });
+document.getElementById('mReopen').addEventListener('click', openWindow);
+
+// 주소로 바로 보기 (예: ?theme=dark&mode=classic&h=liberation&w=snow&width=960)
+{ const q = new URLSearchParams(location.search);
+  if (q.get('theme')) S.theme = q.get('theme'); if (q.get('mode')) S.mode = q.get('mode'); if (q.get('width')) S.width = +q.get('width');
+  if (q.has('h')) S.holiday = q.get('h') || null; if (q.has('w')) S.weather = q.get('w') ? [{ code: q.get('w'), at: '2026-12-08T18:40', by: '박지영' }] : [];
+  if (q.has('h') || q.has('w')) lsSet(KEY_PLAYED, null);
+  openWindow();
+  // ?freeze=4000 : 4초 시점 장면을 멈춰 보여 줌 (화면 캡처·검토용)
+  const fz = +q.get('freeze'); if (fz) setTimeout(() => { const fx = mainFx(); if (fx.playing) { fx.play(fx.kind); for (let t = 0; t < fz; t += 16) fx.frame(16); active.delete(fx); } }, 300); }
+</script>
+</body>
+</html>

@@ -141,7 +141,7 @@ export function EditorToolbar({ editor, onLinkClick, onImageUpload }: Props) {
       {/* 인용 / 코드 */}
       <Btn title="인용구" active={editor?.isActive('blockquote')} disabled={off}
         onClick={e => cmd(e, () => editor!.chain().toggleBlockquote().run())}>❝</Btn>
-      <Btn title="코드 블록" active={editor?.isActive('codeBlock')} disabled={off}
+      <Btn title="코드 블록 (로그·코드 붙여넣기)" active={editor?.isActive('codeBlock')} disabled={off}
         onClick={e => cmd(e, () => editor!.chain().toggleCodeBlock().run())}>{`</>`}</Btn>
       <Sep />
 

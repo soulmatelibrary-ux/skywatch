@@ -320,7 +320,7 @@ export function CardToolbar({ activeCardIdx, editor }: Props) {
         </button>
 
         {/* 코드 */}
-        <button type="button" disabled={!isReady} className={`${baseBtn} ${btn(editor?.isActive('codeBlock') ?? false)}`} title="코드" onMouseDown={exec(() => editor?.chain().focus().toggleCodeBlock().run())}>
+        <button type="button" disabled={!isReady} className={`${baseBtn} ${btn(editor?.isActive('codeBlock') ?? false)}`} title="코드 블록 (로그·코드 붙여넣기)" onMouseDown={exec(() => editor?.chain().focus().toggleCodeBlock().run())}>
           <span className="text-[10px]">&lt;/&gt;</span>
         </button>
 

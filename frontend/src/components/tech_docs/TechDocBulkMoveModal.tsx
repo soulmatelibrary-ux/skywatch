@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { CategoryTree } from '../../types/techDoc';
 import { PROJECT_LABELS } from '../../constants/techDocLabels';
+import { TD_BTN, TD_PRIMARY } from './TechDocBars';
+import { TD_INPUT_LG } from './tdStyles';
 
 interface Props {
   count: number;
@@ -16,11 +18,6 @@ export function TechDocBulkMoveModal({ count, categories, onConfirm, onClose }: 
 
   const filteredCats = categories.find(t => t.project_code === projectCode)?.categories ?? [];
 
-  const handleProjectChange = (val: string) => {
-    setProjectCode(val);
-    setCategoryCode('');
-  };
-
   const handleConfirm = async () => {
     setIsLoading(true);
     try {
@@ -31,22 +28,24 @@ export function TechDocBulkMoveModal({ count, categories, onConfirm, onClose }: 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 backdrop-blur-xs" onClick={onClose}>
       <div
-        className="bg-white rounded-lg shadow-xl p-5 w-72 flex flex-col gap-3 dark:bg-slate-800"
+        className="flex w-80 flex-col gap-3.5 rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-800 v2:rounded-lg v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]"
         onClick={e => e.stopPropagation()}
       >
-        <h3 className="font-semibold text-slate-800 text-sm dark:text-slate-100">분류 이동</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          선택된 <span className="font-bold text-blue-600 dark:text-blue-300">{count}개</span> 문서의 분류를 변경합니다.
-        </p>
+        <div>
+          <h3 className="text-[16px] font-bold text-slate-800 dark:text-slate-100 v2:text-[var(--v2-text)]">분류 이동</h3>
+          <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">
+            선택된 <span className="font-bold text-blue-700 dark:text-sky-300">{count}개</span> 문서의 분류를 변경합니다.
+          </p>
+        </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-xs text-slate-600 dark:text-slate-300">프로젝트</label>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[12px] font-semibold text-slate-600 dark:text-slate-300">프로젝트</label>
           <select
             value={projectCode}
-            onChange={e => handleProjectChange(e.target.value)}
-            className="border border-slate-300 rounded px-2 py-1.5 text-xs bg-white dark:bg-slate-900 dark:border-slate-700"
+            onChange={e => { setProjectCode(e.target.value); setCategoryCode(''); }}
+            className={`${TD_INPUT_LG} w-full`}
           >
             <option value="">(프로젝트 없음)</option>
             {categories.map(t => (
@@ -55,13 +54,13 @@ export function TechDocBulkMoveModal({ count, categories, onConfirm, onClose }: 
           </select>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-xs text-slate-600 dark:text-slate-300">카테고리</label>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[12px] font-semibold text-slate-600 dark:text-slate-300">카테고리</label>
           <select
             value={categoryCode}
             onChange={e => setCategoryCode(e.target.value)}
             disabled={!projectCode}
-            className="border border-slate-300 rounded px-2 py-1.5 text-xs bg-white disabled:opacity-50 dark:bg-slate-900 dark:border-slate-700"
+            className={`${TD_INPUT_LG} w-full disabled:opacity-50`}
           >
             <option value="">(카테고리 없음)</option>
             {filteredCats.map(c => (
@@ -70,20 +69,10 @@ export function TechDocBulkMoveModal({ count, categories, onConfirm, onClose }: 
           </select>
         </div>
 
-        <div className="flex gap-2 pt-1">
-          <button
-            onClick={handleConfirm}
-            disabled={isLoading}
-            className="flex-1 px-3 py-1.5 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-          >
-            {isLoading ? '처리 중...' : '이동'}
-          </button>
-          <button
-            onClick={onClose}
-            disabled={isLoading}
-            className="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            취소
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" onClick={onClose} disabled={isLoading} className={TD_BTN}>취소</button>
+          <button type="button" onClick={() => void handleConfirm()} disabled={isLoading} className={TD_PRIMARY}>
+            {isLoading ? '처리 중…' : '이동'}
           </button>
         </div>
       </div>

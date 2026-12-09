@@ -137,6 +137,7 @@ export interface PrVerificationSave {
   started_at: string | null;
   ended_at: string | null;
   verify_method: string | null;
+  cover_result: string | null;  // 시험 확인서 첫 장 결과 칸 (비면 시험결과 요약)
   result_summary: string | null;
   notes: string | null;
 }

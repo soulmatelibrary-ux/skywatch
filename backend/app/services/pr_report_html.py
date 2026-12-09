@@ -24,7 +24,7 @@ _TABLE_STYLE = [
 
 
 def is_html(text: str | None) -> bool:
-    return bool(text) and re.search(r"<(p|div|br|table|img|ul|ol|li|b|strong|h\d)\b", text, re.I) is not None
+    return bool(text) and re.search(r"<(p|div|br|table|img|ul|ol|li|b|strong|h\d|pre)\b", text, re.I) is not None
 
 
 def _image(src: str, max_w: float, max_h: float):
@@ -54,6 +54,7 @@ class _Builder(HTMLParser):
         self.header_rows: set[int] = set()
         self.depth = 0  # 표 칸 안에 들어 있는 표의 깊이
         self.fonts: list[bool] = []  # span·mark·font 마다 <font> 를 열었는지 (닫을 때 짝 맞춤)
+        self.pre = 0  # 코드 블록(pre) 안: 줄바꿈·공백을 그대로 둔다
 
     def _nested(self, tag: str, start: bool) -> bool:
         """표 칸 안의 표(한글·워드 중첩 표)는 행마다 'a | b' 문단으로 펼쳐 바깥 칸에 넣는다."""
@@ -79,13 +80,15 @@ class _Builder(HTMLParser):
         try:
             para = Paragraph(text, self.style)
         except ValueError:  # 서식 태그가 어긋난 경우 글자만 살린다
-            para = Paragraph(re.sub(r"</?(b|i|u|strike|font)[^>]*>", "", text), self.style)
+            para = Paragraph(re.sub(r"</?(b|i|u|strike|font)\b[^>]*>", "", text), self.style)
         self._target().append(para)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if (self.depth or (tag == "table" and self.cell is not None)) and self._nested(tag, True):
             return
+        if tag == "pre":
+            self.pre += 1
         if tag in _INLINE:
             self.buf.append(f"<{_INLINE[tag]}>")
         elif tag in ("span", "mark", "font"):
@@ -148,11 +151,18 @@ class _Builder(HTMLParser):
             self.cell = None
         elif tag == "table" and self.table is not None:
             self._emit_table()
+        if tag == "pre":
+            self.pre = max(0, self.pre - 1)
 
     def handle_data(self, data):
         if self.table is not None and self.cell is None:
             return
-        self.buf.append(escape(data, quote=False).replace("\n", " "))
+        text = escape(data, quote=False)
+        if self.pre:
+            text = text.replace("\r\n", "\n").replace("\t", "    ").replace(" ", "&nbsp;")
+            self.buf.append(text.replace("\n", "<br/>"))
+            return
+        self.buf.append(text.replace("\n", " "))
 
     @staticmethod
     def _blank(cell: list) -> bool:

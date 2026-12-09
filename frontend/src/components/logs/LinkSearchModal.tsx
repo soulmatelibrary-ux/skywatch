@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEscLayer } from '../../hooks/useEscLayer';
 import { useLinkSearch } from '../../hooks/useLinkSearch';
 import type { CardLinkResult } from '../../types/log';
 
@@ -13,11 +13,7 @@ export function LinkSearchModal({ onSelect, onClose, targetCardLabel, excludeCar
   const { query, setQuery, results, isLoading } = useLinkSearch();
   const visibleResults = excludeCardId ? results.filter(item => item.card_id !== excludeCardId) : results;
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
+  useEscLayer(onClose);   // 맨 위 창 하나만 닫힘 (작업 023)
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm px-4" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>

@@ -80,7 +80,7 @@ skynet\start.bat     # 크롤러 (5000)
 - **본문 링크**: 카드 링크(`#card-번호`), `#TD:번호`(관제시스템 문서), `#LOG:번호`(일지). 보기 화면 클릭 처리 `hooks/useContentLinks.tsx`.
 
 ## 7. DB
-- 스키마 변경은 **Alembic 추가 마이그레이션만** (기존 테이블 파괴·교체 금지). 현재 head: **046 `g2h3i4j5k6l7`** (pg_trgm 확장 + GIN 트라이그램 인덱스).
+- 스키마 변경은 **Alembic 추가 마이그레이션만** (기존 테이블 파괴·교체 금지). 현재 head: **050 `k6l7m8n9o0p1`** (배포 묶음 표 3개 `skywatch_adapt_deploy_sets`·`_set_items`·`_set_docs` + `skywatch_adapt_change_sets` 칸 추가 `doc_no_key`·`submit_dept`·`submit_date`·`no_deploy_*`·`legacy_moved_*`, 작업 024). 내부망 SQL `db_patch/50_adapt_deploy_sets.sql`. 직전 049 `j5k6l7m8n9o0` = 시험 확인서 첫 장 검증결과 `skywatch_pr_verifications.cover_result`(작업 025, `db_patch/49_pr_cover_result.sql`). 그 전 048 `i4j5k6l7m8n9` = 근무일지 날씨 기록(작업 018, `db_patch/48_shift_log_weather.sql`). 그 전 047 `h3i4j5k6l7m8` = 적응자료 변경 건 표 4개 `skywatch_adapt_*`(작업 014, `db_patch/47_adapt_change_sets.sql`).
 - 마이그레이션을 추가하면 내부망용 SQL 도 같이 만든다 (8장 db_patch).
 - 전체 백업: `pg_dump -Fc` → `patch/db/skywatch_YYYYMMDD_HHmm.backup` (pgAdmin4 "복원"으로 되돌림). 비밀번호는 `PGPASSWORD` 환경변수로만 넘긴다.
 - 특정 테이블만 내부망으로 옮길 때는 9장(INSERT SQL) 방식.
@@ -97,7 +97,7 @@ skynet\start.bat     # 크롤러 (5000)
 | `patch/ui-redesign-20261111/` | 화면 개선분만 따로: `new/`(새 디자인) 37개·`old/`(개선 전) 31개 파일(스케줄 달력·일지 보기 창 참고일지 도킹 포함, 신규 6개는 old 없음) + `적용방법.txt`. 사용자가 골라 적용·롤백하도록 기본 묶음 `patch/skywatch` 에는 넣지 않음. 이 파일들을 다시 고치면 `new/` 와 `files.txt` 에 반영 |
 
 수정 시 규칙:
-1. `skywatch/` 아래를 고치면 **고친 파일만** `patch/skywatch/` 같은 경로에 덮어쓴다 (날짜 폴더 금지). 안 고친 파일은 넣지 않는다.
+1. `skywatch/` 아래를 고치면 **고친 파일만** `patch/skywatch/` 같은 경로에 덮어쓴다 (날짜 폴더 금지). 안 고친 파일은 넣지 않는다. **단, 고친 파일이 import 하는 파일 중 내부망에 없을 수 있는 것(2026-11-10 이후 만들거나 고친 파일 — 화면 개선 선택 묶음이 내부망에 적용되지 않았음)은 의존 관계를 끝까지 따라가 함께 넣는다** (2026-12-08 `LogUnsavedConfirm` 누락 사고, 작업 021). 넣은 뒤 상대 import·`app.` import 가 모두 patch 안 또는 11-10 이전 파일로 해석되는지 확인한다.
 2. 남아 있는 이전 배포분 정리는 담당자 확인 후.
 3. DB 변경 시 `db_patch` SQL: 마이그레이션 단계마다 DO 블록, `alembic_version` 이 직전 버전일 때만 실행·버전 갱신, 아니면 "건너뜀" (재실행 안전). 개발 DB에서 트랜잭션 안에 두 번 실행 → 롤백으로 검증.
 4. `.bat` 은 CRLF, 한글 echo 금지(CP949 문제).
@@ -107,6 +107,12 @@ skynet\start.bat     # 크롤러 (5000)
 2. `patch\skywatch`·`patch\wheels` 를 서비스 루트에 폴더째 덮어쓰기
 3. `skywatch\stop.bat` → `skywatch\start.bat` (wheel 설치·db_patch 실행은 자동, 적용된 SQL 은 `.sql.applied` 로 이름 변경)
 4. 사용자 PC `Ctrl+F5`. 문제 시 1의 백업으로 되돌리고 재시작.
+
+**배포 공지(변경 내역 팝업) — 사용자가 "배포할게/배포할께/배포한다"라고 하면 항상 (작업 020)**
+1. 그날 공지 파일 `skywatch/backend/release_notes/YYYY-MM-DD.json`(오늘 날짜)을 만든다. **이미 있으면 새로 만들지 말고 그 파일에 항목을 덧붙인다(amend)** — 공지는 하루 한 건.
+2. 내용은 지난 배포 이후 바뀐 것 중 근무자가 느끼는 것만, 근무자 말투로 "어디서(메뉴·버튼) 무엇이 됐는지". 파일명·개발 용어·접속정보 금지. 형식은 `release_notes/README.md`.
+3. 공지 파일을 `patch/skywatch/backend/release_notes/` 에 복사하고 `patch/2026-11-files.txt` 갱신, patch 전체가 소스와 같은지 확인한 뒤 "복사해도 됨"을 알린다.
+4. 팝업은 로그인 후 아직 안 본 최신 공지가 있을 때 한 번(`localStorage['sw-release-seen:<사용자id>']` = 본 날짜). 같은 날 amend 해도 이미 본 사람에게 다시 뜨지 않는다. 지난 공지는 상단 바 "변경 내역"에서 본다.
 
 ## 9. 내부망 테이블 이전 (pgAdmin4 전용)
 내부망에서는 pg_dump/COPY/CSV Import 가 오류 → **INSERT SQL 파일**로 옮긴다.
@@ -151,6 +157,11 @@ db.close()
   - 보고서 PDF: `services/pr_report_pdf.py` — "시험 확인서" 2장 양식(1장 정보표·결과, 2장 시험항목/방법/결과 표). 공통값은 버전 기본값 → 입력창 기본값/엑셀 빈 칸 보충.
 - **문의 카드 → 문의사항 자동 등록**: 분류 이름에 "문의"가 들어간 카드(현재 "문의사항/요청사항")가 완료되면 `services/inquiry_auto_service.on_cards_done` 이 문의사항 한 건을 만든다(업무일지·근무일지·일 종료·묶음에서 빼기 등 카드가 완료되는 사용자 경로마다 호출, 가져오기·과제 후보 일괄 정리는 제외). 기본값: 일지 날짜·카드 작성 시각·작성자·제목·본문·완료·완료일, 발생버전 = 가장 최근 입력 버전(`latest_sw_version`, 손 입력 창도 `useLatestSwVersion` 으로 미리 채움). 자동 등록은 카드당 한 번(`card_id`), 수동 [문의등록] 중복은 근무자가 메뉴에서 지운다. 실패해도 카드 저장은 성공(SAVEPOINT). 작업 기록 `harness/tasks/008-inquiry-from-done-card.md`.
 - **통근비 계산 (새 창 `frontend/public/commute-calc.html`)**: 설정·고친 칸은 `skywatch_configs` 의 `commute_calc` 행(`commute_calc_service`), 올린 ERP 근태 자료는 달별로 `skywatch_commute_months`(한 달 한 줄, 계산에 쓰는 칸만 — 사번·소속 없음, `commute_month_service`, API `/api/commute-calc/months`). 파일을 올리면 그 파일에 든 달만 덮어쓰고 다른 달은 그대로 둔다. 창을 열면 저장된 달 목록을 받고 가장 최근 달을 파일 없이 보여 준다. "저장된 달 · 기간 합계" 창: 달 목록(보기·삭제, 삭제해도 고친 칸은 남음)·기간 합계(달마다 `buildModel` 의 총근무). 원본 보기와 거기서 고친 값은 저장 안 됨. 작업 기록 `harness/tasks/007-commute-monthly-store.md`.
+- **적응자료 변경 건 (관제시스템 문서 창 `/tech-docs-popup?view=sets`, 작업 014)**: 왼쪽 칸 맨 위 "문서 | 변경 건" 전환. 건 하나 = 접수·검토·수정·결과배포 네 칸(순서 강제 없음), 출처 4종(전산개발위·요청부서·자체·제작사 수정본). 관제문서는 **연결만**(역할: 원본·검토자료·수정내역·결과문서·기타, 복사·이동 없음, 건을 지워도 문서는 남음). 수정 칸 = 작업 내용(자유 작성, CardEditor) + 변경 줄(선택: 대상 종류·동작 추가/변경/삭제·대상 이름·값/정의/그림/파일). 대상 이름은 `norm_name`(앞뒤 공백 제거·연속 공백 하나·영문 대문자, 서버 `utils/adapt_text.py` = 프론트 `utils/targetName.ts`). 대상 목록·현재값은 저장하지 않고 변경 줄에서 계산(대상 이력·계단선). 버전은 베이스(제작사, PR 버전 `/pr-batches` 와 연결, 수치는 실시간) > 적응자료 버전(자유 입력). 엑셀 붙여넣기(TSV 미리보기)·엑셀 내려받기. 표 `skywatch_adapt_change_sets/_set_docs/_rows/_row_files`(047), API `/api/adapt-changes`, 서비스 `adapt_change_*`, 화면 `components/tech_docs/changesets/`, 반쪽 창 `/tech-docs/change-sets/:id`. 변경 줄 그림·파일은 `uploads/adapt_changes/`(API 로 내려줌). 남은 일: 찾기 트라이그램 인덱스 미사용(속도), 통합검색·벡터·`#AD:` 링크는 2차.
+- **배포 묶음·심의 문서 올리기 (변경 건 보기 첫 화면 "배포 1년 보기", 작업 024)**: 실제로 적용한 날 하나 = 배포 묶음(`skywatch_adapt_deploy_sets`, 종류 base/adapt/non_skyline, 베이스는 PR 버전 연결·이름 복사). 묶음 ↔ 심의(변경) 건 `_set_items`(UNIQUE(묶음, 건) — 한 건이 인천·대구처럼 여러 묶음 가능), 묶음 ↔ 관제문서 `_set_docs`(plan/result/confirm/other, 연결만). 상태(계획 → 적용 → 확인 완료, 취소)·2주 예정일(적용일 + 14, 배포 아님은 없음)·D-day 는 저장하지 않고 계산(`services/adapt_deploy_common.status`, 화면은 글자만 `utils/deployStatus.ts`). 파일 올리기: `POST /api/adapt-deploys/files/read`(저장 없이 파일 이름·본문에서 번호·제목·심의일·제출·문서 종류·의결 장소/날짜 — `adapt_committee_parse`·`adapt_committee_decision`, 줄로 갈라진 표도 읽음) → `files/commit`(파일 하나 = 관제문서 하나 자동 등록: 심의 → (SKYLINE-1, SKY11), 배포 → (SKYLINE, SKY17), (project_code, category_code) 쌍으로 찾고 DB 에 없으면 그 코드로 등록 + 경고, 같은 분류 안에 이름·크기·sha256 이 같은 첨부가 있으면 그 문서를 연결(이름만 같으면 새로 등록), 커밋은 파일마다 한 번·실패하면 쓴 파일 삭제, 같은 번호 동시 올리기는 번호 키 advisory 잠금, 같은 번호(`doc_no_key` = "제"·공백·"호" 뺀 번호) 건에 붙임/없으면 새 심의 건, 필수 입력 없음). "24:00 이후" 날짜는 칩만 보여 주고 눌러야 들어감(기본 선택 없음). 014 건의 `applied_date`·버전은 그대로 두고 1년 보기 "예전 기록" 줄로 읽기만, [묶음으로 옮기기](`legacy-move`, `adapt_deploy_legacy`)는 누를 때만(`legacy_moved_at`, 장소 없음·취소 안 됨·같은 적응자료/베이스 버전·PR 연결 묶음만 재사용, 결과문서는 묶음 "적용 결과"로 연결만). 취소된 묶음의 건은 배포일 없음으로 돌아온다. 문서 없이 완료(`applied_mark_*`·`confirmed_mark_*`)·빼기·배포 없음(`no_deploy_*`)은 확인창 없이 되돌리기 알림(`hooks/useUndoNotice`), 확인창은 묶음 삭제만. 2주 확인 알림은 화면 안 띠·배지만(종 알림 없음). 화면 `components/tech_docs/changesets/` 의 `ChangeSetYearMode`·`DeployYearView`·`CommitteeUploadSheet`·`DeploySetDetail`(진행 레일 `DeployRail`)·`CommitteeSections`(전산개발위 건 자세히: 배포·근거 문서·"더 적기"), 반쪽 창 `/tech-docs/deploy-sets/:id`, 주소 `?view=sets&year=&deploy=`. API `/api/adapt-deploys`, 서비스 `adapt_deploy_*`·`adapt_committee_*`. 새 변경 건 화면은 결과배포 칸·출처 "제작사 수정본"을 숨기고(기존 값은 읽기만) [건 목록]이 예전 목록. 작업 기록 `harness/tasks/024-dev-committee-deploy-sets.md`.
+- **첨부 본문 추출 (작업 015)**: 관제문서 첨부 hwp(olefile)·hwpx·pdf·txt 는 업로드 때 `content_text` 에 본문 저장(`services/doc_text_*.py`, 실패해도 업로드 성공, 암호·배포용 hwp·스캔 pdf 제외). 기존 첨부는 `backend/scripts/extract_attachment_texts.py`(`--dry-run --limit 20` → `--only-missing`, 벡터는 백엔드를 끄고 `--reindex`). 개발 PC 에는 첨부 원본이 없어 내부망에서 실행해야 채워진다.
+- **상단 바 날씨·기념일 효과 (작업 018·022)**: 기념일 예고 일수는 `skywatch_configs` 의 `bar_fx` 행(`{"lead_days":{코드:0~30}}`, 서비스 `bar_fx_settings_service`, API `GET/PUT /api/bar-fx-settings`, 누구나 수정·모든 PC 공통, 없거나 깨지면 기본값 성탄절 10일·나머지 1일). 화면은 관리 → 상단 바 효과(`settings/BarFxSettingsManager`). 날씨 저장 알림은 `utils/weatherBus.ts`(같은 창 이벤트 + BroadcastChannel, 없으면 storage) — 업무일지 작성 새 창에서 넣어도 메인 창 상단 바가 지금 근무 날씨일 때 한 번 재생(메인 창이 여럿이면 보이는 한 창만). 겹친 작은 창 Esc 는 `hooks/useEscLayer.ts`(맨 위 창 하나만 닫힘).
+- **야간 날씨 이어받기·일지 창 효과 (작업 023)**: 야간 일지에 자기 날씨가 없으면 같은 날 주간의 마지막 날씨를 보여 줄 때만 이어받는다(저장·복사 없음, 규칙 한 곳 `services/weather_values.inherit_from`/`inherited`). 응답의 `weather` 는 자기 기록 그대로(put expected 비교 대상)이고 이어받은 값은 `inherited`(`{code,at,by,by_name,from_shift}`, 날씨 get·current·일지 상세·근무일지 보기) / 근무 목록 `inherited_code` 에 따로 실린다. 화면은 흐린 글씨 "주간에서 이어짐", 야간에 넣으면 자체 기록 시작. 일지 보기 창(메인 `LogDetailModal`·새 창 view-popup 공용 `logs/LogDetailHeader`) 머리 막대에 그 일지 날짜 당일 기념일·그 근무 날씨 아이콘 + 4초 효과(`hooks/useLogFx.ts`·`components/fx/LogFx.tsx`, 엔진 `buildLogScene`·`play(scene,{alphaMul})`), 같은 일지는 창마다 한 번(`sessionStorage['sw-log-fx-last']`), 끄기 `localStorage['sw-log-fx-off']`(관리 → 상단 바 효과 "일지 창에서도 재생"), 상단 바 끄기·움직임 줄이기·숨은 창·상단 바 재생 중이면 자동 재생 없음.
 
 ## 11. 작업 시 주의 (경험)
 - 소스 수정 후 **2회 리뷰**, 화면 변경은 라이트/다크 둘 다 브라우저로 확인.

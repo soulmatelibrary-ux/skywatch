@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
 <title>시스템정보부 근무·대체근무 편성 관리</title>
 <style>
 *{box-sizing:border-box}
@@ -45,7 +46,7 @@ label{font-size:12px;font-weight:600;color:var(--text-sub)}
 /* 상단 앱바 (KAC 브랜딩 테마) */
 .appbar{position:sticky;top:0;z-index:50;min-height:70px;background:linear-gradient(135deg, #0f2b48 0%, #164e87 100%);color:#fff;padding:10px clamp(16px,2.5vw,32px);display:flex;align-items:center;gap:18px;box-shadow:0 4px 20px rgba(15,43,72,.22)}
 .brand{display:flex;align-items:center;gap:12px;min-width:280px}
-.brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#ffffff;color:#0f2b48;font-size:16px;font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.15);letter-spacing:-.5px}
+.brand-mark{display:block;width:38px;height:38px;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.22);flex-shrink:0}
 .appbar h1{font-size:16.5px;margin:0;font-weight:800;letter-spacing:-.4px;white-space:nowrap;color:#ffffff}
 .appbar .brand small{display:block;margin-top:2px;color:#cbd5e1;font-size:11px;font-weight:500;letter-spacing:0}
 .appbar .sp{flex:1}
@@ -254,7 +255,6 @@ tr.hl-cur>td{background:#e0f2fe !important;font-weight:700}
 @media screen{
 html[data-theme="dark"] body{background:#0f172a;color:#f8fafc}
 html[data-theme="dark"] .appbar{background:linear-gradient(135deg, #091526 0%, #0f2b48 100%);box-shadow:0 4px 20px rgba(0,0,0,.6)}
-html[data-theme="dark"] .brand-mark{background:#e2e8f0;color:#0f2b48}
 html[data-theme="dark"] .appbar .brand small{color:#94a3b8}
 html[data-theme="dark"] .month-control{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
 html[data-theme="dark"] .month-control input{background:#1e293b;color:#f8fafc}
@@ -581,7 +581,7 @@ html[data-theme="dark"] u{text-decoration-color:#38bdf8}
 
 <div class="appbar">
   <div class="brand">
-    <span class="brand-mark" aria-hidden="true">KAC</span>
+    <img class="brand-mark" src="/favicon.svg?v=2" alt="" aria-hidden="true">
     <div><h1>근무·대체근무 편성 관리</h1><small>시스템정보부 월간 근무편성 시스템</small></div>
   </div>
   <div class="month-control" aria-label="기준월 선택">

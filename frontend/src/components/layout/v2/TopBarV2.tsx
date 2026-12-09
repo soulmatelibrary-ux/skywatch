@@ -4,12 +4,16 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../store/authStore';
 import { useUIStore } from '../../../store/uiStore';
 import { useLogin } from '../../../hooks/useLogin';
+import { useBarFx } from '../../../hooks/useBarFx';
 import { useLogReloadBridge } from '../../../hooks/useLogReloadBridge';
+import { BAR_FX_HOST } from '../../../utils/fx/fxPrefs';
 import { openLogCreatePopup } from '../../../utils/openLogPopup';
+import { BarFxIcons, BarFxLayer, BarFxOff } from '../../fx/BarFx';
 import { LockIcon, MoonIcon, SunIcon } from '../../icons';
 import { ChangePasswordPopup } from '../ChangePasswordPopup';
 import { HelpButton } from '../HelpButton';
 import { NotificationBell } from '../NotificationBell';
+import { ReleaseNotesButton } from '../ReleaseNotesButton';
 import { NAV_ITEMS, SKYNET_ITEMS, TEAM_LABEL, isNavActive } from '../navMenu';
 import { UiSwitchButton } from '../UiSwitchButton';
 
@@ -25,17 +29,20 @@ export function TopBarV2() {
   const { theme, toggleTheme } = useUIStore();
   const { logout } = useLogin();
   const [pwOpen, setPwOpen] = useState(false);
+  const fx = useBarFx();   // 날씨·기념일 효과 (작업 018)
 
   const skynet = SKYNET_ITEMS.find(i => isNavActive(i, pathname));
   const menu = skynet ?? NAV_ITEMS.find(i => isNavActive(i, pathname));
   const isLogsPage = pathname === '/logs' || pathname === '/';
 
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[#DCE1E8] bg-white px-[18px] dark:border-[#263243] dark:bg-[#151E2B]">
+    <header className={`relative flex h-[52px] shrink-0 items-center gap-3 border-b border-[#DCE1E8] bg-white px-[18px] dark:border-[#263243] dark:bg-[#151E2B] ${BAR_FX_HOST}`}>
+      <BarFxLayer fx={fx} />
       <nav aria-label="현재 위치" className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] text-slate-500 dark:text-slate-400">
         {skynet && <><span>SkyNet</span><span aria-hidden>›</span></>}
         <b className="truncate text-[17px] font-bold tracking-[-0.3px] text-slate-800 dark:text-slate-100">{menu?.label ?? (isLogsPage ? '업무일지 조회' : 'SkyWatch')}</b>
       </nav>
+      <BarFxIcons fx={fx} showMissing />
       {isLogsPage && (
         <>
           <button onClick={() => navigate('/shift/explore')} className={GHOST}>카드 검색</button>
@@ -53,8 +60,10 @@ export function TopBarV2() {
         </>
       )}
       <HelpButton className={GHOST} />
+      <ReleaseNotesButton className={GHOST} />
       <UiSwitchButton className={OUTLINE} />
       <NotificationBell className={ICON_BTN} size={18} />
+      <BarFxOff fx={fx} />
       <button onClick={toggleTheme} className={ICON_BTN} aria-label={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'} title={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}>
         {theme === 'dark' ? <SunIcon size={17} /> : <MoonIcon size={17} />}
       </button>

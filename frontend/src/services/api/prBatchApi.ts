@@ -47,6 +47,9 @@ export const prBatchApi = {
   updateResult: (verificationId: number, result: PrJudgment) =>
     apiClient.patch<ApiResponse<null>>(`/pr-batches/verifications/${verificationId}/result`, { result }),
 
+  updateCoverResult: (verificationId: number, coverResult: string | null) =>
+    apiClient.patch<ApiResponse<null>>(`/pr-batches/verifications/${verificationId}/cover-result`, { cover_result: coverResult }),
+
   deleteVerification: (verificationId: number) =>
     apiClient.delete<ApiResponse<null>>(`/pr-batches/verifications/${verificationId}`),
 

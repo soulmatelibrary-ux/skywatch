@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코드 칸 목업 (작업 028)</title>
+<!--
+  SkyWatch 작업 028 목업. 외부 리소스 없음(글꼴은 Consolas / D2Coding / 맑은 고딕, PC 에 있는 것).
+  - 보기 화면 코드 칸: 위 막대(언어 이름, [줄 번호 끄기], [복사]) + 색 구분 + 줄 번호(::before, 복사·끌어 선택에 안 섞임)
+  - 편집 중 코드 칸: 위 막대(언어 선택, Tab 안내) + 같은 색 구분, 커서가 칸 안에 있으면 강조 테두리
+  - 로그: ERROR / WARN 줄은 줄 번호 칸 왼쪽에 색 띠 (이 화면의 단 하나 "눈에 띄는 곳")
+  - 위 단추: 라이트/다크, 기존(classic)/새 화면(v2), 960 반쪽 창 / 1600 전체 창, 인쇄 미리보기
+  - 코더 참고: 아래 script 의 swTokenize() / swHighlightLines() / swDecorate() / 복사 처리(swCopy) 가
+    utils/codeHighlight.ts, utils/codeBlockView.ts 로 옮길 로직이다. CSS 의 .sw-code 묶음은 index.css 로 그대로 옮긴다.
+-->
+<style>
+  * { box-sizing: border-box; }
+  :root { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 15px; line-height: 1.7; }
+  body { margin: 0; padding: 16px 20px 120px; transition: background .15s; }
+
+  /* ---------- 목업 틀(앱 바깥 모양 흉내) ---------- */
+  body          { --page:#FAFAF8; --panel:#FFFFFF; --line:#E2E8F0; --text:#1a1a2e; --muted:#64748b; --ring:#3b82f6; }
+  body.dark     { --page:#0f172a; --panel:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --ring:#60a5fa; }
+  body.v2       { --page:#F2F4F7; --panel:#FFFFFF; --line:#DCE1E8; --text:#1B2430; --muted:#606B7A; --ring:#2160D6; }
+  body.v2.dark  { --page:#0E1521; --panel:#151E2B; --line:#263243; --text:#E3E8EF; --muted:#8A96A6; --ring:#5B9BF3; }
+  body { background: var(--page); color: var(--text); }
+  h1 { font-size: 19px; margin: 0 0 2px; }
+  h2 { font-size: 15px; margin: 22px 0 8px; }
+  .lead { margin: 0 0 12px; color: var(--muted); max-width: 80ch; font-size: 14px; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); position: sticky; top: 8px; z-index: 5; }
+  .ctl .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .ctl .seg button { height: 30px; padding: 0 12px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .ctl .seg button[aria-pressed="true"] { background: var(--ring); color: #fff; }
+  body.dark .ctl .seg button[aria-pressed="true"] { color: #0B1220; }
+  .ctl .seg button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .ctl small { color: var(--muted); font-size: 12.5px; }
+
+  .frame { margin-top: 14px; width: 960px; max-width: 100%; border: 1px dashed var(--line); padding: 10px; border-radius: 6px; transition: width .2s; }
+  body.w1600 .frame { width: 1600px; }
+  .frame-cap { font-size: 12.5px; color: var(--muted); margin: -2px 0 6px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; margin-bottom: 12px; }
+  body.v2 .card { box-shadow: inset 3px 0 0 var(--band, transparent); }
+  .card-head { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .card-head b { color: var(--text); font-size: 15px; }
+  .body-text { font-size: 15px; line-height: 1.9; margin: 2px 0; }
+  .tb { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--page); }
+  .tb span { min-width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); border-radius: 4px; }
+  .tb span.on { background: var(--ring); color: #fff; }
+  .editor { border: 1px solid var(--line); border-radius: 0 0 6px 6px; background: var(--panel); padding: 12px 20px; line-height: 1.9; }
+  .editor:focus-within { border-color: var(--ring); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+  table.ct { border-collapse: collapse; font-size: 13px; background: var(--panel); }
+  table.ct th, table.ct td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+  table.ct td.sw { font-family: Consolas, 'D2Coding', monospace; font-weight: 600; }
+  .ok { color: #0D6A62; } body.dark .ok { color: #5FD3C4; }
+  .ng { color: #B42318; font-weight: 700; } body.dark .ng { color: #ff8f86; }
+
+  /* =====================================================================
+     여기부터 index.css 로 옮길 코드 칸 규칙 (plain CSS, Tailwind 클래스 아님 → @source inline 불필요)
+     026 의 :is(.sw-content,.tiptap,.ProseMirror) pre 규칙은 그대로 두고, 감싼 칸(.sw-code) 안의 pre 만 아래로 덮는다.
+     ===================================================================== */
+  .sw-code {
+    --c-bg:#0d1117; --c-bar:#161b22; --c-line:#30363d; --c-gut:#21262d;
+    --c-text:#f0f6fc; --c-bartext:#c9d1d9; --c-ln:#8b949e;
+    --t-kw:#ff7b72; --t-str:#a5d6ff; --t-com:#9198a1; --t-num:#79c0ff; --t-fn:#d2a8ff; --t-op:#c9d1d9;
+    --t-err:#ff7b72; --t-warn:#e3b341; --t-info:#7ee787; --t-dbg:#9198a1; --t-time:#9198a1;
+    --b-err:#f85149; --b-warn:#d29922; --c-ok:#7ee787; --c-fail:#ffa198; --c-focus:#58a6ff;
+    position: relative; margin: 6px 0; border: 1px solid var(--c-line); border-radius: 6px;
+    background: var(--c-bg); color: var(--c-text); overflow: hidden; container-type: inline-size;
+  }
+  body.dark .sw-code { --c-line:#3d444d; } /* 앱: .dark .sw-code — 어두운 페이지에서 칸 가장자리가 보이게 */
+  .sw-code-bar {
+    display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 4px 0 12px;
+    background: var(--c-bar); border-bottom: 1px solid var(--c-line);
+    font: 600 12px/1 'Malgun Gothic', sans-serif; color: var(--c-bartext); user-select: none;
+  }
+  .sw-code-lang[data-plain] { font-weight: 400; color: var(--t-com); }
+  .sw-code-hint { font-weight: 400; color: var(--t-com); font-size: 11.5px; }
+  .sw-code-tools { margin-left: auto; display: flex; gap: 2px; }
+  .sw-code-btn {
+    display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px;
+    border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--c-bartext);
+    font: 400 12px/1 'Malgun Gothic', sans-serif; cursor: pointer; white-space: nowrap;
+  }
+  .sw-code-btn:hover { background: #21262d; border-color: var(--c-line); color: var(--c-text); }
+  .sw-code-btn:focus-visible, .sw-code-select:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+  .sw-code-btn svg { width: 13px; height: 13px; }
+  .sw-code-btn[data-state="ok"] { color: var(--c-ok); }
+  .sw-code-btn[data-state="fail"] { color: var(--c-fail); }
+  /* 칸 폭이 좁으면(반쪽 창 안의 좁은 칸, 참고일지 칸 등) 줄 번호 단추를 숨기고 복사만 둔다 */
+  @container (max-width: 420px) { .sw-code-ln-btn, .sw-code-hint { display: none; } }
+
+  .sw-code-select {
+    height: 22px; padding: 0 6px; border: 1px solid var(--c-line); border-radius: 4px;
+    background: var(--c-bg); color: var(--c-text); font: 600 12px 'Malgun Gothic', sans-serif;
+    color-scheme: dark; cursor: pointer;
+  }
+
+  .sw-code > pre {
+    margin: 0; border: 0; border-radius: 0; background: transparent; color: inherit;
+    padding: 8px 12px 10px 0; overflow-x: auto; white-space: pre; tab-size: 4;
+    font-family: Consolas, 'D2Coding', 'Malgun Gothic', monospace; font-size: 13px; line-height: 1.5;
+  }
+  .sw-code > pre code { counter-reset: swln; font: inherit; color: inherit; background: none; padding: 0; }
+  .sw-cl::before {
+    counter-increment: swln; content: counter(swln);
+    display: inline-block; position: sticky; left: 0; z-index: 1;
+    width: calc(var(--lnw, 2) * 1ch + 22px); padding: 0 10px 0 0; margin-right: 12px;
+    text-align: right; color: var(--c-ln); background: var(--c-bg);
+    box-shadow: inset -1px 0 0 var(--c-gut);
+    user-select: none;
+  }
+  /* 줄 번호 끔: 숫자 자리 없이 3px 띠 자리만 남긴다(로그 띠는 계속 보임) */
+  .sw-ln-off .sw-cl::before { content: ''; width: 3px; padding: 0; margin-right: 9px; box-shadow: none; }
+  /* 로그 수준 띠 — 이 화면의 눈에 띄는 한 곳 */
+  .sw-cl[data-lv="err"]::before  { color: var(--t-err);  box-shadow: inset 3px 0 0 var(--b-err),  inset -1px 0 0 var(--c-gut); }
+  .sw-cl[data-lv="warn"]::before { color: var(--t-warn); box-shadow: inset 3px 0 0 var(--b-warn), inset -1px 0 0 var(--c-gut); }
+  .sw-ln-off .sw-cl[data-lv="err"]::before  { box-shadow: inset 3px 0 0 var(--b-err); }
+  .sw-ln-off .sw-cl[data-lv="warn"]::before { box-shadow: inset 3px 0 0 var(--b-warn); }
+  /* 편집 중 칸: 줄 번호 없음, 안쪽 여백은 026 과 같게 */
+  .sw-code--edit > pre { padding: 10px 12px; }
+  .sw-code--edit.is-active { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+  /* 토큰 색 (편집 중·보기 같은 클래스) */
+  .sw-tk-kw { color: var(--t-kw); }
+  .sw-tk-str { color: var(--t-str); }
+  .sw-tk-com { color: var(--t-com); }
+  .sw-tk-num { color: var(--t-num); }
+  .sw-tk-fn { color: var(--t-fn); }
+  .sw-tk-op { color: var(--t-op); }
+  .sw-tk-err { color: var(--t-err); font-weight: 700; }
+  .sw-tk-warn { color: var(--t-warn); font-weight: 700; }
+  .sw-tk-info { color: var(--t-info); }
+  .sw-tk-dbg { color: var(--t-dbg); }
+  .sw-tk-time { color: var(--t-time); }
+
+  /* 참고일지 2줄 미리보기 등 작은 미리보기: 막대·줄 번호 없이 026 검은 칸만 */
+  .sw-ref-preview .sw-code-bar { display: none; }
+  .sw-ref-preview .sw-cl::before { content: none; }
+
+  /* 인쇄(앱은 @media print, 목업은 body.print 로 흉내) — 잉크 절약 옅은 회색 칸 + 진한 글자 */
+  body.print .sw-code {
+    --c-bg:#f3f4f6; --c-bar:#e5e7eb; --c-line:#9ca3af; --c-text:#111827; --c-bartext:#374151;
+    --t-kw:#cf222e; --t-str:#0a3069; --t-com:#57606a; --t-num:#0550ae; --t-fn:#6639ba; --t-op:#24292f;
+    --t-err:#cf222e; --t-warn:#7d4e00; --t-info:#116329; --t-dbg:#57606a; --t-time:#57606a;
+    --b-err:#cf222e; --b-warn:#9a6700;
+  }
+  body.print .sw-code-tools, body.print .sw-code-hint { display: none; }
+  body.print .sw-code > pre { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 12px; }
+  body.print .sw-cl::before { content: ''; width: 3px; padding: 0; margin-right: 9px; box-shadow: none; position: static; }
+  body.print .sw-cl[data-lv="err"]::before  { box-shadow: inset 3px 0 0 var(--b-err); }
+  body.print .sw-cl[data-lv="warn"]::before { box-shadow: inset 3px 0 0 var(--b-warn); }
+  body.print .sw-tk-err, body.print .sw-tk-warn { font-weight: 700; }
+  body.print { --page:#ffffff; --panel:#ffffff; --line:#d1d5db; --text:#111827; --muted:#4b5563; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<h1>코드 칸 (작업 028)</h1>
+<p class="lead">보기 화면과 편집 중 모습을 같은 색으로 보여 줍니다. 칸은 테마와 상관없이 늘 검은 칸이고, 바뀌는 것은 칸 밖(페이지·카드)과 강조 테두리 색뿐입니다. [복사]를 눌러 보고, 칸 안 글자를 끌어 선택해 복사해 줄 번호가 섞이지 않는지 확인하세요.</p>
+
+<div class="ctl" role="toolbar" aria-label="목업 보기 설정">
+  <span class="seg"><button data-k="theme" data-v="light">라이트</button><button data-k="theme" data-v="dark">다크</button></span>
+  <span class="seg"><button data-k="ui" data-v="classic">기존 화면</button><button data-k="ui" data-v="v2">새 화면</button></span>
+  <span class="seg"><button data-k="w" data-v="960">960 반쪽 창</button><button data-k="w" data-v="1600">1600 전체 창</button></span>
+  <span class="seg"><button data-k="print" data-v="off">화면</button><button data-k="print" data-v="on">인쇄 미리보기</button></span>
+  <small>기존/새 화면 차이: 편집 중 강조 테두리 색(기존 파랑 #3b82f6, 새 화면 --v2-accent)과 칸 밖 카드 모양뿐</small>
+</div>
+
+<div class="frame" id="frame">
+  <div class="frame-cap" id="frameCap"></div>
+
+  <h2>보기 화면 (근무일지 카드 · 일지 보기 창 · PR · 관제문서 · 문의)</h2>
+  <div class="card" style="--band:#5B50D6">
+    <div class="card-head"><b>관제지원 DB 조회 쿼리</b><span>야간 · 이영호 · 22:40</span></div>
+    <div class="sw-content">
+      <p class="body-text">편명별 지연 건수 뽑을 때 쓴 쿼리. 날짜만 바꿔서 쓰면 됩니다.</p>
+<pre><code class="language-sql">-- 어제 하루 편명별 지연 건수
+SELECT f.callsign, COUNT(*) AS delay_cnt, MAX(f.etd) AS last_etd
+  FROM flight_plan f
+ WHERE f.dof = '2026-12-08'
+   AND f.status IN ('DLA', 'CHG')
+   AND f.delay_min &gt;= 15
+ GROUP BY f.callsign
+HAVING COUNT(*) &gt; 1
+ ORDER BY delay_cnt DESC;</code></pre>
+    </div>
+  </div>
+
+  <div class="card" style="--band:#E3930E">
+    <div class="card-head"><b>SDR 재기동 전 로그</b><span>주간 · 박지수 · 09:12</span></div>
+    <div class="sw-content">
+      <p class="body-text">09:05 부터 트랙 누락. 재기동 후 정상.</p>
+<pre><code class="language-log">2026-12-09 09:04:58.112 INFO  [SDR-A] track update cycle 4s, 212 tracks
+2026-12-09 09:05:02.530 WARN  [SDR-A] radar RKSI-1 plot rate low (61%)
+2026-12-09 09:05:06.004 ERROR [SDR-A] correlation timeout, track 3F21 dropped
+2026-12-09 09:05:06.010 ERROR [SDR-A] correlation timeout, track 41A7 dropped
+2026-12-09 09:05:10.871 DEBUG [SDR-A] retry queue size=14
+2026-12-09 09:06:30.000 INFO  [SDR-A] process restarted by operator (pid 5124)
+2026-12-09 09:06:34.218 INFO  [SDR-A] track update cycle 4s, 208 tracks, path=D:\Skyline\SDR\logs\sdr_a_20261209_0906_after_restart_operator_request.log</code></pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><b>예전에 쓴 코드 칸 (언어 없음)</b><span>2026-11-20 작성</span></div>
+    <div class="sw-content">
+<pre><code>FPL-KAL123-IS
+-B738/M-SDE2E3FGHIRWY/LB1
+-RKSI0130
+-N0450F350 BOPTA Y711 ...</code></pre>
+    </div>
+  </div>
+
+  <h2>편집 중 (카드 쓰기 · 일지 작성 · PR 검증 · 문의)</h2>
+  <div class="two">
+    <div>
+      <div class="tb" aria-hidden="true"><span>B</span><span>I</span><span>U</span><span>표</span><span class="on">&lt;/&gt;</span></div>
+      <div class="editor" id="ed1">
+        <p class="body-text">편명 조회 서비스 수정분.</p>
+        <div class="sw-code sw-code--edit is-active" data-lang="csharp">
+          <div class="sw-code-bar" contenteditable="false">
+            <select class="sw-code-select" aria-label="코드 언어"></select>
+            <span class="sw-code-hint">Tab 들여쓰기, Shift+Tab 내어쓰기</span>
+          </div>
+<pre><code class="language-csharp" contenteditable="true" spellcheck="false">// 편명으로 비행계획 찾기
+public async Task&lt;FlightPlan?&gt; FindAsync(string callsign)
+{
+    if (string.IsNullOrWhiteSpace(callsign)) return null;
+    var key = callsign.Trim().ToUpper();
+    return await _db.FlightPlans
+        .Where(f =&gt; f.Callsign == key &amp;&amp; f.Dof == DateTime.Today)
+        .FirstOrDefaultAsync();
+}</code></pre>
+        </div>
+        <p class="body-text">커서가 칸 안에 있으면 칸 둘레에 강조 테두리가 생깁니다.</p>
+      </div>
+    </div>
+    <div>
+      <div class="tb" aria-hidden="true"><span>B</span><span>I</span><span>U</span><span>표</span><span>&lt;/&gt;</span></div>
+      <div class="editor">
+        <div class="sw-code sw-code--edit" data-lang="python">
+          <div class="sw-code-bar" contenteditable="false">
+            <select class="sw-code-select" aria-label="코드 언어"></select>
+            <span class="sw-code-hint">Tab 들여쓰기, Shift+Tab 내어쓰기</span>
+          </div>
+<pre><code class="language-python" contenteditable="true" spellcheck="false">@retry(times=3)
+def count_tracks(path: str) -&gt; int:
+    """SDR 로그에서 트랙 수만 뽑는다"""
+    total = 0
+    for line in open(path, encoding="utf-8"):
+        if "tracks" in line:  # 마지막 값만
+            total = int(line.split()[-2])
+    return total</code></pre>
+        </div>
+        <p class="body-text">커서가 칸 밖에 있을 때 모습.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>작은 미리보기 (참고일지 2줄 미리보기)</h2>
+  <div class="card"><div class="sw-content sw-ref-preview" style="max-height:5.2em;overflow:hidden;font-size:13px">
+<pre><code class="language-sql">SELECT callsign, COUNT(*) FROM flight_plan WHERE dof = '2026-12-08' GROUP BY callsign;</code></pre>
+  </div></div>
+</div>
+
+<h2>토큰 색 대비 (실제 계산, 기준 4.5:1)</h2>
+<div id="contrast"></div>
+
+<script>
+/* ---------------- 1. 색칠 (utils/codeHighlight.ts 로 옮길 부분) ---------------- */
+const SW_LANGS = [
+  { id: 'sql', label: 'SQL' }, { id: 'csharp', label: 'C#' }, { id: 'python', label: 'Python' },
+  { id: 'log', label: '로그' }, { id: '', label: '텍스트' },
+];
+const SW_ALIAS = { sql: 'sql', plsql: 'sql', tsql: 'sql', pgsql: 'sql', csharp: 'csharp', cs: 'csharp', python: 'python', py: 'python', log: 'log' };
+const kw = s => new RegExp('\\b(?:' + s.trim().split(/\s+/).join('|') + ')\\b', 'y');
+const kwi = s => new RegExp('\\b(?:' + s.trim().split(/\s+/).join('|') + ')\\b', 'iy');
+const SW_RULES = {
+  sql: [
+    ['com', /--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/y],
+    ['str', /'(?:[^']|'')*'?/y],
+    ['kw', kwi('select from where and or not in is null as on join left right inner outer full cross group by order having limit offset insert into values update set delete create alter drop table view index primary key foreign references distinct union all case when then else end exists between like ilike asc desc with returning begin commit rollback truncate top count sum avg min max coalesce cast')],
+    ['fn', /[A-Za-z_]\w*(?=\s*\()/y],
+    ['num', /\b\d+(?:\.\d+)?\b/y],
+    ['op', /[=<>!+\-*/%|&]+/y],
+  ],
+  csharp: [
+    ['com', /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/y],
+    ['str', /\$?@"(?:[^"]|"")*"?|\$?"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])'?/y],
+    ['kw', kw('abstract as async await base bool break byte case catch char class const continue decimal default delegate do double else enum event explicit false finally fixed float for foreach get if implicit in int interface internal is lock long namespace new null object out override params private protected public readonly ref return sealed set short static string struct switch this throw true try typeof uint ulong using var virtual void while yield')],
+    ['fn', /[A-Za-z_]\w*(?=\s*[(<])|\b[A-Z]\w*/y],
+    ['num', /\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?[fFdDmMlL]?\b/y],
+    ['op', /[=<>!+\-*/%|&?:^~]+/y],
+  ],
+  python: [
+    ['com', /#[^\n]*/y],
+    ['str', /[rbfRBF]{0,2}(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)/y],
+    ['fn', /@[A-Za-z_][\w.]*/y],
+    ['kw', kw('and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield self')],
+    ['fn', /[A-Za-z_]\w*(?=\s*\()/y],
+    ['num', /\b\d+(?:\.\d+)?\b/y],
+    ['op', /[=<>!+\-*/%|&^~]+|->/y],
+  ],
+  log: [
+    ['time', /\d{4}[-/.]\d{2}[-/.]\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?|\b\d{2}:\d{2}:\d{2}(?:[.,]\d+)?\b/y],
+    ['err', /\b(?:ERROR|ERR|FATAL|CRITICAL|FAIL(?:ED|URE)?)\b/y],
+    ['warn', /\b(?:WARN|WARNING)\b/y],
+    ['info', /\b(?:INFO|NOTICE)\b/y],
+    ['dbg', /\b(?:DEBUG|TRACE|VERBOSE)\b/y],
+    ['str', /"[^"\n]*"/y],
+  ],
+};
+/** 글자 → [종류, 글자] 조각들. 종류가 '' 이면 색 없음. 앞에서부터 한 번 훑는다(빠름, 1,000줄 몇 ms). */
+function swTokenize(text, lang) {
+  const rules = SW_RULES[lang]; if (!rules) return [['', text]];
+  const out = []; let i = 0, plain = '';
+  const word = /[A-Za-z_0-9]+|[\s\S]/y;
+  while (i < text.length) {
+    let hit = null;
+    for (const [k, re] of rules) { re.lastIndex = i; const m = re.exec(text); if (m && m[0].length) { hit = [k, m[0]]; break; } }
+    if (hit) { if (plain) { out.push(['', plain]); plain = ''; } out.push(hit); i += hit[1].length; }
+    else { word.lastIndex = i; const m = word.exec(text); plain += m[0]; i += m[0].length; }
+  }
+  if (plain) out.push(['', plain]);
+  return out;
+}
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** 줄마다 <span class="sw-cl"> 로 감싼 HTML. 여러 줄에 걸친 조각(주석·문자열)은 줄 끝에서 닫고 다음 줄에서 다시 연다. 줄 사이 \n 은 그대로 둔다(복사 시 줄바꿈 유지). */
+function swHighlightLines(text, lang) {
+  const lines = [[]];
+  for (const [k, t] of swTokenize(text, lang)) {
+    t.split('\n').forEach((part, n) => { if (n) lines.push([]); if (part) lines[lines.length - 1].push([k, part]); });
+  }
+  if (lines.length > 1 && lines[lines.length - 1].length === 0) lines.pop(); // 끝 빈 줄엔 번호를 달지 않는다
+  return lines.map(toks => {
+    const lv = lang === 'log' ? (toks.some(t => t[0] === 'err') ? 'err' : toks.some(t => t[0] === 'warn') ? 'warn' : '') : '';
+    const inner = toks.map(([k, t]) => k ? `<span class="sw-tk-${k}">${esc(t)}</span>` : esc(t)).join('');
+    return `<span class="sw-cl"${lv ? ` data-lv="${lv}"` : ''}>${inner}</span>`;
+  }).join('\n') + (text.endsWith('\n') ? '\n' : '');
+}
+
+/* ---------------- 2. 보기 화면 꾸밈 (utils/codeBlockView.ts) ---------------- */
+const COPY_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';
+function langOf(code) {
+  const m = /(?:^|\s)language-([\w#+-]+)/.exec(code.className || '');
+  const raw = m ? m[1].toLowerCase() : '';
+  return { id: SW_ALIAS[raw] || '', raw };
+}
+function swDecorate(root) {
+  root.querySelectorAll('.sw-content pre:not(.sw-done)').forEach(pre => {
+    const code = pre.querySelector('code') || pre;
+    const { id, raw } = langOf(code);
+    const label = (SW_LANGS.find(l => l.id === id) || {}).label;
+    const text = code.textContent;
+    const n = text.replace(/\n$/, '').split('\n').length;
+    code.innerHTML = swHighlightLines(text, id);
+    pre.classList.add('sw-done');
+    pre.style.setProperty('--lnw', String(Math.max(2, String(n).length)));
+    const wrap = document.createElement('div');
+    wrap.className = 'sw-code'; wrap.dataset.lang = id || 'text';
+    const shown = id ? label : (raw || '텍스트');
+    wrap.innerHTML = `<div class="sw-code-bar"><span class="sw-code-lang"${id ? '' : ' data-plain'}>${esc(shown)}</span>`
+      + `<span class="sw-code-tools"><button type="button" class="sw-code-btn sw-code-ln-btn"></button>`
+      + `<button type="button" class="sw-code-btn sw-code-copy" aria-label="코드 복사">${COPY_ICON}<span>복사</span></button></span></div>`;
+    pre.replaceWith(wrap); wrap.appendChild(pre);
+  });
+  syncLnButtons();
+}
+/* 줄 번호 켬/끔: PC 마다 한 번(localStorage 'sw-code-ln' = 'off'), <html> 클래스 하나로 모든 칸이 같이 바뀐다 */
+const lnOff = () => document.documentElement.classList.contains('sw-ln-off');
+function syncLnButtons() {
+  document.querySelectorAll('.sw-code-ln-btn').forEach(b => { b.textContent = lnOff() ? '줄 번호 켜기' : '줄 번호 끄기'; });
+}
+/* 복사: 코드 글자만(code.textContent — 줄 번호는 ::before 라 안 들어감). http 내부망은 clipboard API 가 없으니 textarea 대체 */
+async function swCopy(text) {
+  if (navigator.clipboard && window.isSecureContext) { try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래로 */ } }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove(); return ok;
+}
+document.addEventListener('click', async e => {
+  const ln = e.target.closest('.sw-code-ln-btn');
+  if (ln) { document.documentElement.classList.toggle('sw-ln-off'); syncLnButtons(); return; }
+  const btn = e.target.closest('.sw-code-copy'); if (!btn) return;
+  const code = btn.closest('.sw-code').querySelector('pre code, pre');
+  const ok = await swCopy(code.textContent);
+  const label = btn.querySelector('span');
+  btn.dataset.state = ok ? 'ok' : 'fail';
+  label.textContent = ok ? '복사됨 ✓' : '복사 못 함 (끌어서 Ctrl+C)';
+  live.textContent = ok ? '코드를 복사했습니다' : '복사하지 못했습니다. 칸 안 글자를 끌어 선택해 Ctrl+C 를 누르세요';
+  clearTimeout(btn._t);
+  btn._t = setTimeout(() => { delete btn.dataset.state; label.textContent = '복사'; }, ok ? 1500 : 3000);
+});
+const live = Object.assign(document.createElement('div'), { className: 'sr', role: 'status' });
+live.setAttribute('aria-live', 'polite'); live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
+document.body.appendChild(live);
+
+/* ---------------- 3. 편집 중 흉내 (앱은 ProseMirror 꾸밈 — 바뀐 칸만 다시 색칠) ---------------- */
+document.querySelectorAll('.sw-code--edit').forEach(box => {
+  const sel = box.querySelector('select'); const code = box.querySelector('code');
+  SW_LANGS.forEach(l => sel.add(new Option(l.label, l.id)));
+  sel.value = box.dataset.lang;
+  const paint = () => { code.innerHTML = swTokenize(code.textContent, sel.value).map(([k, t]) => k ? `<span class="sw-tk-${k}">${esc(t)}</span>` : esc(t)).join(''); };
+  sel.addEventListener('change', () => { box.dataset.lang = sel.value; paint(); });
+  code.addEventListener('focus', () => { document.querySelectorAll('.sw-code--edit').forEach(b => b.classList.toggle('is-active', b === box)); });
+  code.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    e.preventDefault(); // 목업은 Tab 만 흉내(4칸). 앱은 Shift+Tab 으로 줄 앞 공백 4칸까지 지움
+    if (!e.shiftKey) document.execCommand('insertText', false, '    ');
+  });
+  paint();
+});
+
+/* ---------------- 4. 목업 설정 단추 ---------------- */
+const S = { theme: 'light', ui: 'classic', w: '960', print: 'off' };
+function apply() {
+  const b = document.body;
+  b.classList.toggle('dark', S.theme === 'dark' && S.print === 'off');
+  b.classList.toggle('v2', S.ui === 'v2');
+  b.classList.toggle('w1600', S.w === '1600');
+  b.classList.toggle('print', S.print === 'on');
+  document.querySelectorAll('.ctl button').forEach(x => x.setAttribute('aria-pressed', String(S[x.dataset.k] === x.dataset.v)));
+  document.getElementById('frameCap').textContent = (S.w === '960' ? '960px 반쪽 창 (본문 폭 약 900px)' : '1600px 전체 창') + (S.print === 'on' ? ', 인쇄 미리보기는 늘 라이트' : '');
+  renderContrast();
+}
+document.querySelectorAll('.ctl button').forEach(x => x.addEventListener('click', () => { S[x.dataset.k] = x.dataset.v; apply(); }));
+
+/* ---------------- 5. 대비 계산 ---------------- */
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const lum = h => { const [r, g, bl] = hex(h).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * bl; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const ROWS = [
+  ['기본 글자', '#f0f6fc', '#111827'], ['키워드', '#ff7b72', '#cf222e'], ['문자열', '#a5d6ff', '#0a3069'],
+  ['주석', '#9198a1', '#57606a'], ['숫자', '#79c0ff', '#0550ae'], ['함수·타입', '#d2a8ff', '#6639ba'],
+  ['연산자', '#c9d1d9', '#24292f'], ['로그 ERROR (굵게)', '#ff7b72', '#cf222e'], ['로그 WARN (굵게)', '#e3b341', '#7d4e00'],
+  ['로그 INFO', '#7ee787', '#116329'], ['로그 DEBUG', '#9198a1', '#57606a'], ['로그 시각', '#9198a1', '#57606a'],
+  ['줄 번호', '#8b949e', '(인쇄 숨김)'], ['막대 글자·단추', '#c9d1d9', '#374151'], ['복사됨', '#7ee787', '(인쇄 숨김)'],
+  ['복사 못 함', '#ffa198', '(인쇄 숨김)'],
+];
+function cell(fg, bg) {
+  if (!fg.startsWith('#')) return `<td>${fg}</td><td></td>`;
+  const r = ratio(fg, bg);
+  return `<td class="sw" style="color:${fg};background:${bg}">${fg}</td><td class="${r >= 4.5 ? 'ok' : 'ng'}">${r.toFixed(2)}</td>`;
+}
+function renderContrast() {
+  document.getElementById('contrast').innerHTML = '<table class="ct"><thead><tr><th>토큰</th><th>화면 색 (칸 #0d1117)</th><th>대비</th><th>막대 #161b22 위</th><th>인쇄 색 (칸 #f3f4f6)</th><th>대비</th></tr></thead><tbody>'
+    + ROWS.map(([n, s, p]) => `<tr><td>${n}</td>${cell(s, '#0d1117')}<td>${ratio(s, '#161b22').toFixed(2)}</td>${cell(p, '#f3f4f6')}</tr>`).join('')
+    + '</tbody></table>';
+}
+swDecorate(document);
+apply();
+</script>
+</body>
+</html>

@@ -2,6 +2,8 @@ from datetime import date as _date, datetime
 from typing import Literal
 from pydantic import BaseModel, Field
 
+from app.schemas.shift_weather import WeatherEntry, WeatherInherited
+
 ShiftType = Literal["주간", "야간", "주야", "비번", "휴가", "공지"]
 
 
@@ -141,6 +143,8 @@ class LogDetailOut(LogOut):
     has_acked: bool = False
     cards: list[LogCardOut] = []
     participants: list[ParticipantOut] = []
+    weather: list[WeatherEntry] = []   # 근무 날씨 (작업 018)
+    inherited: WeatherInherited | None = None   # 야간에 자기 날씨가 없을 때 주간 마지막 날씨 (작업 023)
 
 
 class ParticipantIn(BaseModel):

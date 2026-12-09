@@ -8,7 +8,7 @@ import { LinkPopover } from './LinkPopover';
 import { useLinkSearch } from '../../hooks/useLinkSearch';
 import { useLinkPopover } from '../../hooks/useLinkPopover';
 import type { CardLinkResult } from '../../types/log';
-import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast } from '../../lib/editorExtensions';
+import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast, SwCodeBlock } from '../../lib/editorExtensions';
 import { EditorToolbar } from './EditorToolbar';
 import { CardAttachSection } from './CardAttachSection';
 import { Image } from '@tiptap/extension-image';
@@ -50,7 +50,7 @@ export function CardWriteItem({
     // (목록·굵게 등은 툴바 버튼으로, 붙여넣은 서식은 그대로 유지)
     enableInputRules: false,
     extensions: [
-      StarterKit.configure({ underline: false }),
+      StarterKit.configure({ underline: false, codeBlock: false }), SwCodeBlock,
       TextStyle, FontSize, Underline, Color, SwContrast,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),

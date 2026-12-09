@@ -68,6 +68,33 @@ export interface ShiftView {
   cards: ShiftCard[];
   handover: { date: string; shift_type: string; team: string; cards: ShiftCard[] } | null;
   routines: { title: string; body: string; done: boolean }[];
+  /** 근무 날씨 (작업 018) */
+  weather?: WeatherEntry[];
+  /** 야간에 자기 날씨가 없을 때 같은 날 주간의 마지막 날씨 (작업 023) */
+  inherited?: WeatherInherited | null;
+}
+
+/** 근무 날씨 한 칸 — at 은 KST ISO 시각, 저장 전(기존 일지 새로 쓰기)이면 빈 문자열 */
+export interface WeatherEntry {
+  code: string;
+  at: string;
+  by: number | null;
+  by_name: string | null;
+}
+
+/** 이어받은 날씨 (작업 023) — 서버가 보여 줄 때만 붙이는 값, 저장되지 않는다 */
+export interface WeatherInherited extends WeatherEntry {
+  from_shift: string;
+}
+
+export interface ShiftWeather {
+  date: string;
+  shift_type: ShiftType;
+  log_id: number | null;
+  /** 이 근무 자체 기록 (저장할 때 expected 로 보내는 값) */
+  weather: WeatherEntry[];
+  /** weather 가 비었을 때만 — 야간 ← 같은 날 주간 마지막 날씨 */
+  inherited?: WeatherInherited | null;
 }
 
 export interface MissingShift {
@@ -88,6 +115,10 @@ export interface ShiftHistoryItem {
   has_late: boolean;
   has_proxy: boolean;
   missing: boolean;
+  /** 마지막 날씨 코드 (작업 018) */
+  weather_code?: string | null;
+  /** weather_code 가 없을 때 주간에서 이어받은 날씨 코드 (작업 023) */
+  inherited_code?: string | null;
 }
 
 export interface Phase {

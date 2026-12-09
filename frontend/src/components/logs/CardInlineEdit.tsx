@@ -5,7 +5,7 @@ import type { Editor } from '@tiptap/core';
 import type { CardCategory, LogCard } from '../../types/log';
 import { LinkSearchModal } from './LinkSearchModal';
 import type { CardLinkResult } from '../../types/log';
-import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast } from '../../lib/editorExtensions';
+import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast, SwCodeBlock } from '../../lib/editorExtensions';
 import { Image } from '@tiptap/extension-image';
 import { handleImagePaste } from './editorImagePaste';
 
@@ -33,7 +33,7 @@ export function CardInlineEdit({ card, categories, isSubmitting, onSave, onCance
     // (목록·굵게 등은 툴바 버튼으로, 붙여넣은 서식은 그대로 유지)
     enableInputRules: false,
     extensions: [
-      StarterKit.configure({ underline: false }),
+      StarterKit.configure({ underline: false, codeBlock: false }), SwCodeBlock,
       TextStyle, FontSize, Underline, Color, SwContrast,
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),

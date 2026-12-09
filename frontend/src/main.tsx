@@ -3,9 +3,17 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { installSwContrastHook } from './utils/swContrast'
+import { installPrintLightMode } from './utils/printLight'
+import { installCodeBlockHook } from './utils/codeBlockView'
+import { installCodeBlockActions } from './utils/codeBlockActions'
 
 // 본문 글자색·칠을 테마에 맞춰 보이게 — 모든 DOMPurify.sanitize 결과에 표시용 변수를 붙인다 (저장 HTML 불변, 작업 010)
 installSwContrastHook();
+// 본문 코드 칸: 정화 결과의 pre 에 언어 막대·색·줄 번호를 붙이고, [복사]·[줄 번호] 단추를 문서 전체에서 받는다 (저장 HTML 불변, 작업 028)
+installCodeBlockHook();
+installCodeBlockActions();
+// 인쇄는 항상 라이트 모드(흰 종이 기준)
+installPrintLightMode();
 
 const savedTheme = localStorage.getItem('skywatch-theme') ?? 'dark';
 document.documentElement.classList.toggle('dark', savedTheme === 'dark');

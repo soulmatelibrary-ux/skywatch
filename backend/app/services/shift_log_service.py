@@ -17,6 +17,7 @@ from app.services import work_thread_card_status as card_status
 from app.services import work_thread_sync as sync
 from app.services.roster_service import kst_today, roster_team_label, roster_workers
 from app.services.shift_card_dto import build_cards, html_to_text, text_to_html
+from app.services.weather_values import entries_of, inherited
 
 
 class ShiftLogError(ValueError):
@@ -115,12 +116,13 @@ def _routines(db: Session, d: date, shift: str, cards: list[LogCard]) -> list[Ro
 def get_view(db: Session, d: date, shift: str) -> ShiftViewOut:
     log = find_log(db, d, shift)
     cards = log_cards(db, log)
+    weather = entries_of(log)
     return ShiftViewOut(
         date=d, shift_type=shift, log_id=log.id if log else None,
         team=roster_team_label(db, d, shift), workers=workers_of(db, log, d, shift),
         is_past=d < kst_today(), conflict=None if log else conflict_of(db, d, shift),
         cards=build_cards(db, cards), handover=_handover(db, d, shift),
-        routines=_routines(db, d, shift, cards),
+        routines=_routines(db, d, shift, cards), weather=weather, inherited=inherited(db, d, shift, weather),
     )
 
 

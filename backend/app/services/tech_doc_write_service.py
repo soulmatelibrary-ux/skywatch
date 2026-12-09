@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models.tech_doc import TechDoc, TechDocAttachment, TechDocCategory
 from app.schemas.tech_doc import CategoryCreate, CategoryUpdate, TechDocCreate, TechDocUpdate
+from app.services.doc_text_extract import extract_text
 from app.services.file_mirror import mirror_file
 
 
@@ -109,6 +110,7 @@ def save_attachment(db: Session, tech_doc_id: int, file: UploadFile, current_use
         original_name=file.filename or stored_name,
         stored_name=stored_name,
         file_extension=ext or None,
+        content_text=extract_text(dest, ext),  # 실패하면 None, 업로드는 그대로 진행
         uploaded_by=current_user_id,
     )
     db.add(att)

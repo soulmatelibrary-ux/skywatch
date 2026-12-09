@@ -9,7 +9,9 @@ const GUIDE: Record<PrBatchTab, { title: string; text: string }> = {
 // 단계마다 "여기서 무엇을 하는지" 한 줄. 처음 쓰는 사람이 화면만 보고 다음 행동을 알 수 있게 한다.
 export function PrBatchStepGuide({ tab }: { tab: PrBatchTab }) {
   const guide = GUIDE[tab];
-  return <p className="shrink-0 border-b border-sky-100 bg-sky-50/70 px-4 py-2 text-[12px] text-slate-600 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-slate-300">
-    <b className="font-semibold text-sky-800 dark:text-sky-300">{guide.title}</b> {guide.text}
-  </p>;
+  return (
+    <p className="shrink-0 border-b border-blue-200/70 bg-blue-50/65 px-4 py-2 text-[12px] text-slate-700 dark:border-sky-400/25 dark:bg-sky-500/10 dark:text-slate-200 v2:border-[var(--v2-line)] v2:bg-[var(--v2-accent-soft)] v2:text-[var(--v2-text)]">
+      <b className="font-semibold text-blue-800 dark:text-sky-300 v2:text-[var(--v2-accent)]">{guide.title}</b> {guide.text}
+    </p>
+  );
 }

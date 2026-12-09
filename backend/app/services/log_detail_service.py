@@ -9,6 +9,7 @@ from app.models.schedule import Attachment
 from app.models.work_thread import WorkThread, WorkThreadCard
 from app.models.user import User
 from app.services.card_chain_utils import load_ordered_links
+from app.services.weather_values import entries_of, inherited
 from app.schemas.log import (
     AttachmentOut, LinkedCardInfo, LogCardOut, LogDetailOut, LogLinkedCard, ParticipantOut, ReadStatusOut, UserNameOut,
 )
@@ -129,6 +130,7 @@ def get_log(db: Session, log_id: int, current_user_id: int) -> LogDetailOut | No
         )
         for p in participants_raw
     ]
+    weather = entries_of(log)
 
     return LogDetailOut(
         id=log.id, author_id=log.author_id,
@@ -138,7 +140,8 @@ def get_log(db: Session, log_id: int, current_user_id: int) -> LogDetailOut | No
         created_at=log.created_at, updated_at=log.updated_at,
         **counts,
         cards=_build_cards(list(cards_raw), db),
-        participants=participants,
+        participants=participants, weather=weather,
+        inherited=inherited(db, log.date, log.shift_type, weather),
     )
 
 

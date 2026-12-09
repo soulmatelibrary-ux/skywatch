@@ -43,24 +43,26 @@ export function LogsPage() {
             );
           })}
           <span className="flex-1" />
-          <button
-            onClick={() => navigate('/shift/explore')}
-            className="mb-1.5 mr-2 self-end rounded-lg border border-slate-200 px-2.5 py-1 text-[12px] font-semibold text-slate-500 hover:text-blue-600 dark:border-slate-600 dark:text-slate-400"
-          >
-            카드 검색
-          </button>
-          <button
-            onClick={() => navigate('/shift/board')}
-            className="mb-1.5 mr-2 self-end rounded-lg border border-slate-200 px-2.5 py-1 text-[12px] font-semibold text-slate-500 hover:text-blue-600 dark:border-slate-600 dark:text-slate-400"
-          >
-            이어지는 업무
-          </button>
-          <button
-            onClick={() => navigate('/shift/write')}
-            className="mb-1.5 self-end rounded-lg border border-slate-200 px-2.5 py-1 text-[12px] font-semibold text-slate-500 hover:text-blue-600 dark:border-slate-600 dark:text-slate-400"
-          >
-            근무일지 작성 ›
-          </button>
+          <div className="flex items-center gap-2 py-1.5">
+            <button
+              onClick={() => navigate('/shift/explore')}
+              className="inline-flex h-[30px] min-w-[82px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-[12px] font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-sky-400/40 dark:hover:text-sky-300"
+            >
+              카드 검색
+            </button>
+            <button
+              onClick={() => navigate('/shift/board')}
+              className="inline-flex h-[30px] min-w-[94px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-[12px] font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-sky-400/40 dark:hover:text-sky-300"
+            >
+              이어지는 업무
+            </button>
+            <button
+              onClick={() => navigate('/shift/write')}
+              className="inline-flex h-[30px] min-w-[106px] items-center justify-center rounded-lg border border-blue-200 bg-blue-50/75 px-3 text-[12px] font-semibold text-blue-700 transition hover:bg-blue-100/80 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25"
+            >
+              근무일지 작성 ›
+            </button>
+          </div>
         </div>
         <div className="flex-1 min-h-0 overflow-hidden">
           <Outlet />

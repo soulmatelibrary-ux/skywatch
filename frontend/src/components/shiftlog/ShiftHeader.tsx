@@ -3,6 +3,7 @@ import type { ShiftHistoryItem, ShiftType, ShiftView } from '../../types/shiftLo
 import type { ShiftWorker } from '../../types/schedule';
 import { addDays, dayLabel, kstToday } from '../../utils/shiftText';
 import { ShiftChip } from './ShiftBadges';
+import { ShiftWeatherField } from './ShiftWeatherField';
 import { V2_INPUT, V2_NOTICE, V2_OUTLINE, V2_PANEL, V2_SEG_OFF, V2_SEG_ON } from '../common/v2Styles';
 
 interface Props {
@@ -90,6 +91,8 @@ export function ShiftHeader({ date, shift, view, recent, loading, roster, users,
             <option value="">＋ 근무자 추가</option>
             {users.filter(u => !ids.includes(u.id)).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
+          <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden />
+          <ShiftWeatherField date={date} shift={shift} openFromNav />
           <span className="flex-1" />
           {isProxy && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">대리 작성</span>}
         </div>

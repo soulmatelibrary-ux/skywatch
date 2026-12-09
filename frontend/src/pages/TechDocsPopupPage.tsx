@@ -11,7 +11,7 @@ import { TechDocDetailPanel } from '../components/tech_docs/TechDocDetailPanel';
 import { TechDocForm } from '../components/tech_docs/TechDocForm';
 import { TechDocSearchBar } from '../components/tech_docs/TechDocSearchBar';
 import { TechDocBulkMoveModal } from '../components/tech_docs/TechDocBulkMoveModal';
-import { TechDocPaneHeader, TechDocTopBar } from '../components/tech_docs/TechDocBars';
+import { TD_BTN, TechDocPaneHeader, TechDocTopBar } from '../components/tech_docs/TechDocBars';
 import { TechDocCsvImport } from '../components/tech_docs/TechDocCsvImport';
 import { useUIStore } from '../store/uiStore';
 import { useAuthStore } from '../store/authStore';
@@ -19,11 +19,17 @@ import { ToastContainer } from '../components/common/Toast';
 import type { CreateTechDocInput } from '../types/techDoc';
 import { HelpButton } from '../components/layout/HelpButton';
 import { setWindowTitle } from '../utils/popupGeometry';
+import { useChangeSetWorkspace } from '../hooks/useChangeSetWorkspace';
+import { TechDocViewSwitch } from '../components/tech_docs/changesets/TechDocViewSwitch';
+import { ChangeSetSearchBar } from '../components/tech_docs/changesets/ChangeSetSearchBar';
+import { ChangeSetsView } from '../components/tech_docs/changesets/ChangeSetsView';
+
+const LEAVE_MSG = '작성 중인 내용이 있습니다. 이동하시겠습니까?';
 
 export function TechDocsPopupPage() {
   const [searchParams] = useSearchParams();
-
   usePopupTheme();
+  usePopupBounds('techDocPopupBounds');
   const { width: listWidth, startDrag } = useResizableWidth('techDocListWidth2', 400, 280, 760);
 
   const [showManager, setShowManager] = useState(false);
@@ -36,6 +42,17 @@ export function TechDocsPopupPage() {
   const detail = useTechDocDetail(list.refresh);
   const sel = useTechDocSelection(list.refresh);
   const { selectedIds, showBulkMove, setShowBulkMove } = sel;
+  const ws = useChangeSetWorkspace();
+  const sets = ws.view === 'sets';
+  const switcher = <TechDocViewSwitch view={ws.view} onChange={ws.setView} />;
+  const catName = (code: string | null) => list.categories.flatMap(t => t.categories).find(c => c.category_code === code)?.name ?? code ?? '분류 없음';
+
+  const isFormMode = detail.mode === 'create' || detail.mode === 'edit';
+  const confirmLeaveForm = () => !isFormMode || confirm(LEAVE_MSG);
+  const openDoc = (id: number) => {
+    if (!confirmLeaveForm()) return;
+    if (ws.setView('docs')) detail.selectDoc(id);
+  };
 
   useEffect(() => {
     const idStr = searchParams.get('id');
@@ -43,104 +60,77 @@ export function TechDocsPopupPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  usePopupBounds('techDocPopupBounds');
-
-  // 창 제목: 고른 문서가 있으면 "TD 2481 · 제목" — 여러 창을 띄웠을 때 작업표시줄에서 구분
   const docTitle = detail.docDetail ? `TD ${detail.docDetail.id} · ${detail.docDetail.title || '제목 없음'}` : '관제시스템 문서';
-  useEffect(() => { setWindowTitle(docTitle); }, [docTitle]);
+  useEffect(() => { if (!sets) setWindowTitle(docTitle); }, [docTitle, sets]);
 
-  const handleSelectDoc = (id: number) => {
-    if ((detail.mode === 'create' || detail.mode === 'edit') && !confirm('작성 중인 내용이 있습니다. 이동하시겠습니까?')) return;
-    detail.selectDoc(id);
-  };
-
-  const handleDelete = async () => {
-    if (!detail.docDetail) return;
-    if (!confirm(`"${detail.docDetail.title || '제목 없음'}" 문서를 삭제하시겠습니까?`)) return;
-    await detail.deleteDoc();
-  };
-
-  const handleChangeField = (field: keyof CreateTechDocInput, value: string) => {
-    detail.setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleSelectCategory = (pc: string | null, cc: string | null) => {
-    if ((detail.mode === 'create' || detail.mode === 'edit')) {
-      if (!confirm('작성 중인 내용이 있습니다. 이동하시겠습니까?')) return;
-      detail.cancelEdit();
-    }
-    list.selectCategory(pc, cc);
-    sel.clear();
-  };
-
-  const handleSearch = (params: Parameters<typeof list.search>[0]) => {
-    list.search(params);
-    sel.clear();
-  };
-
-  const handlePageChange = (p: number) => {
-    list.setPage(p);
-    sel.clear();
-  };
-
-  // 보기 화면으로 돌아오면 저장 대기 첨부 비우기 (렌더 중 상태 보정)
   const [prevMode, setPrevMode] = useState(detail.mode);
   if (prevMode !== detail.mode) {
     setPrevMode(detail.mode);
     if (detail.mode === 'view') setPendingFiles([]);
   }
 
+  const handleSelectDoc = (id: number) => { if (confirmLeaveForm()) detail.selectDoc(id); };
+  const handleSelectCategory = (pc: string | null, cc: string | null) => {
+    if (isFormMode) {
+      if (!confirm(LEAVE_MSG)) return;
+      detail.cancelEdit();
+    }
+    list.selectCategory(pc, cc);
+    sel.clear();
+  };
+  const handleDelete = async () => {
+    if (!detail.docDetail) return;
+    if (!confirm(`"${detail.docDetail.title || '제목 없음'}" 문서를 삭제하시겠습니까?`)) return;
+    await detail.deleteDoc();
+  };
+  const handleChangeField = (field: keyof CreateTechDocInput, value: string) => {
+    detail.setFormData(prev => ({ ...prev, [field]: value }));
+  };
   const handleSave = async () => {
     const ok = await detail.save(pendingFiles);
-    if (ok) addToast('저장완료', 'success');
-    else addToast('저장에 실패했습니다.', 'error');
+    addToast(ok ? '저장완료' : '저장에 실패했습니다.', ok ? 'success' : 'error');
   };
+  const handleCancelEdit = () => { detail.cancelEdit(); addToast('취소되었습니다', 'info'); };
 
-  const handleCancelEdit = () => {
-    detail.cancelEdit();
-    addToast('취소되었습니다', 'info');
-  };
-
-  const isFormMode = detail.mode === 'create' || detail.mode === 'edit';
-  const canEditDoc = !detail.docDetail || currentUser?.role === 'admin'
-    || detail.docDetail.author_id === currentUser?.id;
+  const canPrintDoc = !sets && !isFormMode && !!detail.docDetail;
+  const canEditDoc = !detail.docDetail || currentUser?.role === 'admin' || detail.docDetail.author_id === currentUser?.id;
 
   return (
-    <div className="flex h-screen flex-col bg-[#F3F6F9] text-sm text-slate-800 dark:bg-[#0B1524] dark:text-slate-100">
+    <div className={`${canPrintDoc ? 'sw-td-page ' : ''}flex h-screen flex-col bg-[#F3F6F9] text-sm text-slate-800 dark:bg-[#0B1524] dark:text-slate-100 v2:bg-[var(--v2-bg)] v2:text-[var(--v2-text)]`}>
       <TechDocTopBar
-        search={<TechDocSearchBar onSearch={handleSearch} />}
+        search={<>
+          <div className={sets ? 'hidden' : 'contents'}><TechDocSearchBar onSearch={p => { list.search(p); sel.clear(); }} /></div>
+          {sets && <ChangeSetSearchBar value={ws.list.q} onSearch={ws.search} />}
+        </>}
         selectedCount={selectedIds.size}
         managerOpen={showManager}
-        onCreate={() => detail.startCreate(list.selectedProjectCode, list.selectedCategoryCode)}
+        onCreate={() => { if (ws.setView('docs')) detail.startCreate(list.selectedProjectCode, list.selectedCategoryCode); }}
         onBulkMove={() => setShowBulkMove(true)}
         onToggleManager={() => setShowManager(v => !v)}
-        extra={<><TechDocCsvImport onImported={list.refresh} /><HelpButton section="techdocs" className="rounded-md border border-slate-200 px-2.5 py-1 text-[12px] text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" /></>}
+        extra={<><TechDocCsvImport onImported={list.refresh} /><HelpButton section="techdocs" className={TD_BTN} /></>}
       />
 
       {showManager && (
-        <div className="shrink-0 border-b border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <TechDocCategoryManager
-            onClose={() => setShowManager(false)}
-            onSaved={() => { setShowManager(false); list.refresh(); }}
-          />
+        <div className="sw-print-hide shrink-0 border-b border-slate-200/90 bg-slate-50/90 px-4 py-3 dark:border-slate-700/85 dark:bg-slate-900/95 v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)]">
+          <TechDocCategoryManager onClose={() => setShowManager(false)} onSaved={list.refresh} />
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="w-48 shrink-0 border-r border-slate-200 dark:border-slate-800">
-          <TechDocCategoryTree
-            categories={list.categories}
-            selectedProjectCode={list.selectedProjectCode}
-            selectedCategoryCode={list.selectedCategoryCode}
-            onSelectCategory={handleSelectCategory}
-          />
-        </aside>
+      {sets ? <ChangeSetsView ws={ws} switcher={switcher} categoryName={catName} onOpenDoc={openDoc} /> : (
+        <div className="sw-td-body flex min-h-0 flex-1">
+          <aside className="sw-print-hide flex w-48 shrink-0 flex-col border-r border-slate-200/90 bg-slate-50/75 dark:border-slate-700/85 dark:bg-[#0f172a] v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)]">
+            {switcher}
+            <div className="min-h-0 flex-1">
+              <TechDocCategoryTree
+                categories={list.categories}
+                selectedProjectCode={list.selectedProjectCode}
+                selectedCategoryCode={list.selectedCategoryCode}
+                onSelectCategory={handleSelectCategory}
+              />
+            </div>
+          </aside>
 
-        <section style={{ width: listWidth }} className="flex shrink-0 flex-col bg-white dark:bg-slate-900" aria-label="문서 목록">
-          <div className="flex h-9 shrink-0 items-center border-b border-slate-200 px-3 text-[12px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            <span className="font-semibold text-slate-700 dark:text-slate-200">{list.total.toLocaleString()}</span>건
-          </div>
-          <div className="min-h-0 flex-1">
+          <section style={{ width: listWidth }} className="sw-print-hide flex shrink-0 flex-col bg-white dark:bg-slate-900 v2:bg-[var(--v2-panel)]" aria-label="문서 목록">
             <TechDocTable
               items={list.items}
               total={list.total}
@@ -153,60 +143,34 @@ export function TechDocsPopupPage() {
               onSelectDoc={handleSelectDoc}
               onToggleSelect={sel.toggle}
               onSelectAll={sel.toggleAll}
-              onPageChange={handlePageChange}
+              onPageChange={p => { list.setPage(p); sel.clear(); }}
             />
+          </section>
+
+          <div role="separator" aria-orientation="vertical" aria-label="목록 너비 조절" onMouseDown={startDrag}
+            className="sw-print-hide group relative z-10 -mx-[2px] w-[5px] shrink-0 cursor-col-resize select-none">
+            <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-slate-200/90 transition-all group-hover:w-[3px] group-hover:bg-blue-500 dark:bg-slate-700/85 dark:group-hover:bg-sky-400 v2:bg-[var(--v2-line)] v2:group-hover:bg-[var(--v2-accent)]" />
           </div>
-        </section>
 
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="목록 너비 조절"
-          onMouseDown={startDrag}
-          className="w-1 shrink-0 cursor-col-resize bg-slate-200 transition-colors hover:bg-sky-400 dark:bg-slate-800 dark:hover:bg-sky-500"
-        />
+          <main className="sw-td-main flex min-w-0 flex-1 flex-col bg-white dark:bg-slate-900 v2:bg-[var(--v2-panel)]">
+            <TechDocPaneHeader mode={detail.mode} hasDoc={!!detail.docDetail} canEdit={canEditDoc} saving={detail.isLoading}
+              pendingImages={pendingImageCount} canSave={!!detail.formData.title.trim()} onPrint={() => window.print()}
+              onEdit={detail.startEdit} onDelete={() => void handleDelete()} onCancel={handleCancelEdit} onSave={() => void handleSave()} />
+            {isFormMode ? (
+              <TechDocForm key={`form-${detail.selectedDocId ?? 'new'}`} formData={detail.formData} categories={list.categories}
+                isLoading={detail.isLoading} docId={detail.docDetail?.id} attachments={detail.docDetail?.attachments}
+                pendingFiles={pendingFiles} onUploadAttachment={detail.uploadAttachment} onDeleteAttachment={detail.deleteAttachment}
+                onChangeField={handleChangeField} onPendingFilesChange={setPendingFiles} onPendingImageCountChange={setPendingImageCount} />
+            ) : (
+              <TechDocDetailPanel doc={detail.docDetail} isLoading={detail.isLoading} categories={list.categories}
+                onUploadAttachment={detail.uploadAttachment} onDeleteAttachment={detail.deleteAttachment}
+                onOpenSet={id => ws.openSet(id)} onCreateSet={docId => ws.startCreate(docId)} />
+            )}
+          </main>
+        </div>
+      )}
 
-        <main className="flex min-w-0 flex-1 flex-col bg-white dark:bg-slate-900">
-          <TechDocPaneHeader
-            mode={detail.mode}
-            hasDoc={!!detail.docDetail}
-            canEdit={canEditDoc}
-            saving={detail.isLoading}
-            pendingImages={pendingImageCount}
-            canSave={!!detail.formData.title.trim()}
-            onEdit={detail.startEdit}
-            onDelete={() => void handleDelete()}
-            onCancel={handleCancelEdit}
-            onSave={() => void handleSave()}
-          />
-          {isFormMode ? (
-            <TechDocForm
-              key={`form-${detail.selectedDocId ?? 'new'}`}
-              formData={detail.formData}
-              categories={list.categories}
-              isLoading={detail.isLoading}
-              docId={detail.docDetail?.id}
-              attachments={detail.docDetail?.attachments}
-              pendingFiles={pendingFiles}
-              onUploadAttachment={detail.uploadAttachment}
-              onDeleteAttachment={detail.deleteAttachment}
-              onChangeField={handleChangeField}
-              onPendingFilesChange={setPendingFiles}
-              onPendingImageCountChange={setPendingImageCount}
-            />
-          ) : (
-            <TechDocDetailPanel
-              doc={detail.docDetail}
-              isLoading={detail.isLoading}
-              categories={list.categories}
-              onUploadAttachment={detail.uploadAttachment}
-              onDeleteAttachment={detail.deleteAttachment}
-            />
-          )}
-        </main>
-      </div>
-
-      <ToastContainer />
+      <div className="sw-print-hide"><ToastContainer /></div>
 
       {showBulkMove && (
         <TechDocBulkMoveModal

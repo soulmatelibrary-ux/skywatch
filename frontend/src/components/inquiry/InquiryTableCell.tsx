@@ -89,16 +89,18 @@ export function InquiryTableCell({
     if (field === 'status') {
       const statusLabel = STATUS_LABELS[String(value)] || String(value);
       const color = STATUS_COLORS[String(value)] || 'gray';
-      const colorMap: Record<string, string> = {
-        green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
-        blue: 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200',
-        purple: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-200',
-        orange: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-200',
-        yellow: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200',
-        gray: 'bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-200',
+      const colorMap: Record<string, { pill: string; dot: string }> = {
+        green: { pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/90 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/35', dot: 'bg-emerald-500 dark:bg-emerald-400' },
+        blue: { pill: 'bg-sky-50 text-sky-800 border-sky-200/90 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-400/35', dot: 'bg-sky-500 dark:bg-sky-400' },
+        purple: { pill: 'bg-violet-50 text-violet-700 border-violet-200/90 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-400/35', dot: 'bg-violet-500 dark:bg-violet-400' },
+        orange: { pill: 'bg-orange-50 text-orange-700 border-orange-200/90 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-400/35', dot: 'bg-orange-500 dark:bg-orange-400' },
+        yellow: { pill: 'bg-amber-50 text-amber-800 border-amber-200/90 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/35', dot: 'bg-amber-500 dark:bg-amber-400' },
+        gray: { pill: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700', dot: 'bg-slate-400 dark:bg-slate-500' },
       };
+      const st = colorMap[color] || colorMap.gray;
       return (
-        <span className={`inline-block whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${colorMap[color] || colorMap.gray}`}>
+        <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${st.pill}`}>
+          <span className={`h-[5px] w-[5px] rounded-full shrink-0 ${st.dot}`} />
           {statusLabel}
         </span>
       );

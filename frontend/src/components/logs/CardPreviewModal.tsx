@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cardApi } from '../../services/api/logApi';
+import { useEscLayer } from '../../hooks/useEscLayer';
 import { openLogPopup } from '../../utils/openLogPopup';
 import { CardAttachSection } from './CardAttachSection';
 import type { CardChainNode, LogCard } from '../../types/log';
@@ -168,16 +169,11 @@ export function CardPreviewModal({ cardId, onClose }: Props) {
     return () => el.removeEventListener('click', handler);
   }, [card]);
 
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (chainCards !== null) setChainCards(null);
-        else onClose();
-      }
-    };
-    document.addEventListener('keydown', h);
-    return () => document.removeEventListener('keydown', h);
-  }, [onClose, chainCards]);
+  // Esc 는 이 창(체인 펼침이면 체인)만 닫고 뒤 일지 창은 남긴다
+  useEscLayer(() => {
+    if (chainCards !== null) setChainCards(null);
+    else onClose();
+  });
 
   async function toggleChain() {
     if (chainCards !== null) { setChainCards(null); return; }

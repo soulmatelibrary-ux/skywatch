@@ -1,3 +1,5 @@
+import type { WeatherEntry, WeatherInherited } from './shiftLog';
+
 export type ShiftType = '주간' | '야간' | '주야' | '비번' | '휴가' | '공지';
 
 export interface User {
@@ -86,6 +88,10 @@ export interface LogDetail extends Log {
   has_acked: boolean;
   cards: LogCard[];
   participants: LogParticipant[];
+  /** 근무 날씨 (작업 018) */
+  weather?: WeatherEntry[];
+  /** 야간에 자기 날씨가 없을 때 같은 날 주간의 마지막 날씨 (작업 023) */
+  inherited?: WeatherInherited | null;
 }
 
 export interface ReactionGroup {

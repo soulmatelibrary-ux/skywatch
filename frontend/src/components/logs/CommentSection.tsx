@@ -82,7 +82,7 @@ export function CommentSection({
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-0">
                             <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-100">{reply.author_name ?? '-'}</span>
-                            <span className="text-[10px] text-slate-400 dark:text-slate-500">{formatDateTimeISO(reply.created_at)}</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400">{formatDateTimeISO(reply.created_at)}</span>
                           </div>
                           <div className="text-[12px] text-slate-700 whitespace-pre-wrap leading-[1.15] dark:text-slate-200">{reply.body}</div>
                         </div>
@@ -92,7 +92,7 @@ export function CommentSection({
                 )}
               </div>
             ))}
-            {visibleComments.length === 0 && <p className="text-[12px] text-slate-400 dark:text-slate-500">아직 댓글이 없습니다.</p>}
+            {visibleComments.length === 0 && <p className="text-[12px] text-slate-500 dark:text-slate-400">아직 댓글이 없습니다.</p>}
           </div>
 
           <div className="flex items-start gap-2 border-t border-slate-100 pt-2 dark:border-slate-700">
@@ -103,29 +103,32 @@ export function CommentSection({
               {replyToId !== null && (
                 <div className="flex items-center gap-1.5 mb-1.5 text-[11px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg dark:bg-cyan-500/15 dark:text-cyan-200">
                   <span>{replyToName}에게 답글</span>
-                  <button onClick={onCancelReply} className="ml-auto text-slate-400 hover:text-slate-600 text-[12px] dark:text-slate-300 dark:hover:text-slate-100">×</button>
+                  <button onClick={onCancelReply} className="ml-auto text-slate-500 hover:text-slate-700 text-[12px] dark:text-slate-300 dark:hover:text-slate-100">×</button>
                 </div>
               )}
-              <div className="flex items-stretch gap-2">
+              <div className="flex items-center gap-2">
                 <textarea
                   value={text}
                   onChange={e => setText(e.target.value)}
                   rows={1}
-                  placeholder="댓글을 입력하세요. (@사용자명으로 멘션 가능)"
+                  placeholder="댓글을 입력하세요. (@사용자명으로 멘션 가능, Shift+Enter 등록)"
                   onKeyDown={e => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); handleSubmit(); } }}
-                  className="flex-1 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-cyan-400"
+                  className="flex-1 min-h-[34px] border border-slate-200 rounded-lg px-3 py-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-400/40 resize-none bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:ring-cyan-400/40"
                 />
+                {(text.trim().length > 0 || replyToId !== null) && (
+                  <button
+                    onClick={() => { setText(''); onCancelReply(); }}
+                    className="shrink-0 inline-flex h-[34px] min-w-[58px] items-center justify-center px-3 border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 rounded-lg text-[12px] font-semibold transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    취소
+                  </button>
+                )}
                 <button
                   onClick={handleSubmit}
                   disabled={isSubmitting || !text.trim()}
-                  className="shrink-0 min-w-[68px] px-3 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-[12px] font-medium transition dark:bg-cyan-600 dark:hover:bg-cyan-500"
+                  className="shrink-0 inline-flex h-[34px] min-w-[68px] items-center justify-center px-3.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white rounded-lg text-[12.5px] font-semibold transition dark:bg-cyan-700 dark:hover:bg-cyan-600 v2:bg-[var(--v2-accent)] v2:text-[var(--v2-accent-text)]"
                 >
                   등록
-                </button>
-              </div>
-              <div className="flex items-center justify-end mt-1">
-                <button onClick={() => { setText(''); onCancelReply(); }} className="px-2 py-1 text-[12px] text-slate-500 hover:text-slate-700 transition dark:text-slate-400 dark:hover:text-slate-200">
-                  취소
                 </button>
               </div>
             </div>

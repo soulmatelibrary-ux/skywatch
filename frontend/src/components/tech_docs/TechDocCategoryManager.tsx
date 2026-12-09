@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { techDocsApi } from '../../services/api/techDocsApi';
 import type { Category } from '../../types/techDoc';
+import { TD_BTN_MD, TD_INPUT_SM, TD_PRIMARY_MD } from './tdStyles';
 
 interface Props {
   onClose: () => void;
@@ -11,6 +12,9 @@ interface EditRow extends Category {
   _dirty?: boolean;
   _new?: boolean;
 }
+
+const CELL_INPUT = TD_INPUT_SM;
+const TH = 'px-3 py-2 text-left text-[12px] font-semibold text-slate-600 dark:text-slate-300 v2:text-[var(--v2-muted)]';
 
 export function TechDocCategoryManager({ onClose, onSaved }: Props) {
   const [rows, setRows] = useState<EditRow[]>([]);
@@ -40,28 +44,36 @@ export function TechDocCategoryManager({ onClose, onSaved }: Props) {
   const saveAll = async () => {
     setSaving(true);
     const errors: string[] = [];
+    // 성공한 줄만 저장됨 표시(새 줄은 서버 id 로 교체) — 실패 후 다시 저장해도 중복 생성되지 않게. 아무것도 안 적은 새 줄은 버린다.
+    const done = new Map<number, Category | null>();
     try {
       for (const row of rows) {
         if (!row._dirty) continue;
         try {
           if (row._new) {
+            if (!row.project_code && !row.category_code && !row.name) { done.set(row.id, null); continue; }
             if (!row.project_code || !row.category_code || !row.name) {
-              errors.push(`새 카테고리: 프로젝트/코드/이름 필수`);
+              errors.push('새 카테고리: 프로젝트/코드/이름 필수');
               continue;
             }
-            await techDocsApi.createCategory({ project_code: row.project_code, category_code: row.category_code, name: row.name, sort_order: row.sort_order });
+            const r = await techDocsApi.createCategory({ project_code: row.project_code, category_code: row.category_code, name: row.name, sort_order: row.sort_order });
+            done.set(row.id, r.data.data);
           } else {
-            await techDocsApi.updateCategory(row.id, { name: row.name, sort_order: row.sort_order, is_active: row.is_active });
+            const r = await techDocsApi.updateCategory(row.id, { name: row.name, sort_order: row.sort_order, is_active: row.is_active });
+            done.set(row.id, r.data.data);
           }
         } catch {
           errors.push(`"${row.name || row.category_code}" 저장 실패`);
         }
       }
-      if (errors.length > 0) {
-        alert(`일부 항목 저장 실패:\n${errors.join('\n')}`);
-      }
-      onSaved();
-      if (errors.length === 0) onClose();
+      setRows(prev => prev.flatMap(r => {
+        if (!done.has(r.id)) return [r];
+        const saved = done.get(r.id);
+        return saved ? [{ ...saved, _dirty: false, _new: false }] : [];
+      }));
+      if (done.size > 0) onSaved();
+      if (errors.length > 0) alert(`일부 항목 저장 실패:\n${errors.join('\n')}`);
+      else onClose();
     } finally {
       setSaving(false);
     }
@@ -69,54 +81,54 @@ export function TechDocCategoryManager({ onClose, onSaved }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-auto max-h-72 border border-slate-200 rounded dark:border-slate-700">
-        <table className="w-full text-xs">
-          <thead className="bg-slate-50 sticky top-0 dark:bg-slate-800/60">
+      <div className="max-h-72 overflow-auto rounded-xl border border-slate-200/90 bg-white dark:border-slate-700/85 dark:bg-slate-900 v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
+        <table className="w-full border-collapse text-[12.5px]">
+          <thead className="sticky top-0 z-[1] border-b border-slate-200/90 bg-slate-50/95 dark:border-slate-700/90 dark:bg-slate-800/90 v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)]">
             <tr>
-              <th className="px-2 py-1 text-left">프로젝트</th>
-              <th className="px-2 py-1 text-left">코드</th>
-              <th className="px-2 py-1 text-left">이름</th>
-              <th className="px-2 py-1 text-center w-14">순서</th>
-              <th className="px-2 py-1 text-center w-10">활성</th>
-              <th className="px-2 py-1 w-8"></th>
+              <th className={TH}>프로젝트</th>
+              <th className={TH}>코드</th>
+              <th className={TH}>이름</th>
+              <th className={`${TH} w-20 text-center`}>순서</th>
+              <th className={`${TH} w-14 text-center`}>활성</th>
+              <th className={`${TH} w-12 text-center`}><span className="sr-only">삭제</span></th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {rows.map(row => (
-              <tr key={row.id} className={`border-t border-slate-100 dark:border-slate-800 ${!row.is_active ? 'opacity-50' : ''}`}>
-                <td className="px-2 py-0.5">
+              <tr key={row.id} className={!row.is_active ? 'opacity-50' : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50'}>
+                <td className="px-3 py-1">
                   {row._new
-                    ? <input className="w-full border rounded px-1 text-xs dark:bg-slate-800 dark:border-slate-700" value={row.project_code} onChange={e => update(row.id, 'project_code', e.target.value)} />
-                    : <span className="text-slate-600">{row.project_code}</span>}
+                    ? <input className={`${CELL_INPUT} w-full`} value={row.project_code} onChange={e => update(row.id, 'project_code', e.target.value)} />
+                    : <span className="font-medium text-slate-700 dark:text-slate-300">{row.project_code}</span>}
                 </td>
-                <td className="px-2 py-0.5">
+                <td className="px-3 py-1">
                   {row._new
-                    ? <input className="w-full border rounded px-1 text-xs dark:bg-slate-800 dark:border-slate-700" value={row.category_code} onChange={e => update(row.id, 'category_code', e.target.value)} />
-                    : <span className="text-slate-600">{row.category_code}</span>}
+                    ? <input className={`${CELL_INPUT} w-full`} value={row.category_code} onChange={e => update(row.id, 'category_code', e.target.value)} />
+                    : <span className="tabular-nums text-slate-600 dark:text-slate-300">{row.category_code}</span>}
                 </td>
-                <td className="px-2 py-0.5">
-                  <input className="w-full border border-slate-200 rounded px-1 text-xs bg-white dark:bg-slate-800 dark:border-slate-700" value={row.name} onChange={e => update(row.id, 'name', e.target.value)} />
+                <td className="px-3 py-1">
+                  <input className={`${CELL_INPUT} w-full`} value={row.name} onChange={e => update(row.id, 'name', e.target.value)} />
                 </td>
-                <td className="px-2 py-0.5 text-center">
-                  <input type="number" className="w-12 border border-slate-200 rounded px-1 text-xs text-center bg-white dark:bg-slate-800 dark:border-slate-700" value={row.sort_order} onChange={e => update(row.id, 'sort_order', Number(e.target.value))} />
+                <td className="px-3 py-1 text-center">
+                  <input type="number" className={`${CELL_INPUT} w-14 text-center tabular-nums`} value={row.sort_order} onChange={e => update(row.id, 'sort_order', Number(e.target.value))} />
                 </td>
-                <td className="px-2 py-0.5 text-center">
-                  <input type="checkbox" checked={row.is_active} onChange={e => update(row.id, 'is_active', e.target.checked)} />
+                <td className="px-3 py-1 text-center">
+                  <input type="checkbox" className="h-3.5 w-3.5 accent-blue-600" checked={row.is_active} onChange={e => update(row.id, 'is_active', e.target.checked)} />
                 </td>
-                <td className="px-2 py-0.5 text-center">
-                  <button onClick={() => deactivate(row.id)} className="text-red-500 hover:text-red-700 text-xs">✕</button>
+                <td className="px-3 py-1 text-center">
+                  <button type="button" onClick={() => void deactivate(row.id)} className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/15 dark:hover:text-red-300">✕</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <div className="flex justify-between">
-        <button onClick={addRow} className="px-3 py-1 text-xs bg-slate-100 rounded hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">+ 추가</button>
+      <div className="flex items-center justify-between">
+        <button type="button" onClick={addRow} className={TD_BTN_MD}>+ 분류 추가</button>
         <div className="flex gap-2">
-          <button onClick={onClose} className="px-3 py-1 text-xs border border-slate-300 rounded hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800">닫기</button>
-          <button onClick={saveAll} disabled={saving} className="px-3 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">
-            {saving ? '저장 중...' : '저장'}
+          <button type="button" onClick={onClose} className={TD_BTN_MD}>닫기</button>
+          <button type="button" onClick={() => void saveAll()} disabled={saving} className={TD_PRIMARY_MD}>
+            {saving ? '저장 중…' : '저장'}
           </button>
         </div>
       </div>

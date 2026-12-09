@@ -1,6 +1,7 @@
 // 참고 일지 패널의 카드 미리보기 창 — 내용 복사 / 링크 추가(편집기가 없으면 링크 복사)
 import { useMemo } from 'react';
 import DOMPurify from 'dompurify';
+import { useEscLayer } from '../../hooks/useEscLayer';
 import type { LogCard, LogDetail } from '../../types/log';
 import { V2_OUTLINE, V2_PRIMARY } from '../common/v2Styles';
 import { STATUS_CLS, STATUS_LABEL } from './LogRefShared';
@@ -18,13 +19,16 @@ interface Props {
 function highlightKeyword(html: string, keyword: string): string {
   if (!keyword.trim()) return html;
   const regex = new RegExp(`(${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-  return html.replace(regex, '<mark class="bg-yellow-300 text-slate-900 rounded px-0.5 font-semibold">$1</mark>');
+  // 태그 안(속성값 — 코드 칸 단추의 aria-label 등)은 건드리지 않고 글자 부분에만 표시한다 (작업 028)
+  return html.replace(/(<[^>]*>)|([^<]+)/g, (_m, tag: string | undefined, text: string | undefined) => tag
+    ?? (text ?? '').replace(regex, '<mark class="bg-yellow-300 text-slate-900 rounded px-0.5 font-semibold">$1</mark>'));
 }
 
 const FOCUS = 'v2:focus-visible:ring-2 v2:focus-visible:ring-[var(--v2-accent)] v2:focus-visible:outline-none';
 
 export function LogRefCardModal({ target, hasEditor, onCopy, onAddLink, onClose }: Props) {
   const { log, card, searchKeyword } = target;
+  useEscLayer(onClose);   // 이 미리보기만 닫고 참고 일지 패널은 남긴다 (작업 023)
   const html = useMemo(() => {
     if (!card.content) return '';
     const sanitized = DOMPurify.sanitize(card.content);

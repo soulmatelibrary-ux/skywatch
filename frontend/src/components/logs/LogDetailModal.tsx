@@ -10,6 +10,7 @@ import { useCardStatuses } from '../../hooks/useCardStatuses';
 import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
 import { useDraggableResizable } from '../../hooks/useDraggableResizable';
+import { useEscLayer } from '../../hooks/useEscLayer';
 import type { ResizeDir } from '../../hooks/useDraggableResizable';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { PasswordConfirmModal } from './PasswordConfirmModal';
@@ -182,19 +183,15 @@ export function LogDetailModal({ logId, initialCardId, initialCommentId, onClose
     }).catch(() => setLinkedCards([]));
   }, [logId]);
 
-  useEffect(() => {
-    if (!logId) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (editingId !== null) {
-        setShowUnsavedConfirm(true);
-      } else {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [logId, editingId, onClose]);
+  // Esc 1번 = 맨 위 창 하나 (작업 023): 이 창도 Esc 쌓기에 들어가 위에 뜬 카드 미리보기·링크 체인·참고 일지·안쪽 일지 창이 먼저 받는다.
+  // 이 창 안의 확인창은 여기서 닫고, 문의등록 창은 입력을 잃지 않게 Esc 로 닫지 않는다. 카드 수정 중이면 저장 안 함 확인.
+  useEscLayer(() => {
+    if (showUnsavedConfirm) { setShowUnsavedConfirm(false); return; }
+    if (showDeleteConfirm) { setShowDeleteConfirm(false); return; }
+    if (referencedLogId !== null || inquiryModalState) return;
+    if (editingId !== null) setShowUnsavedConfirm(true);
+    else onClose();
+  }, !!logId);
 
   const handleRequestClose = useCallback(() => {
     if (editingId !== null) {
@@ -260,17 +257,27 @@ export function LogDetailModal({ logId, initialCardId, initialCommentId, onClose
   // 모달 언마운트 시 에디터 참조 해제
   useEffect(() => () => setReferenceEditor(null), [setReferenceEditor]);
 
+  // 처음 연 카드·댓글로 한 번만 이동·강조한다(댓글 달기·상태 바꾸기로 detail·comments 가 바뀌어도 다시 하지 않음)
+  const jumpedRef = useRef('');
+  const jumpClearRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(jumpClearRef.current), []);
   useEffect(() => {
     if (!detail || (!initialCardId && !initialCommentId)) return;
+    const jumpKey = `${logId}|${initialCardId ?? ''}|${initialCommentId ?? ''}`;
+    if (jumpedRef.current === jumpKey) return;
     const targetId = initialCardId ? `log-card-${initialCardId}` : `log-comment-${initialCommentId}`;
     const timer = window.setTimeout(() => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const el = document.getElementById(targetId);
+      if (!el) return;   // 댓글이 아직 그려지지 않았으면 다음 갱신 때 다시
+      jumpedRef.current = jumpKey;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setFocusedCardId(initialCardId ?? null);
       setFocusedCommentId(initialCommentId ?? null);
+      window.clearTimeout(jumpClearRef.current);
+      jumpClearRef.current = window.setTimeout(() => { setFocusedCardId(null); setFocusedCommentId(null); }, 3000);
     }, 80);
-    const clear = window.setTimeout(() => { setFocusedCardId(null); setFocusedCommentId(null); }, 3000);
-    return () => { window.clearTimeout(timer); window.clearTimeout(clear); };
-  }, [detail, comments, initialCardId, initialCommentId]);
+    return () => window.clearTimeout(timer);
+  }, [detail, comments, logId, initialCardId, initialCommentId]);
 
   const nonAdminReadCount = useMemo(() => {
     if (!readStatus) return detail?.is_read ? 1 : 0;
@@ -395,56 +402,88 @@ export function LogDetailModal({ logId, initialCardId, initialCommentId, onClose
                     </div>
 
                     <div>
-                      <h3 className="text-[14px] font-bold text-slate-700 mb-3 dark:text-slate-200">일지 카드</h3>
-                      <div className="space-y-6">
-                        {detail.cards.length === 0 && (
-                          <p className="text-[14px] text-slate-400 text-center py-6">카드가 없습니다.</p>
-                        )}
-                        {detail.cards.map(card => (
-                          <div id={`log-card-${card.id}`} key={card.id} className={`scroll-mt-6 space-y-2 rounded-xl transition ${focusedCardId === card.id ? 'ring-4 ring-amber-300/80' : ''}`}>
-                            {detail.title?.trim() && detail.title.trim() === card.title.trim() && (
-                              <div className="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-700 dark:border-orange-400/40 dark:bg-orange-500/10 dark:text-orange-200">
-                                대표카드
-                              </div>
-                            )}
-                            <LogCardItem
-                              card={card}
-                              categories={categories}
-                              statuses={statuses}
-                              canEdit={!!currentUser}
-                              onStatusChange={updateCardStatus}
-                              onDelete={handleCardDelete}
-                              editingId={editingId}
-                              isEditSubmitting={isEditSubmitting}
-                              onStartEdit={startEdit}
-                              onCancelEdit={cancelEdit}
-                              onSaveEdit={saveEdit}
-                              onRegisterSave={registerSave}
-                              onEditorReady={registerCardEditor}
-                              onRegisterHandlers={registerCardHandlers}
-                              logDate={detail.date}
-                              onRegisterInquiry={() => setInquiryModalState({ card, logDate: detail.date })}
-                              onLogLinkClick={setReferencedLogId}
-                              onCarryOver={handleCarryOver}
-                            />
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="h-[8px] w-[8px] rounded-xs bg-blue-600 dark:bg-sky-400 v2:bg-[var(--v2-accent)]" />
+                          <h3 className="text-[14.5px] font-bold text-slate-800 dark:text-slate-100">일지 카드</h3>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11.5px] font-bold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {detail.cards.length}
+                          </span>
+                        </div>
+                        {detail.cards.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                            {statuses
+                              .map(s => ({ ...s, cnt: detail.cards.filter(c => c.status === s.key).length }))
+                              .filter(s => s.cnt > 0)
+                              .map(s => (
+                                <span
+                                  key={s.key}
+                                  className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-0.5 font-semibold text-slate-600 tabular-nums dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300"
+                                >
+                                  <span className="h-[6px] w-[6px] rounded-full shrink-0" style={{ backgroundColor: s.color ?? '#64748b' }} />
+                                  {s.label} <b className="text-slate-900 dark:text-slate-100">{s.cnt}</b>
+                                </span>
+                              ))}
                           </div>
-                        ))}
+                        )}
+                      </div>
+                      <div className="space-y-3.5">
+                        {detail.cards.length === 0 && (
+                          <p className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-[14px] text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                            등록된 카드가 없습니다.
+                          </p>
+                        )}
+                        {detail.cards.map((card, idx) => {
+                          const isRep = Boolean(detail.title?.trim() && detail.title.trim() === card.title.trim());
+                          return (
+                            <div id={`log-card-${card.id}`} key={card.id} className={`scroll-mt-6 rounded-xl transition ${focusedCardId === card.id ? 'ring-4 ring-amber-300/80' : ''}`}>
+                              <LogCardItem
+                                card={card}
+                                index={idx + 1}
+                                isRepresentative={isRep}
+                                categories={categories}
+                                statuses={statuses}
+                                canEdit={!!currentUser}
+                                onStatusChange={updateCardStatus}
+                                onDelete={handleCardDelete}
+                                editingId={editingId}
+                                isEditSubmitting={isEditSubmitting}
+                                onStartEdit={startEdit}
+                                onCancelEdit={cancelEdit}
+                                onSaveEdit={saveEdit}
+                                onRegisterSave={registerSave}
+                                onEditorReady={registerCardEditor}
+                                onRegisterHandlers={registerCardHandlers}
+                                logDate={detail.date}
+                                onRegisterInquiry={() => setInquiryModalState({ card, logDate: detail.date })}
+                                onLogLinkClick={setReferencedLogId}
+                                onCarryOver={handleCarryOver}
+                              />
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
 
                     {linkedCards.length > 0 && (
                       <div className="border-t border-slate-200 pt-4 dark:border-slate-700">
-                        <h3 className="text-[14px] font-bold text-slate-700 mb-3 dark:text-slate-200">연결된 카드</h3>
-                        <div className="space-y-4">
+                        <div className="mb-3 flex items-center gap-2">
+                          <span className="h-[8px] w-[8px] rounded-xs bg-amber-500 dark:bg-amber-400" />
+                          <h3 className="text-[14.5px] font-bold text-slate-800 dark:text-slate-100">연결된 카드</h3>
+                          <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11.5px] font-bold tabular-nums text-amber-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300">
+                            {linkedCards.length}
+                          </span>
+                        </div>
+                        <div className="space-y-3">
                           {linkedCards.map(linked => (
-                            <div key={linked.card_id} className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/40 dark:bg-amber-950/20">
-                              <div className="font-semibold text-slate-800 text-[14px] mb-2 dark:text-slate-100">{linked.card_title}</div>
-                              <div className="space-y-2">
+                            <div key={linked.card_id} className="rounded-xl border border-amber-200/90 bg-amber-50/55 p-3.5 dark:border-amber-500/30 dark:bg-amber-500/10">
+                              <div className="font-bold text-slate-800 text-[13.5px] mb-2 dark:text-slate-100">{linked.card_title}</div>
+                              <div className="space-y-1.5">
                                 {linked.linked_cards.map(target => (
-                                  <div key={target.card_id} className="flex items-start gap-2 text-[13px] p-2 bg-white rounded border border-amber-100 dark:bg-slate-900 dark:border-amber-900/30">
-                                    <span className="text-amber-600 shrink-0">•</span>
+                                  <div key={target.card_id} className="flex items-start gap-2 text-[13px] px-3 py-2 bg-white rounded-lg border border-amber-200/70 dark:bg-slate-900 dark:border-slate-700">
+                                    <span className="mt-1.5 h-[6px] w-[6px] rounded-full bg-amber-500 shrink-0" />
                                     <div className="flex-1 min-w-0">
-                                      <div className="font-medium text-slate-800 dark:text-slate-100">{target.card_title}</div>
+                                      <div className="font-semibold text-slate-800 dark:text-slate-100">{target.card_title}</div>
                                       <div className="text-[12px] text-slate-500 dark:text-slate-400">{target.log_date} · {target.log_title || '(제목 없음)'}</div>
                                     </div>
                                   </div>

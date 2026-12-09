@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { ShiftHistoryItem } from '../../types/shiftLog';
 import { currentShift, dayLabel } from '../../utils/shiftText';
+import { weatherLabel } from '../../utils/weatherCodes';
 import { V2_INPUT, V2_PANEL, V2_SHIFT_BAND } from '../common/v2Styles';
+import { FxIcon } from '../fx/FxIcons';
 import { ShiftChip } from './ShiftBadges';
 
 interface Props {
@@ -73,6 +75,11 @@ export function ShiftHistoryList({ items, selected, mine, canMore, isLoading, on
                 </div>
                 <div className="truncate text-[12px] text-slate-500">{i.worker_names.join('·')}</div>
               </div>
+              {i.weather_code && <span role="img" aria-label={`날씨 ${weatherLabel(i.weather_code)}`} title={`날씨: ${weatherLabel(i.weather_code)}`} className="shrink-0"><FxIcon code={i.weather_code} size={16} /></span>}
+              {!i.weather_code && i.inherited_code && (
+                <span role="img" aria-label={`날씨 ${weatherLabel(i.inherited_code)}, 주간에서 이어짐`} title={`날씨: ${weatherLabel(i.inherited_code)} (주간에서 이어짐)`}
+                  className="shrink-0 opacity-60"><FxIcon code={i.inherited_code} size={16} /></span>
+              )}
               <span className="shrink-0 whitespace-nowrap text-[12px] text-slate-400">{i.card_count}장{i.memo_count ? ` · 전달 ${i.memo_count}` : ''}</span>
             </button>
           );

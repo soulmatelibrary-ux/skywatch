@@ -33,6 +33,11 @@ export function usePrVerification(batchId: number, onChanged: () => void) {
     return '검증 결과를 저장하고 보고서를 만들었습니다';
   }, '저장에 실패했습니다');
 
+  const saveCover = (verificationId: number, html: string | null) => run(async () => {
+    await prBatchApi.updateCoverResult(verificationId, html);
+    return '첫 장 검증결과를 저장하고 보고서를 다시 만들었습니다';
+  }, '저장에 실패했습니다');
+
   const remove = (verificationId: number) => run(async () => {
     await prBatchApi.deleteVerification(verificationId);
     return '검증 기록과 보고서를 삭제했습니다';
@@ -54,5 +59,5 @@ export function usePrVerification(batchId: number, onChanged: () => void) {
     }
   }, [addToast]);
 
-  return { working, save, remove, uploadWorkbook, loadDetail };
+  return { working, save, saveCover, remove, uploadWorkbook, loadDetail };
 }

@@ -1,11 +1,13 @@
 // 일지 작성/수정 모달 — LogDetailHeader 스타일 오렌지 헤더 + 단일 컬럼 레이아웃
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLogWrite } from '../../hooks/useLogWrite';
 import { useCategories } from '../../hooks/useCategories';
 import { useCardStatuses } from '../../hooks/useCardStatuses';
 import { useDraggableResizable } from '../../hooks/useDraggableResizable';
+import { useEscLayer } from '../../hooks/useEscLayer';
 import { useComments } from '../../hooks/useComments';
 import { useWorkerData } from '../../hooks/useWorkerData';
+import { savePendingWeather } from '../../hooks/useShiftWeather';
 import { logApi } from '../../services/api/logApi';
 import { attachmentApi } from '../../services/api/attachmentApi';
 import { usersApi } from '../../services/api/usersApi';
@@ -24,6 +26,7 @@ import { LogWriteMeta } from './LogWriteMeta';
 import { ReadStatusPanel } from './ReadStatusPanel';
 import { ToastContainer } from '../common/Toast';
 import type { LogDetail, ReadStatus } from '../../types/log';
+import type { ShiftType as WorkShift } from '../../types/shiftLog';
 import type { Editor } from '@tiptap/core';
 
 const LOG_WRITE_MODAL_SIZE = { width: 1200, height: 820 };
@@ -72,6 +75,8 @@ export function LogWriteModal({ editTarget, logId = null, onClose, onSaved, onDe
   const [activeCardKey, setActiveCardKey] = useState<string | null>(null);
   const editorRefs = useRef<Map<string, Editor | null>>(new Map());
   const savedOkRef = useRef(false);
+  const weatherPending = useRef<string[]>([]);   // 새 일지에서 고른 날씨 (작업 018)
+  const onWeatherPending = useCallback((codes: string[]) => { weatherPending.current = codes; }, []);
   const [activeEditor, setActiveEditor] = useState<Editor | null>(null);
   const activeCardIdx = activeCardKey ? cards.findIndex(c => c._key === activeCardKey) : -1;
   const [pendingFilesMap, setPendingFilesMap] = useState<Record<string, File[]>>({});
@@ -190,13 +195,12 @@ export function LogWriteModal({ editTarget, logId = null, onClose, onSaved, onDe
 
   useEffect(() => { setTagsInput((tags ?? []).join(', ')); }, [tags]);
 
-  useEffect(() => {
-    if (isNewLogWriteMode) return;
-    if (chainModal || linkViewModal || showDeleteConfirm) return;
-    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', h);
-    return () => document.removeEventListener('keydown', h);
-  }, [isNewLogWriteMode, chainModal, linkViewModal, showDeleteConfirm, onClose]);
+  // Esc 쌓기 (작업 023): 위에 뜬 창이 먼저 받는다. 참고일지 창이 떠 있으면 수정 창은 Esc 로 닫지 않는다(내용 보호 — 참고일지는 그 창 안에서 Esc)
+  useEscLayer(() => {
+    if (chainModal || linkViewModal || showDeleteConfirm) return false;
+    if (showReferencePanel) return;
+    onClose();
+  }, !isNewLogWriteMode);
 
   useEffect(() => {
     if (!isEditMode || cards.every(c => !c.title.trim() && !c.content?.trim())) return;
@@ -270,6 +274,10 @@ export function LogWriteModal({ editTarget, logId = null, onClose, onSaved, onDe
       addToast(e?.response?.data?.detail ?? '저장에 실패했습니다.', 'error'); return;
     }
     if (!result) return;
+    if (!resolvedEditTarget && weatherPending.current.length && ['주간', '야간', '주야'].includes(result.shift_type)) {
+      try { await savePendingWeather(result.date, result.shift_type as WorkShift, weatherPending.current); weatherPending.current = []; }
+      catch { addToast('날씨는 저장하지 못했습니다. 일지를 다시 열어 넣어 주세요.', 'warning'); }
+    }
     const uploadTasks: Promise<void>[] = [];
     for (const savedCard of result.cards) {
       const writeCard = cards.find(c => c.id === savedCard.id || (!c.id && c.position === savedCard.position));
@@ -389,6 +397,7 @@ export function LogWriteModal({ editTarget, logId = null, onClose, onSaved, onDe
               editTarget={resolvedEditTarget}
               onUpdatePrimaryWorker={updatePrimaryWorker}
               onChangeParticipants={setParticipants}
+              onWeatherPending={onWeatherPending}
             />
           </div>
 

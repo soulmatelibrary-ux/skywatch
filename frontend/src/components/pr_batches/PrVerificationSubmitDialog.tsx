@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { JUDGMENT_CLS } from '../../utils/prBadge';
 import { PR_JUDGMENT_CHOICES, PR_JUDGMENTS, type PrBatchItem, type PrReportDefaults, type PrVerification, type PrVerificationDetail, type PrVerificationSave } from '../../types/prBatch';
 import { isRichEmpty, toEditorHtml } from '../../utils/prRichText';
+import { PR_BTN, PR_INPUT, PR_MODAL_BACKDROP, PR_MODAL_PANEL, PR_PRIMARY, PR_SUB_BOX } from '../issues/PrSectionBar';
+import { PrCoverResultField } from './PrCoverResultField';
 import { PrRichEditor } from './PrRichEditor';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -39,6 +41,7 @@ function buildForm(item: PrBatchItem, authorName: string, b: ReportDefaults, d?:
     started_at: d ? local(d.started_at) : toLocalInput(now),
     ended_at: d ? local(d.ended_at) : toLocalInput(new Date(now.getTime() + 2 * 3600 * 1000)),
     verify_method: toEditorHtml(d?.verify_method ?? item.verify_method),
+    cover_result: d?.cover_result ? toEditorHtml(d.cover_result) : null,
     result_summary: toEditorHtml(d?.result_summary), notes: d?.notes ?? null,
   };
 }
@@ -77,8 +80,8 @@ export function PrVerificationSubmitDialog({ item, authorName, defaults, mineId,
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-  const input = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-[12px] text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100';
-  const label = 'text-[11px] text-slate-500';
+  const input = `mt-1 w-full ${PR_INPUT}`;
+  const label = 'text-[11.5px] font-semibold text-slate-700 dark:text-slate-300';
 
   const submit = async () => {
     if (isRichEmpty(form.verify_method) || isRichEmpty(form.result_summary)) { setError('시험방법과 시험결과를 입력해 주세요.'); return; }
@@ -87,23 +90,23 @@ export function PrVerificationSubmitDialog({ item, authorName, defaults, mineId,
     if (await onSave(data)) onClose();
   };
 
-  return <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4">
-    <div role="dialog" aria-modal="true" className="flex max-h-[94vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
-      <div className="border-b border-slate-200 px-5 py-3 dark:border-slate-700">
-        <h3 className="font-bold text-slate-800 dark:text-slate-100">{item.kac_pr_no || item.lm_pr_no} 검증 결과 {mineId ? '수정' : '입력'}</h3>
-        <p className="mt-0.5 text-[12px] text-slate-500">{item.title}</p>
-        <p className="mt-0.5 text-[11px] text-slate-400">작성자 {authorName}. 작성자·PR번호·시험명은 자동으로 들어갑니다. 표와 스크린샷은 Ctrl+V로 붙여넣으세요.</p>
+  return <div className={`${PR_MODAL_BACKDROP} z-[60]`}>
+    <div role="dialog" aria-modal="true" className={`${PR_MODAL_PANEL} max-h-[94vh] w-full max-w-4xl`}>
+      <div className="border-b border-slate-200/90 bg-slate-50/85 px-5 py-3.5 dark:border-slate-700/85 dark:bg-slate-800/75 v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
+        <h3 className="text-[15px] font-bold text-slate-800 dark:text-slate-100">{item.kac_pr_no || item.lm_pr_no} 검증 결과 {mineId ? '수정' : '입력'}</h3>
+        <p className="mt-0.5 text-[12.5px] font-medium text-slate-600 dark:text-slate-300">{item.title}</p>
+        <p className="mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400">작성자 {authorName}. 작성자·PR번호·시험명은 자동으로 들어갑니다. 표와 스크린샷은 Ctrl+V로 붙여넣으세요.</p>
       </div>
-      {loading ? <p className="py-16 text-center text-[12px] text-slate-400">기존 검증 내용을 불러오는 중…</p> :
+      {loading ? <p className="py-16 text-center text-[12.5px] text-slate-500 dark:text-slate-400">기존 검증 내용을 불러오는 중…</p> :
       <div className="grid flex-1 grid-cols-2 gap-3 overflow-y-auto p-5 sm:grid-cols-4">
         {/* 보고서 공통 정보 — 버전 기본값으로 채워져 있어 평소엔 접어 둔다 */}
-        <div className="col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-[12px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          <span className="text-[11px] text-slate-400">보고서 공통 정보</span>
+        <div className={`${PR_SUB_BOX} col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2 text-[12px] text-slate-700 dark:text-slate-200`}>
+          <span className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">보고서 공통 정보</span>
           <span>Skyline <b>{form.skyline_version || '-'}</b></span>
-          <span>Adaptation <b className={form.adaptation_version ? '' : 'text-amber-600'}>{form.adaptation_version || '미입력'}</b></span>
+          <span>Adaptation <b className={form.adaptation_version ? '' : 'text-amber-700 dark:text-amber-300'}>{form.adaptation_version || '미입력'}</b></span>
           <span>세그먼트 <b>{form.test_segment || '-'}</b></span>
           <span>참석자 <b>{form.attendees || '-'}</b></span>
-          <button type="button" onClick={() => setShowCommon(v => !v)} className="ml-auto text-[12px] font-medium text-sky-600 hover:underline dark:text-sky-400">
+          <button type="button" onClick={() => setShowCommon(v => !v)} className="ml-auto text-[12px] font-semibold text-blue-600 hover:underline dark:text-sky-400 v2:text-[var(--v2-accent)]">
             {showCommon ? '접기' : '바꾸기'}</button>
         </div>
         {showCommon && <>
@@ -118,26 +121,27 @@ export function PrVerificationSubmitDialog({ item, authorName, defaults, mineId,
         <div className={`${label} col-span-full`}>시험방법
           <PrRichEditor initialHtml={form.verify_method ?? ''} onChange={html => update({ verify_method: html })} placeholder="시험 절차를 입력하거나 표·이미지를 붙여넣으세요" minHeight={160} />
         </div>
-        <div className={`${label} col-span-full`}>시험결과
+        <PrCoverResultField className="col-span-full" initialHtml={form.cover_result ?? ''} onChange={html => update({ cover_result: html })} />
+        <div className={`${label} col-span-full`}>시험결과 (뒷장 세부)
           <PrRichEditor initialHtml={form.result_summary ?? ''} onChange={html => update({ result_summary: html })} placeholder="수정 전과 수정 후 결과를 입력하세요" minHeight={110} />
         </div>
         <div className={`${label} col-span-full`}>판정
-          <div role="radiogroup" aria-label="판정" className="mt-1 flex flex-wrap gap-1.5">
+          <div role="radiogroup" aria-label="판정" className="mt-1.5 flex flex-wrap gap-1.5">
             {PR_JUDGMENT_CHOICES.map(j => {
               const on = form.result === j;
               return <button key={j} type="button" role="radio" aria-checked={on} onClick={() => update({ result: j })}
-                className={`rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors ${on
-                  ? `${JUDGMENT_CLS[j]} border-transparent ring-2 ring-sky-500/60`
-                  : 'border-slate-300 text-slate-500 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800'}`}>{j}</button>;
+                className={`rounded-lg border px-3 py-1 text-[12px] font-semibold transition ${on
+                  ? `${JUDGMENT_CLS[j]} border-transparent ring-2 ring-blue-500/50 dark:ring-sky-400/55`
+                  : 'border-slate-200/90 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]'}`}>{j}</button>;
             })}
           </div>
         </div>
-        <label className={`${label} col-span-full`}>비고<textarea rows={2} className={input} value={form.notes ?? ''} onChange={set('notes')} /></label>
+        <label className={`${label} col-span-full`}>비고<textarea rows={2} className={`h-auto py-2 ${input}`} value={form.notes ?? ''} onChange={set('notes')} /></label>
       </div>}
-      <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-700">
-        {error && <span className="mr-auto text-[12px] text-red-500">{error}</span>}
-        <button onClick={close} disabled={saving} className="rounded-lg border border-slate-300 px-4 py-2 text-[12px] text-slate-500 disabled:opacity-50 dark:border-slate-600">취소</button>
-        <button onClick={() => void submit()} disabled={saving || loading || loadFailed} className="rounded-lg bg-sky-600 px-4 py-2 text-[12px] text-white disabled:opacity-50">
+      <div className="flex items-center justify-end gap-2 border-t border-slate-200/90 bg-slate-50/70 px-5 py-3 dark:border-slate-700/85 dark:bg-slate-800/60 v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
+        {error && <span className="mr-auto text-[12px] font-medium text-red-700 dark:text-red-300">{error}</span>}
+        <button type="button" onClick={close} disabled={saving} className={PR_BTN}>취소</button>
+        <button type="button" onClick={() => void submit()} disabled={saving || loading || loadFailed} className={PR_PRIMARY}>
           {saving ? '보고서 만드는 중…' : '저장하고 보고서 만들기'}</button>
       </div>
     </div>
