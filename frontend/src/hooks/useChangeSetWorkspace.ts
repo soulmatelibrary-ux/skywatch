@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useChangeSetList } from './useChangeSetList';
 import { useChangeSetPanes } from './useChangeSetPanes';
+import { useBundlePick } from './useBundlePick';
 import { NO_YEAR_FILTERS, type YearFilters } from '../utils/deployStatus';
 
 export type TechDocView = 'docs' | 'sets';
@@ -34,7 +35,7 @@ function useNarrow(maxWidth: number) {
 }
 
 /** 관제문서 창의 "문서 | 변경 건" 보기 상태 + 목록 묶기(1년 보기·건 목록) + 오른쪽 칸(건·대상 이력·버전) + 작성·편집 중 이탈 확인 */
-export function useChangeSetWorkspace() {
+export function useChangeSetWorkspace(onDocsSaved?: (docIds: number[]) => void) {
   const [params, setParams] = useSearchParams();
   const [view, setViewState] = useState<TechDocView>(() => initialView(params));
   const [group, setGroupState] = useState<ChangeSetGroup>(initialGroup);
@@ -47,6 +48,7 @@ export function useChangeSetWorkspace() {
   const [year, setYear] = useState<number | null>(() => Number(params.get('year')) || null);
   const [yearFilters, setYearFilters] = useState<YearFilters>(NO_YEAR_FILTERS);
   const [yearOpenKey, setYearOpenKey] = useState<string | null>(null);
+  const bundle = useBundlePick();   // 작업 033: 묶을 고른 건(1년 보기 ↔ 건 목록 전환에도 유지). onDocsSaved = 고른 문서로 만든 건 저장 후
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -71,7 +73,7 @@ export function useChangeSetWorkspace() {
     }, { replace: true });
   }, [setParams]);
   const ensureSets = useCallback(() => { if (view !== 'sets') switchView('sets'); }, [view, switchView]);
-  const panes = useChangeSetPanes(leave, ensureSets, setDirty);
+  const panes = useChangeSetPanes(leave, ensureSets, setDirty, onDocsSaved);
   const { closeCreate } = panes;
 
   const setView = useCallback((v: TechDocView) => {
@@ -97,7 +99,7 @@ export function useChangeSetWorkspace() {
 
   return {
     view, setView, list, narrow, yearNarrow, group, setGroup, dirty, setDirty, leave, search,
-    year, setYear, yearFilters, setYearFilters, yearOpenKey, setYearOpenKey,
+    year, setYear, yearFilters, setYearFilters, yearOpenKey, setYearOpenKey, bundle,
     ...panes,
   };
 }

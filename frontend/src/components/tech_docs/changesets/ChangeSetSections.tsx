@@ -3,7 +3,7 @@
 import type { ChangeSetDetail, ChangeRow, DocRole, LinkedDoc } from '../../../types/changeSet';
 import type { ChangeSetActions } from '../../../hooks/useChangeSetActions';
 import { sourceOf } from '../../../constants/changeTargets';
-import { dshort, hasHtmlContent } from '../../../utils/changeSetFormat';
+import { dshort } from '../../../utils/changeSetFormat';
 import { ChangeSetDeployLinks } from './ChangeSetDeployLinks';
 import { ChangeRowGroups } from './ChangeRowGroups';
 import { IntakeBySource } from './IntakeBySource';
@@ -27,7 +27,7 @@ interface Props {
   onOpenVersion?: (version: string) => void;
   /** 배포 묶음 열기·배포 쪽이 바뀌면 다시 읽기 (작업 024) */
   deploy: { onOpen: (id: number) => void; onChanged: () => void };
-  /** 심의 건 "더 적기" 안 — 접수 문서·결과배포·기타 절을 그리지 않는다 */
+  /** 심의 건 "검토·작업 내용 적기" 안 — 접수 문서·결과배포·기타 절을 그리지 않는다 */
   committee?: boolean;
   /** 검토 메모·작업 내용을 고치는 중인지 (key: review / work) */
   onNoteEditing?: { review: (v: boolean) => void; work: (v: boolean) => void };
@@ -45,32 +45,34 @@ export function ChangeSetSections({ d, actions, onDialog, onOpenDoc, onOpenTarge
 
   return (
     <>
-      <StageSection id="cs-stage-intake" title="접수" note={`출처 ${sourceOf(d.source).label}`}
-        actions={<>{linkBtn('원본')}<button type="button" onClick={() => onDialog({ k: 'fields', mode: 'intake' })} className={BTN_SM}>고치기</button></>}>
-        <IntakeBySource d={d} docs={committee ? null : docs(['원본'])} />
-      </StageSection>
+      {!committee && (
+        <StageSection id="cs-stage-intake" title="접수" note={`출처 ${sourceOf(d.source).label}`}
+          actions={<>{linkBtn('원본')}<button type="button" onClick={() => onDialog({ k: 'fields', mode: 'intake' })} className={BTN_SM}>고치기</button></>}>
+          <IntakeBySource d={d} docs={docs(['원본'])} />
+        </StageSection>
+      )}
 
-      <StageSection id="cs-stage-review" title="검토" note={st.review ? undefined : '비어 있음 — 건너뛰어도 됩니다'} actions={linkBtn('검토자료')}>
+      <StageSection id="cs-stage-review" first={committee} title="검토" note={st.review ? undefined : '선택 사항'} actions={linkBtn('검토자료')}>
         <WorkNoteSection title="검토 메모" html={d.review_note}
-          emptyText={st.review ? '검토 메모가 없습니다.' : '검토 메모나 검토자료가 없습니다.'}
+          emptyText="등록된 검토 메모가 없습니다."
           labels={{ write: '검토 메모 쓰기', edit: '메모 고치기', save: '검토 메모 저장' }}
           onSave={html => actions.updateSet({ review_note: html }, '검토 메모를 저장했습니다.')} onEditingChange={onNoteEditing?.review} />
         {docs(['검토자료'])}
       </StageSection>
 
-      <StageSection id="cs-stage-work" title="수정" note={st.work ? workNote || undefined : '비어 있음'} actions={linkBtn('수정내역')}>
-        <WorkNoteSection title="작업 내용" note="자유 작성 — 환경설정 절차·설정 파일·명령·확인 캡처" html={d.work_note}
-          emptyText="작업 내용이 없습니다. 무엇을 어떻게 고쳤는지 자유롭게 적어 두면 찾기에도 걸립니다."
+      <StageSection id="cs-stage-work" title="수정" note={st.work ? workNote || undefined : undefined} actions={linkBtn('수정내역')}>
+        <WorkNoteSection title="작업 내용" note="절차·설정·확인 캡처" html={d.work_note}
+          emptyText="등록된 작업 내용이 없습니다."
           labels={{ write: '작업 내용 쓰기', edit: '작업 내용 고치기', save: '작업 내용 저장' }}
           onSave={html => actions.updateSet({ work_note: html }, '작업 내용을 저장했습니다.')} onEditingChange={onNoteEditing?.work} />
-        <SubHead title="변경 줄" note="이력으로 남길 대상(항로·지점·절차·파라미터 등)이 있을 때만"
+        <SubHead title="변경 줄" note="항로·지점·파라미터 이력"
           actions={<>
-            <button type="button" onClick={() => onDialog({ k: 'paste' })} className={EMPH_SM}>엑셀에서 붙여넣기</button>
+            <button type="button" onClick={() => onDialog({ k: 'paste' })} className={EMPH_SM}>엑셀 붙여넣기</button>
             <button type="button" onClick={() => onDialog({ k: 'addRows' })} className={BTN_SM}>변경 줄 추가</button>
           </>} />
         {d.rows.length
           ? <ChangeRowGroups rows={d.rows} onEdit={row => onDialog({ k: 'row', row })} onOpenTarget={onOpenTarget} />
-          : <p className={`text-[13px] ${MUTED}`}>변경 줄 없음. {hasHtmlContent(d.work_note) ? '작업 내용만으로 된 건입니다.' : '반려·보류된 건이면 그대로 두세요.'}</p>}
+          : <p className={`text-[12.5px] ${MUTED}`}>등록된 변경 줄이 없습니다.</p>}
         {docs(['수정내역'], 'mt-2.5')}
       </StageSection>
 

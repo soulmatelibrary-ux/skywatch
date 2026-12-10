@@ -8,11 +8,10 @@ import { broadcastChangeSet } from './useChangeSetList';
 import { applyFileOpsForRows, fileOpsWarning } from './useRowFiles';
 import type { FileOp } from '../utils/rowFiles';
 
-/** 새 변경 건: 원본 문서가 있으면 미리 채움(본문에서 찾은 값)과 문서 정보를 읽는다 */
+/** 새 변경 건: 원본(대표) 문서가 있으면 미리 채움(본문에서 찾은 값)과 문서 정보를 읽는다.
+ *  작업 033: 대표 문서를 바꾸면 그 문서로 다시 읽는다(받은 값은 문서 번호로 맞춰 본다) */
 export function useChangeSetCreate(docId: number | null) {
-  const [prefill, setPrefill] = useState<ChangeSetPrefill | null>(null);
-  const [doc, setDoc] = useState<TechDocDetail | null>(null);
-  const [ready, setReady] = useState(!docId);
+  const [res, setRes] = useState<{ docId: number; prefill: ChangeSetPrefill | null; doc: TechDocDetail | null } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -22,13 +21,14 @@ export function useChangeSetCreate(docId: number | null) {
       changeSetsApi.prefill(docId).then(r => r.data.data).catch(() => null),
       techDocsApi.fetchTechDocDetail(docId).then(r => r.data.data).catch(() => null),
     ]).then(([p, d]) => {
-      if (!alive) return;
-      setPrefill(p);
-      setDoc(d);
-      setReady(true);
+      if (alive) setRes({ docId, prefill: p, doc: d });
     });
     return () => { alive = false; };
   }, [docId]);
+  const mine = docId && res?.docId === docId ? res : null;
+  const prefill = mine?.prefill ?? null;
+  const doc = mine?.doc ?? null;
+  const ready = !docId || !!mine;
 
   /** files[i] = i번째 변경 줄에 올릴 그림·파일 — 건을 저장해 줄 id 가 생긴 뒤 올린다. 못 올린 것은 warning 에 */
   const create = useCallback(async (input: CreateChangeSetInput, files: FileOp[][] = []): Promise<{ ok: ChangeSetDetail | null; error: string | null; warning?: string }> => {

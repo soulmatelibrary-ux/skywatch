@@ -9,6 +9,7 @@ from app.models.pr_batch import PrBatch
 from app.services.adapt_change_common import user_names
 from app.services.adapt_deploy_brief import brief, deploy_docs, items_of
 from app.services.adapt_deploy_common import live_deploy, status
+from app.utils.adapt_text import first_line
 
 DS = AdaptDeploySet
 OPTION_DAYS = 400
@@ -44,6 +45,7 @@ def options(db: Session) -> dict:
     return {
         "deploys": [{"id": s.id, "applied_date": s.applied_date, "kind": s.kind, "place": s.place,
                      "base_version": s.base_version, "adapt_version": s.adapt_version,
+                     "memo": first_line(s.memo),   # 묶기 막대 읽기 표시(작업 033), 편집기 글이면 첫 줄 글자만(작업 036)
                      **status(s, {d["role"] for d in docs[s.id]})} for s in sets],
         "places": places,
         "batches": [{"id": b.id, "sw_version": b.sw_version, "agreed_date": b.agreed_date} for b in batches],

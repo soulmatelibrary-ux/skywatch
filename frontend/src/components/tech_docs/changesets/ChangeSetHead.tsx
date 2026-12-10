@@ -8,17 +8,21 @@ import { LINK, MUTED, STRONG, SUB_BOX, TEXT } from './csStyles';
 
 export function ChangeSetHead({ d, onEdit }: { d: ChangeSetDetail; onEdit?: () => void }) {
   if (d.source === 'committee') {
+    const meta = [
+      d.meeting_date && `심의 ${d.meeting_date}`,
+      d.submit_dept && `${d.submit_dept}${d.submit_date ? ` (제출 ${d.submit_date})` : ''}`,
+    ].filter(Boolean).join(' · ');
     return (
-      <header>
-        <div className={`mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold ${MUTED}`}>
+      <header className="pb-1">
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
           <SourceChip source={d.source} />
-          <span className={`font-bold tabular-nums ${STRONG}`}>{d.doc_no ? noLabel(d.doc_no) : '번호 없음'}</span>
-          {d.meeting_date && <span className="tabular-nums">심의 {d.meeting_date}</span>}
-          {d.submit_dept && <span>{d.submit_dept}{d.submit_date ? ` · 제출 ${d.submit_date}` : ''}</span>}
+          <span className={`text-[13px] font-bold tabular-nums ${STRONG}`}>{d.doc_no ? noLabel(d.doc_no) : '번호 없음'}</span>
           <ReviewBadge result={d.review_result} />
-          {onEdit && <button type="button" onClick={onEdit} className={LINK}>고치기</button>}
+          <TypeBadge type={d.change_type} />
+          {onEdit && <button type="button" onClick={onEdit} className={`${LINK} ml-auto text-[12px]`}>정보 고치기</button>}
         </div>
-        <h2 className={`text-[21px] font-bold leading-snug ${STRONG}`}>{d.title}</h2>
+        <h2 className={`text-[20px] font-bold leading-snug tracking-[-0.015em] ${STRONG}`}>{d.title}</h2>
+        {meta && <p className={`mt-1 text-[12.5px] tabular-nums ${MUTED}`}>{meta}</p>}
       </header>
     );
   }

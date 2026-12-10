@@ -24,9 +24,15 @@ interface TopProps {
   onBulkMove: () => void;
   onToggleManager: () => void;
   extra?: ReactNode;
+  onCreateSet?: () => void;   // 고른 문서로 변경 건 하나 만들기(작업 033)
+  /** 변경 건 보기일 때는 문서 탭 전용 버튼(분류 편집·새 문서)을 숨긴다 */
+  setsMode?: boolean;
 }
 
-export function TechDocTopBar({ search, selectedCount, managerOpen, onCreate, onBulkMove, onToggleManager, extra }: TopProps) {
+const MAX_SET_DOCS = 100;   // 서버 한도(한 건에 연결하는 문서 수)
+const TD_EMPH = 'inline-flex h-[32px] items-center justify-center whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50/75 px-3 text-[12.5px] font-semibold text-blue-700 transition hover:bg-blue-100/80 disabled:pointer-events-none disabled:opacity-50 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/25 v2:rounded-md v2:border-[var(--v2-accent)] v2:bg-[var(--v2-accent-soft)] v2:text-[var(--v2-accent)]';
+
+export function TechDocTopBar({ search, selectedCount, managerOpen, onCreate, onBulkMove, onToggleManager, extra, onCreateSet, setsMode }: TopProps) {
   return (
     <header className="sw-print-hide flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200/90 bg-white px-4 py-2 dark:border-slate-700/85 dark:bg-[#1e293b] v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
       <div className="mr-1 flex shrink-0 items-center gap-2">
@@ -44,16 +50,22 @@ export function TechDocTopBar({ search, selectedCount, managerOpen, onCreate, on
             선택 {selectedCount}건 분류 이동
           </button>
         )}
+        {selectedCount > MAX_SET_DOCS && onCreateSet && <span className="text-[12px] font-semibold text-amber-800 dark:text-amber-300">한 건에는 문서 {MAX_SET_DOCS}개까지</span>}
+        {selectedCount > 0 && onCreateSet && <button type="button" onClick={onCreateSet} disabled={selectedCount > MAX_SET_DOCS} className={TD_EMPH}>선택 {selectedCount}건으로 변경 건 만들기</button>}
         {extra}
-        <button
-          type="button"
-          onClick={onToggleManager}
-          aria-pressed={managerOpen}
-          className={`min-w-[78px] ${managerOpen ? TD_BTN_ON : TD_BTN}`}
-        >
-          분류 편집
-        </button>
-        <button type="button" onClick={onCreate} className={`min-w-[78px] ${TD_PRIMARY}`}>+ 새 문서</button>
+        {!setsMode && (
+          <>
+            <button
+              type="button"
+              onClick={onToggleManager}
+              aria-pressed={managerOpen}
+              className={`min-w-[78px] ${managerOpen ? TD_BTN_ON : TD_BTN}`}
+            >
+              분류 편집
+            </button>
+            <button type="button" onClick={onCreate} className={`min-w-[78px] ${TD_PRIMARY}`}>+ 새 문서</button>
+          </>
+        )}
         <button
           type="button"
           onClick={() => window.close()}

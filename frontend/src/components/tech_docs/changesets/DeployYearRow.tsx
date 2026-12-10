@@ -6,6 +6,7 @@ import { noLabel } from '../../../utils/committeeNo';
 import { md, weekday } from '../../../utils/deployStatus';
 import { V2_ROW } from '../../common/v2Styles';
 import { DeployKindChip, DeployStatusBadge, EvidenceChip } from './DeployChips';
+import { VersionChip } from './ChangeSetChips';
 import { MUTED, STRONG, TEXT } from './csStyles';
 
 export const YEAR_GRID = 'grid grid-cols-[76px_150px_minmax(260px,1fr)_210px] gap-x-3 @max-[900px]:grid-cols-[60px_minmax(0,1fr)] @max-[900px]:gap-y-2';
@@ -26,17 +27,18 @@ interface Props {
   onMissing?: (t: MissingTarget) => void;
 }
 
-export function SetChipLine({ s, onOpenDoc, onMissing }: { s: CommitteeChip; onOpenDoc: (id: number) => void; onMissing?: (t: MissingTarget) => void }) {
+/** evidence = 요청·결과 칩(심의 건에만 뜻이 있음 — 배포일 없음의 다른 출처 건은 false, 작업 033) */
+export function SetChipLine({ s, onOpenDoc, onMissing, evidence = true }: { s: CommitteeChip; onOpenDoc: (id: number) => void; onMissing?: (t: MissingTarget) => void; evidence?: boolean }) {
   const miss = (kind: UploadKind) => (onMissing ? () => onMissing({ changeSetId: s.id, kind }) : undefined);
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px]">
       {s.doc_no && <span className={`text-[13px] font-bold tabular-nums ${STRONG}`}>{noLabel(s.doc_no)}</span>}
       <span className={`min-w-0 font-semibold ${STRONG}`}>{s.title}</span>
       {s.item_place && <span className={`text-[12px] ${MUTED}`}>{s.item_place}</span>}
-      <span className="ml-auto inline-flex gap-1 @max-[900px]:ml-0">
+      {evidence && <span className="ml-auto inline-flex gap-1 @max-[900px]:ml-0">
         <EvidenceChip label="요청" what="심의 요청" docs={s.request_docs} onOpenDoc={onOpenDoc} onMissing={miss('request')} />
         <EvidenceChip label="결과" what="심의 결과" docs={s.result_docs} onOpenDoc={onOpenDoc} onMissing={miss('result')} />
-      </span>
+      </span>}
     </span>
   );
 }
@@ -73,6 +75,7 @@ export function DeployYearRow({ row, open, selected = false, onToggle, onOpenDoc
       <span className={`flex flex-col items-start gap-1 text-[13px] font-semibold @max-[900px]:flex-row @max-[900px]:flex-wrap @max-[900px]:items-center ${TEXT}`}>
         <DeployKindChip kind={row.kind} />
         {row.name && <span className="break-all">{row.name}</span>}
+        {!row.legacy && row.adapt_version && row.adapt_version !== row.name && <VersionChip version={row.adapt_version} />}
       </span>
       <span className={`flex min-w-0 flex-col gap-1.5 ${WIDE_ONLY}`}>
         {row.items.length

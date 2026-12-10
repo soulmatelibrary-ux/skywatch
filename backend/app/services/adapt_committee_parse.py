@@ -7,7 +7,7 @@ import os
 import re
 from datetime import date
 
-from app.services.adapt_committee_decision import find_decisions
+from app.services.adapt_committee_decision import find_decisions, find_result
 from app.services.adapt_committee_kind import guess_kind
 
 _NO = re.compile(r"(?<!\d)(?:제\s*)?(\d{4})\s*[-－–—]\s*0*(\d{1,3})\s*호")
@@ -73,7 +73,8 @@ def parse(filename: str, text: str | None) -> dict:
     stem = os.path.splitext(os.path.basename(filename or ""))[0].strip()
     lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
     out: dict = {"doc_no": None, "title": None, "meeting_date": None, "submit_dept": None, "submit_date": None,
-                 "kind": None, "found": {}, "text_available": bool(lines), "decisions": [], "decision_text": None}
+                 "kind": None, "found": {}, "text_available": bool(lines), "decisions": [], "decision_text": None,
+                 "review_result": None}
     found = out["found"]
     if (no := _no(stem)):
         out["doc_no"], found["doc_no"] = no, "파일 이름에서"
@@ -92,4 +93,7 @@ def parse(filename: str, text: str | None) -> dict:
         out["submit_dept"] = _dept(lines, hit)
     out["kind"] = guess_kind(stem, "\n".join(lines[:80]))
     out["decisions"], out["decision_text"] = find_decisions(lines)
+    # "의결 결과" 머리가 있을 때만 찾는다(작업 035). 종류 짐작과 무관하게 읽어 두고, 화면이 심의 결과 문서일 때만 보낸다
+    if (res := find_result(lines))[0]:
+        out["review_result"], found["review_result"] = res[0], f"본문 '의결 결과' 아래 '{res[1]}'"
     return out

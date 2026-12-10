@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.adapt_change import _opt
+from app.schemas.adapt_change import HTML_MAX, ReviewResult, _opt
 
 DeployKind = Literal["base", "adapt", "non_skyline"]
 DeployDocRole = Literal["plan", "result", "confirm", "other"]
@@ -29,7 +29,7 @@ class DeploySetUpdate(BaseModel):
     pr_batch_id: int | None = None
     adapt_version: _opt(100) = None
     place: _opt(100) = None
-    memo: _opt(20000) = None
+    memo: _opt(HTML_MAX) = None   # [고치기] 메모는 편집기 HTML(작업 036) — 검토 메모와 같은 한도
     cancelled: bool | None = None
     expected_updated_at: datetime | None = None
 
@@ -67,5 +67,6 @@ class UploadMeta(BaseModel):
     meeting_date: date | None = None
     submit_dept: _opt(100) = None
     submit_date: date | None = None
+    review_result: ReviewResult = None                     # 심의 결과 문서에서 읽은 결과(작업 035, kind=result 일 때만 채움)
     change_set_id: int | None = None                       # 붙일 기존 건(없으면 번호로 찾고, 그래도 없으면 새 건)
     deploy_set_ids: list[int] = Field(default_factory=list, max_length=10)   # 심의 건을 담을/배포 문서를 붙일 묶음

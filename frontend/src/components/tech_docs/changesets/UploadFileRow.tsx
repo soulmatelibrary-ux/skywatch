@@ -1,14 +1,17 @@
 // ② 올리기 표 한 줄 (작업 024 2-2): 번호 · 파일 이름 · 문서 종류 칩 + 찾은 값(글자) · 못 찾은 칸만 노란 "＋" · [×].
 // 값을 누르면 그 자리에서 고친다. 찾은 곳은 값에 마우스를 올리면(title).
+// 작업 035: 심의 결과 문서면 "심의 결과"(의결 결과 문장에서 짐작, 고를 수 있음) — 건의 심의 결과가 비어 있을 때만 채운다.
 import { useRef, useState } from 'react';
 import type { UploadKind } from '../../../types/deploySet';
 import { isDeployKind, type UploadRow } from '../../../hooks/useCommitteeUpload';
+import { REVIEW_RESULTS } from '../../../constants/changeTargets';
 import { noLabel } from '../../../utils/committeeNo';
 import { md } from '../../../utils/deployStatus';
 import { INPUT_SM, MUTED, STRONG, TEXT } from './csStyles';
 
 const KINDS: [UploadKind, string][] = [['request', '심의 요청'], ['result', '심의 결과'], ['plan', '적용 계획'], ['applied', '적용 결과'], ['confirm', '2주 확인']];
-const PLUS = 'inline-flex h-[26px] items-center rounded-lg border border-dashed border-amber-600 bg-amber-100 px-2.5 text-[12.5px] font-bold text-amber-700 dark:border-amber-400 dark:bg-amber-500/15 dark:text-amber-300 v2:rounded-md';
+const SEL = 'h-[22px] rounded border border-slate-500 bg-transparent px-1 text-[12px] font-bold text-slate-700 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 v2:border-[var(--v2-muted)] v2:text-[var(--v2-text)]';
+const PLUS ='inline-flex h-[26px] items-center rounded-lg border border-dashed border-amber-600 bg-amber-100 px-2.5 text-[12.5px] font-bold text-amber-700 dark:border-amber-400 dark:bg-amber-500/15 dark:text-amber-300 v2:rounded-md';
 
 interface ValueProps { label: string; value: string; shown?: string; hint?: string; type?: 'text' | 'date'; onChange: (v: string) => void }
 
@@ -59,7 +62,7 @@ export function UploadFileRow({ row, index, attachTo, onPatch, onRemove, busy, c
   else {
     vals = <>
       <select aria-label={`${index + 1}번 문서 종류`} value={row.kind} disabled={busy} onChange={e => onPatch({ kind: e.target.value as UploadKind })}
-        className="h-[22px] rounded border border-slate-500 bg-transparent px-1 text-[12px] font-bold text-slate-700 dark:border-slate-400 dark:bg-slate-900 dark:text-slate-200 v2:border-[var(--v2-muted)] v2:text-[var(--v2-text)]">
+        className={SEL}>
         {KINDS.filter(([k]) => !committeeOnly || !isDeployKind(k)).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>
       {!deploy && (attachTo
@@ -69,6 +72,15 @@ export function UploadFileRow({ row, index, attachTo, onPatch, onRemove, busy, c
           <InlineValue label="제목" value={row.title} hint={found.title} onChange={v => onPatch({ title: v })} />
           <InlineValue label="심의일" type="date" value={row.meeting_date} shown={md(row.meeting_date)} hint={found.meeting_date} onChange={v => onPatch({ meeting_date: v })} />
         </>)}
+      {row.kind === 'result' && (
+        <label className="inline-flex items-center gap-1 text-[13px]" title={found.review_result ? `${found.review_result}에서 읽음 · 바꿀 수 있음` : '문서에서 찾지 못함 · 골라 넣을 수 있음'}>
+          <span className={MUTED}>심의 결과</span>
+          <select aria-label={`${index + 1}번 심의 결과`} value={row.review_result} disabled={busy} onChange={e => onPatch({ review_result: e.target.value })} className={SEL}>
+            <option value="">—</option>
+            {REVIEW_RESULTS.map(v => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </label>
+      )}
       {row.read?.existing_doc && <span className={`text-[12px] ${MUTED}`} title={row.read.existing_doc.title ?? ''}>이미 있는 문서 연결</span>}
       {row.state === 'saving' && <span className={`text-[12.5px] ${MUTED}`}>올리는 중…</span>}
       {row.state === 'failed' && <span className="text-[12.5px] font-semibold text-red-700 dark:text-red-300">올리지 못했습니다{row.error ? ` — ${row.error}` : ''}</span>}

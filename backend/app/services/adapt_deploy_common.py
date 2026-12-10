@@ -6,10 +6,11 @@
 import re
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
-from app.models.adapt_deploy import AdaptDeploySet
+from app.models.adapt_change import AdaptChangeSet
+from app.models.adapt_deploy import AdaptDeploySet, AdaptDeploySetItem
 from app.models.pr_batch import PrBatch
 from app.services.adapt_change_common import AdaptInvalid, AdaptNotFound
 
@@ -83,3 +84,22 @@ def deploy_name(ds: AdaptDeploySet) -> str:
     if ds.kind == "base":
         return ds.base_version or ds.place or ""
     return ds.place or ds.adapt_version or ""
+
+
+def _in_live_deploy(*conds):
+    """살아 있는(지우지·취소하지 않은) 배포 묶음에 든 건 — 취소된 묶음의 건은 배포일 없음으로 돌아온다."""
+    S, DI, DS = AdaptChangeSet, AdaptDeploySetItem, AdaptDeploySet
+    return exists().where(DI.change_set_id == S.id, DI.deploy_set_id == DS.id, DS.is_deleted.is_(False),
+                          DS.cancelled_at.is_(None), *conds)
+
+
+def undeployed_conds() -> tuple:
+    """배포일 없음 규칙(1년 보기·건 목록 거르기 공용, 작업 033): 살아 있는 묶음 0개·배포 없음 표시 없음·
+    예전 적용일 없음(묶음으로 옮긴 건은 예외). 출처는 가리지 않는다."""
+    S = AdaptChangeSet
+    return ~_in_live_deploy(), S.no_deploy_at.is_(None), S.applied_date.is_(None) | S.legacy_moved_at.is_not(None)
+
+
+def adapt_version_cond(version: str):
+    """적응자료 버전 거르기(작업 034): 건에 적은 버전(예전 값) 또는 들어간 살아 있는 묶음의 버전."""
+    return or_(AdaptChangeSet.adapt_version == version, _in_live_deploy(AdaptDeploySet.adapt_version == version))

@@ -4,7 +4,8 @@ import type { ChangeSetSource, ChangeType, DocRole, ReviewResult, RowAction } fr
 /** 대상 종류 기본 목록(직접 입력도 됨). 묶음·요약 칩 순서도 이 순서 */
 export const TARGET_KINDS = ['항로', '지점', 'SID', 'STAR', '접근', '공항', '활주로', '섹터·공역', '경보 파라미터', '코드테이블', '시스템 설정', '기타'];
 
-export const SYSTEMS = ['FDP', 'RDP', 'ADPS', 'FPCS'];
+/** 변경 줄 시스템(예전 값이 있는 줄에서만 보임, 작업 034). ADPS 는 없음(작업 036) */
+export const SYSTEMS = ['FDP', 'RDP', 'FPCS'];
 
 export const SOURCES: { key: ChangeSetSource; label: string; chip: string }[] = [
   { key: 'committee', label: '전산개발위', chip: '전산개발위' },

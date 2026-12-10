@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { deploySetsApi } from '../services/api/deploySetsApi';
+import type { ReviewResult } from '../types/changeSet';
 import type { CommitResult, DeploySetInput, FileReadResult, UploadKind } from '../types/deploySet';
 import { apiError } from '../utils/changeSetFormat';
 import { noKey } from '../utils/committeeNo';
@@ -8,7 +9,7 @@ import { broadcastChangeSet } from './useChangeSetList';
 export type UploadState = 'reading' | 'ready' | 'bad' | 'saving' | 'done' | 'failed';
 export interface UploadRow {
   key: string; file: File; state: UploadState; read: FileReadResult | null; error: string | null;
-  kind: UploadKind; doc_no: string; title: string; meeting_date: string; result?: CommitResult;
+  kind: UploadKind; doc_no: string; title: string; meeting_date: string; result?: CommitResult; review_result: string;  // '' = 없음, 심의 결과 문서만 보냄(작업 035)
 }
 /** 묶음·건이 정해진 채로 연 올리기(근거 칩 "없음" 등) */
 export interface UploadPreset { deploySetId?: number; changeSetId?: number; kind?: UploadKind; label?: string }
@@ -32,7 +33,7 @@ export function useCommitteeUpload(preset?: UploadPreset) {
 
   const addFiles = useCallback((files: File[]) => {
     const added = files.map<UploadRow>(file => ({
-      key: `f${++seq}`, file, state: 'reading', read: null, error: null, kind: presetKind ?? 'result', doc_no: '', title: '', meeting_date: '',
+      key: `f${++seq}`, file, state: 'reading', read: null, error: null, kind: presetKind ?? 'result', doc_no: '', title: '', meeting_date: '', review_result: '',
     }));
     setRows(rs => [...rs, ...added]);
     for (const r of added) {
@@ -43,7 +44,7 @@ export function useCommitteeUpload(preset?: UploadPreset) {
           const d = res.data.data;
           // 심의 건에 붙이는 올리기면 배포 문서 종류는 고를 수 없으니 심의 결과로(리뷰 F8)
           const kind = presetKind ?? (presetSet && isDeployKind(d.kind) ? 'result' : d.kind);
-          patch(r.key, { state: 'ready', read: d, kind, doc_no: d.doc_no ?? '', meeting_date: d.meeting_date ?? '',
+          patch(r.key, { state: 'ready', read: d, kind, doc_no: d.doc_no ?? '', meeting_date: d.meeting_date ?? '', review_result: d.review_result ?? '',
             title: d.title ?? (d.doc_no ? '' : r.file.name.replace(/\.[^.]+$/, '')) });
         })
         .catch(e => { const { detail } = apiError(e); patch(r.key, detail?.includes('형식') ? { state: 'bad', error: '올릴 수 없는 형식' } : { state: 'ready' }); });
@@ -77,6 +78,7 @@ export function useCommitteeUpload(preset?: UploadPreset) {
         const res = await deploySetsApi.commitFile(r.file, {
           kind: r.kind, doc_no: r.doc_no || null, title: r.title || null, meeting_date: r.meeting_date || null,
           submit_dept: r.read?.submit_dept ?? null, submit_date: r.read?.submit_date ?? null,
+          review_result: r.kind === 'result' ? (r.review_result || null) as ReviewResult | null : null,
           change_set_id: presetSet ?? null, deploy_set_ids: ids,
         });
         ok += 1;

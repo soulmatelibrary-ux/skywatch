@@ -11,7 +11,7 @@ from app.services.adapt_change_common import live_set
 from app.services.adapt_deploy_common import doc_no_key
 
 S = AdaptChangeSet
-FILL = ("doc_no", "meeting_date", "submit_dept", "submit_date")
+FILL = ("doc_no", "meeting_date", "submit_dept", "submit_date", "review_result")
 
 
 def find_set(db: Session, doc_no: str | None) -> AdaptChangeSet | None:
@@ -33,6 +33,8 @@ def committee_set(db: Session, meta: UploadMeta, filename: str, user_id: int) ->
               title=(meta.title or os.path.splitext(os.path.basename(filename))[0].strip() or filename)[:500])
         db.add(s)
     for key in FILL:
+        if key == "review_result" and meta.kind != "result":   # 심의 결과 문서일 때만(작업 035)
+            continue
         if getattr(s, key) in (None, "") and getattr(meta, key) is not None:
             setattr(s, key, getattr(meta, key))
     s.doc_no_key = doc_no_key(s.doc_no)

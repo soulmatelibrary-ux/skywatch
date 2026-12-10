@@ -2,15 +2,16 @@
 예전 기록은 데이터를 옮기거나 지우지 않고 계산해서 보여 준다(같은 적용일·버전끼리 한 줄)."""
 from datetime import date, timedelta
 
-from sqlalchemy import exists, extract, func, select, union
+from sqlalchemy import extract, func, select, union
 from sqlalchemy.orm import Session
 
 from app.models.adapt_change import AdaptChangeSet
-from app.models.adapt_deploy import AdaptDeploySet, AdaptDeploySetItem
+from app.models.adapt_deploy import AdaptDeploySet
 from app.services.adapt_deploy_brief import briefs, items_of, set_chips
+from app.services.adapt_deploy_common import undeployed_conds
 from app.services.adapt_deploy_legacy import legacy_kind
 
-DS, DI, S = AdaptDeploySet, AdaptDeploySetItem, AdaptChangeSet
+DS, S = AdaptDeploySet, AdaptChangeSet
 DUE_LOOKBACK_DAYS = 400
 _LEGACY = (S.is_deleted.is_(False), S.applied_date.is_not(None), S.legacy_moved_at.is_(None))
 
@@ -43,12 +44,8 @@ def _legacy_rows(db: Session, year: int) -> list[dict]:
 
 
 def _pending(db: Session) -> list[dict]:
-    """배포일 없음: 전산개발위 건 중 묶음 0개·배포 없음 표시 없음·예전 적용일도 없는 것(최근 먼저)."""
-    in_any = exists().where(DI.change_set_id == S.id, DI.deploy_set_id == DS.id, DS.is_deleted.is_(False),
-                            DS.cancelled_at.is_(None))   # 취소된 묶음의 건은 배포일 없음으로 돌아온다
-    sets = db.scalars(select(S).where(S.is_deleted.is_(False), S.source == "committee", ~in_any,
-                                      S.no_deploy_at.is_(None),
-                                      (S.applied_date.is_(None)) | (S.legacy_moved_at.is_not(None)))
+    """배포일 없음: 모든 출처의 건 중 묶음 0개·배포 없음 표시 없음·예전 적용일도 없는 것(최근 먼저, 작업 033)."""
+    sets = db.scalars(select(S).where(S.is_deleted.is_(False), *undeployed_conds())
                       .order_by(func.coalesce(S.meeting_date, func.date(S.created_at)).desc(), S.id.desc())).all()
     chips = set_chips(db, list(sets))
     return [chips[s.id] for s in sets]

@@ -186,6 +186,8 @@ export interface ChangeSetListParams {
   q?: string;
   page?: number;
   per_page?: number;
+  /** 배포일 없는 건만(1년 보기 "배포일 없음"과 같은 규칙, 작업 033) */
+  undeployed?: boolean;
 }
 
 export interface Pagination {
@@ -313,6 +315,8 @@ export interface ChangeSetVersions {
 export interface ChangeSetSuggestions {
   request_depts: string[];
   adapt_versions: string[];
+  /** 건이 하나라도 있는 출처(작업 036, 거르기에서 예전 출처 숨김). 받기 전에는 없음 */
+  sources?: ChangeSetSource[];
   base_versions: {
     sw_version: string;
     batch_id: number;

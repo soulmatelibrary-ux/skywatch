@@ -1,7 +1,10 @@
-// 찾은 결과 (가운데 칸): 44px 머리글 + 탭 + 대상/변경 건/문서 본문 결과
+// 찾은 결과 (가운데 칸): 44px 머리글 + 탭 + 대상/변경 건/문서 본문 결과. 작업 033: 변경 건 줄 체크칸 + 칸 맨 아래 묶기 막대
 import { useState } from 'react';
 import { useChangeSetSearch } from '../../../hooks/useChangeSetQueries';
+import { pickedOf, type BundlePick } from '../../../hooks/useBundlePick';
+import { setLabel } from '../../../utils/changeSetFormat';
 import { V2_PANEL_HEAD } from '../../common/v2Styles';
+import { BundleBar } from './BundleBar';
 import { ChangeSetListRow } from './ChangeSetListRow';
 import { PaneMessage } from './PaneMessage';
 import { DocResult, TargetResult } from './SearchResultItems';
@@ -16,6 +19,8 @@ interface Props {
   onOpenSet: (id: number) => void;
   onOpenTarget: (kind: string, name: string) => void;
   onOpenDoc: (techDocId: number) => void;
+  bundle: BundlePick;
+  onBundled: (deployId: number) => void;
 }
 
 const GROUP = `border-b border-slate-100 bg-slate-50/80 px-3.5 py-1.5 text-[11.5px] font-bold dark:border-slate-800 dark:bg-slate-800/50 v2:border-[var(--v2-line-soft)] v2:bg-[var(--v2-sub)] ${MUTED}`;
@@ -27,9 +32,11 @@ function More({ shown, total }: { shown: number; total: number }) {
   return total > shown ? <p className={`px-3.5 py-1.5 text-[12px] ${MUTED}`}>앞 {shown}개만 보입니다 (모두 {total}개). 검색어를 더 붙여 좁혀 보세요.</p> : null;
 }
 
-export function ChangeSetSearchResults({ q, selectedId, onClear, onOpenSet, onOpenTarget, onOpenDoc }: Props) {
+export function ChangeSetSearchResults({ q, selectedId, onClear, onOpenSet, onOpenTarget, onOpenDoc, bundle, onBundled }: Props) {
   const { data, status, reload } = useChangeSetSearch(q);
   const [tab, setTab] = useState<Tab>('all');
+  const picks = (data?.sets.items ?? []).map(s => pickedOf(s, setLabel(s)));
+  const shownIds = tab === 'all' || tab === 'set' ? picks.map(p => p.id) : [];
   const n = data
     ? { target: data.targets.total, set: data.sets.total, doc: data.docs.total }
     : { target: 0, set: 0, doc: 0 };
@@ -57,7 +64,8 @@ export function ChangeSetSearchResults({ q, selectedId, onClear, onOpenSet, onOp
         {show('set') && n.set > 0 && (
           <section aria-label="변경 건">
             <h3 className={GROUP}>변경 건 (작업 내용 포함)</h3>
-            {data.sets.items.map(s => <ChangeSetListRow key={s.id} item={s} selected={s.id === selectedId} q={q} onOpen={onOpenSet} />)}
+            {data.sets.items.map((s, i) => <ChangeSetListRow key={s.id} item={s} selected={s.id === selectedId} q={q} onOpen={onOpenSet}
+              checked={bundle.has(s.id)} onCheck={shift => bundle.click(picks[i], shift, picks)} />)}
             <More shown={data.sets.items.length} total={n.set} />
           </section>
         )}
@@ -88,6 +96,7 @@ export function ChangeSetSearchResults({ q, selectedId, onClear, onOpenSet, onOp
         ))}
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" aria-busy={status === 'loading'}>{body}</div>
+      {bundle.size > 0 && <BundleBar bundle={bundle} visibleIds={shownIds} onDone={onBundled} />}
     </>
   );
 }

@@ -24,11 +24,13 @@ export function paneFromParams(params: URLSearchParams): ChangeSetPane | null {
 
 const samePane = (a: ChangeSetPane | null, b: ChangeSetPane) => a != null && JSON.stringify(a) === JSON.stringify(b);
 
-/** 오른쪽 칸 상태 + 뒤로 쌓기 + 새 건. leave = 작성·편집 중이면 묻기, ensureSets = 변경 건 보기로 바꾸기 */
-export function useChangeSetPanes(leave: () => boolean, ensureSets: () => void, setDirty: (v: boolean) => void) {
+/** 오른쪽 칸 상태 + 뒤로 쌓기 + 새 건. leave = 작성·편집 중이면 묻기, ensureSets = 변경 건 보기로 바꾸기,
+ *  onDocsSaved = 문서를 골라 만든 새 건을 저장했을 때(문서 보기 체크 풀기, 작업 033) */
+export function useChangeSetPanes(leave: () => boolean, ensureSets: () => void, setDirty: (v: boolean) => void, onDocsSaved?: (docIds: number[]) => void) {
   const [params, setParams] = useSearchParams();
   const [pane, setPaneState] = useState<ChangeSetPane | null>(() => paneFromParams(params));
-  const [creating, setCreating] = useState<{ docId: number | null } | null>(null);
+  /** docIds = 연결할 문서(빈 배열 = 문서 없이), 작업 033 여러 문서 */
+  const [creating, setCreating] = useState<{ docIds: number[] } | null>(null);
   const [back, setBack] = useState<ChangeSetPane[]>([]);
 
   /** 주소의 ?target= 은 대상 이력일 때만 둔다(창을 다시 열어도 그 대상) */
@@ -67,11 +69,11 @@ export function useChangeSetPanes(leave: () => boolean, ensureSets: () => void, 
     setPane(prev);
   }, [back, leave, setPane]);
 
-  const startCreate = useCallback((docId: number | null) => {
-    if (creating && creating.docId === docId) { ensureSets(); return; }  // 같은 새 건 작성 중이면 그대로
+  const startCreate = useCallback((docIds: number[]) => {
+    if (creating && creating.docIds.join() === docIds.join()) { ensureSets(); return; }  // 같은 새 건 작성 중이면 그대로
     if (!leave()) return;
     ensureSets();
-    setCreating({ docId });
+    setCreating({ docIds });
     setBack([]);
   }, [leave, ensureSets, creating]);
 
@@ -81,7 +83,10 @@ export function useChangeSetPanes(leave: () => boolean, ensureSets: () => void, 
     if (!leave()) return;
     setCreating(null); setPane(null); setBack([]);
   }, [leave, setPane]);
-  const created = useCallback((id: number) => { setDirty(false); setCreating(null); setPane({ k: 'set', id }); }, [setDirty, setPane]);
+  const created = useCallback((id: number, docIds: number[] = []) => {
+    setDirty(false); setCreating(null); setPane({ k: 'set', id });
+    if (docIds.length) onDocsSaved?.(docIds);
+  }, [setDirty, setPane, onDocsSaved]);
   const deleted = useCallback(() => { setPane(null); setBack([]); }, [setPane]);
   /** 보기를 바꾸면 새 건 작성은 닫는다 */
   const closeCreate = useCallback(() => setCreating(null), []);

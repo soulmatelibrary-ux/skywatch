@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.adapt_change import AdaptChangeRow, AdaptChangeSet
+from app.models.adapt_deploy import AdaptDeploySet
 from app.models.pr_batch import PrBatch
 from app.services.adapt_change_common import rep_date
 from app.services.adapt_change_version_summary import base_batch_id, vendor_info
@@ -45,13 +46,23 @@ def versions(db: Session) -> dict:
             "unrecorded": {"set_count": len(unrecorded), "row_count": sum(counts.get(s.id, 0) for s in unrecorded)}}
 
 
-def _recent_values(db: Session, column) -> list[str]:
-    rows = db.execute(
-        select(column, func.max(S.updated_at).label("t"))
-        .where(S.is_deleted.is_(False), column.is_not(None), column != "")
-        .group_by(column).order_by(func.max(S.updated_at).desc()).limit(SUGGEST_LIMIT)
+def _recent_values(db: Session, column, model=S, *conds) -> list[tuple]:
+    return db.execute(
+        select(column, func.max(model.updated_at).label("t"))
+        .where(model.is_deleted.is_(False), column.is_not(None), column != "", *conds)
+        .group_by(column).order_by(func.max(model.updated_at).desc()).limit(SUGGEST_LIMIT)
     ).all()
-    return [r[0] for r in rows]
+
+
+def _adapt_versions(db: Session) -> list[str]:
+    """건에 적은 버전 + 살아 있는 배포 묶음의 버전(작업 034), 최근 순 하나씩."""
+    DS = AdaptDeploySet
+    rows = _recent_values(db, S.adapt_version) + _recent_values(db, DS.adapt_version, DS, DS.cancelled_at.is_(None))
+    latest: dict[str, object] = {}
+    for v, t in rows:
+        if v not in latest or t > latest[v]:
+            latest[v] = t
+    return sorted(latest, key=lambda v: latest[v], reverse=True)[:SUGGEST_LIMIT]
 
 
 def suggestions(db: Session) -> dict:
@@ -62,9 +73,11 @@ def suggestions(db: Session) -> dict:
         .limit(SUGGEST_LIMIT)
     ).all()
     return {
-        "request_depts": _recent_values(db, S.request_dept),
-        "adapt_versions": _recent_values(db, S.adapt_version),
+        "request_depts": [r[0] for r in _recent_values(db, S.request_dept)],
+        "adapt_versions": _adapt_versions(db),
         "base_versions": [{"sw_version": b.sw_version, "batch_id": b.id, "batch_no": b.batch_no,
                            "previous_version": b.previous_version, "agreed_date": b.agreed_date}
                           for b in batches],
+        # 건이 하나라도 있는 출처(작업 036) — 거르기에서 "제작사 수정본"처럼 건이 없는 예전 출처는 숨긴다
+        "sources": list(db.scalars(select(S.source).where(S.is_deleted.is_(False)).distinct()).all()),
     }

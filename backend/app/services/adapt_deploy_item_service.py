@@ -5,11 +5,23 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.models.adapt_change import AdaptChangeSet
 from app.models.adapt_deploy import AdaptDeploySetItem
 from app.services.adapt_change_common import AdaptInvalid, AdaptNotFound, live_set
 from app.services.adapt_deploy_common import live_deploy
 
 DI = AdaptDeploySetItem
+
+
+def _live_named(db: Session, sid: int):
+    """담을 건 읽기 — 지워진 건이면 어느 건인지 이름을 붙여 알린다(여러 건 묶기에서 원인을 찾게, 033 리뷰)."""
+    try:
+        return live_set(db, sid)
+    except AdaptNotFound:
+        gone = db.get(AdaptChangeSet, sid)
+        name = " ".join(x for x in (gone.doc_no, gone.title) if x)[:80] if gone else ""
+        raise AdaptNotFound(f"지워진 변경 건이 있습니다{f' ({name})' if name else ''}. "
+                            "지운 건은 담을 수 없으니 고른 건에서 빼고 다시 해 주세요.") from None
 
 
 def add_items(db: Session, deploy_id: int, set_ids: list[int], place: str | None, user_id: int,
@@ -22,7 +34,7 @@ def add_items(db: Session, deploy_id: int, set_ids: list[int], place: str | None
     for sid in dict.fromkeys(set_ids):
         if sid in have:
             continue
-        s = live_set(db, sid)
+        s = _live_named(db, sid)
         order = sort_order if sort_order is not None and len(set_ids) == 1 else last + added + 1
         try:
             with db.begin_nested():

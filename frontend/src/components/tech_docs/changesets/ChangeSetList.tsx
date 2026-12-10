@@ -1,7 +1,12 @@
 // 변경 건 목록 칸 (2-2): 44px 머리글 + 목록(건 순). 작업 024: 묶기 버튼 [1년 보기|건 목록] — 1년 보기는 ChangeSetYearMode
+// 작업 033: 줄마다 체크칸 + 1건 이상 고르면 칸 맨 아래 묶기 막대(BundleBar)
+import { useEffect } from 'react';
 import { hasFilters, type ChangeSetListState } from '../../../hooks/useChangeSetList';
 import type { ChangeSetGroup } from '../../../hooks/useChangeSetWorkspace';
+import { pickedOf, type BundlePick } from '../../../hooks/useBundlePick';
+import { setLabel } from '../../../utils/changeSetFormat';
 import { V2_PANEL_HEAD } from '../../common/v2Styles';
+import { BundleBar } from './BundleBar';
 import { ChangeSetListRow } from './ChangeSetListRow';
 import { PaneMessage } from './PaneMessage';
 import { MUTED, PRIMARY_SM, SEG_WRAP, STRONG, segBtn } from './csStyles';
@@ -14,11 +19,17 @@ interface Props {
   onOpen: (id: number) => void;
   onCreate: () => void;
   onGoDocs: () => void;
+  bundle: BundlePick;
+  onBundled: (deployId: number) => void;
 }
 
-export function ChangeSetList({ list, group, onGroup, selectedId, onOpen, onCreate, onGoDocs }: Props) {
+export function ChangeSetList({ list, group, onGroup, selectedId, onOpen, onCreate, onGoDocs, bundle, onBundled }: Props) {
   const { items, total, error, loading } = list;
   const filtered = hasFilters(list.filters);
+  const picks = (items ?? []).map(s => pickedOf(s, setLabel(s)));
+  const { refresh } = bundle;
+  // 다시 읽은 줄(묶은 뒤·다른 창에서 고침)로 고른 건 정보(이미 든 묶음)를 맞춘다
+  useEffect(() => { if (items) refresh(items.map(s => pickedOf(s, setLabel(s)))); }, [items, refresh]);
 
   let body;
   if (error) {
@@ -30,7 +41,12 @@ export function ChangeSetList({ list, group, onGroup, selectedId, onOpen, onCrea
   } else if (!items.length) {
     body = <PaneMessage title="아직 변경 건이 없습니다." text={'문서 보기에서 심의결과 문서를 고르고 "이 문서로 변경 건 만들기"를 누르세요. 문서는 원래 분류에 그대로 남습니다.'} action={{ label: '문서 보기로', onClick: onGoDocs }} />;
   } else {
-    body = <div className="divide-y divide-slate-100 dark:divide-slate-800/90">{items.map(s => <ChangeSetListRow key={s.id} item={s} selected={s.id === selectedId} onOpen={onOpen} />)}</div>;
+    body = (
+      <div className="divide-y divide-slate-100 dark:divide-slate-800/90">
+        {items.map((s, i) => <ChangeSetListRow key={s.id} item={s} selected={s.id === selectedId} onOpen={onOpen}
+          checked={bundle.has(s.id)} onCheck={shift => bundle.click(picks[i], shift, picks)} />)}
+      </div>
+    );
   }
 
   return (
@@ -48,6 +64,7 @@ export function ChangeSetList({ list, group, onGroup, selectedId, onOpen, onCrea
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" aria-busy={loading}>
         {body}
       </div>
+      {bundle.size > 0 && <BundleBar bundle={bundle} visibleIds={picks.map(p => p.id)} onDone={onBundled} />}
     </>
   );
 }

@@ -6,7 +6,8 @@ interface Props {
   hasWork: boolean;
   rowsText: string;
   hasRows: boolean;
-  linkDoc: boolean;
+  /** "문서 3개 연결(원본 1, 검토자료 1, …)" — 연결할 문서가 없으면 null (작업 033) */
+  docSummary: string | null;
   canSave: boolean;
   saving: boolean;
   error: string | null;
@@ -15,8 +16,8 @@ interface Props {
   onSave: () => void;
 }
 
-export function CreateSaveBar({ hasWork, rowsText, hasRows, linkDoc, canSave, saving, error, pendingImages, onCancel, onSave }: Props) {
-  const parts = ['변경 건 1개', hasWork && '작업 내용', rowsText, linkDoc && '문서 1개 연결(원본)'].filter(Boolean);
+export function CreateSaveBar({ hasWork, rowsText, hasRows, docSummary, canSave, saving, error, pendingImages, onCancel, onSave }: Props) {
+  const parts = ['변경 건 1개', hasWork && '작업 내용', rowsText, docSummary].filter(Boolean);
   return (
     <div className={`sw-print-hide flex shrink-0 flex-wrap items-center gap-2.5 border-t border-slate-200/90 bg-slate-50/90 px-5 py-2.5 text-[12.5px] dark:border-slate-700/85 dark:bg-slate-800/85 v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)] ${V2_PANEL_HEAD}`}>
       <span className={`min-w-[200px] flex-1 ${TEXT}`}>

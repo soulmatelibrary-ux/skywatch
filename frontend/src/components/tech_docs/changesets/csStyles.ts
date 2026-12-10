@@ -38,3 +38,7 @@ export const PAIR = 'grid max-w-[640px] grid-cols-[minmax(0,1fr)_18px_minmax(0,1
 
 /** 오른쪽 칸 머리 "닫기"(두 칸에서 목록이 옆에 보일 때) — 이 글이면 머리 오른쪽 끝 ✕ 버튼으로 그린다(작업 032) */
 export const CLOSE_LABEL = '닫기';
+/** 심의 건 접힘 칸 (작업 034, 예전 "더 적기") — 이름·접혔을 때 안내·펼쳤을 때 안내 */
+export const MORE_TITLE = '검토·작업 내용';
+export const MORE_HINT = '필요 시 메모·변경 줄 추가';
+export const MORE_NOTE = '검토 메모·작업 내용·변경 줄이 필요할 때만 기록하세요.';

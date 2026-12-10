@@ -28,22 +28,55 @@ interface Props {
   selected: boolean;
   q?: string;
   onOpen: (id: number) => void;
+  /** 묶기 고름(작업 033 2-3). onCheck 가 없으면(버전 목록) 체크칸 없이 예전 마크업 그대로 */
+  checked?: boolean;
+  onCheck?: (shift: boolean) => void;
 }
 
-export function ChangeSetListRow({ item: s, selected, q, onOpen }: Props) {
+const SEL_BG = 'bg-blue-50/80 dark:bg-sky-500/15 v2:bg-[var(--v2-sel)]';
+const HOVER_BG = 'hover:bg-slate-50/90 dark:hover:bg-slate-800/60';
+/** 고른 줄은 v2 마우스 올림 바탕이 호박 바탕을 덮지 않게 왼쪽 띠·선만 */
+const V2_ROW_PICKED = 'v2:shadow-[inset_3px_0_0_var(--edge,transparent)] v2:border-[var(--v2-line-soft)]';
+
+export function ChangeSetListRow({ item: s, selected, q, onOpen, checked = false, onCheck }: Props) {
   const label = setLabel(s);
+  const edge = { '--edge': selected ? 'var(--v2-accent)' : 'transparent' } as CSSProperties;
+  const content = <RowContent s={s} label={label} selected={selected} q={q} />;
+  if (onCheck) {
+    return (
+      <div style={edge} className={`flex items-stretch border-b border-slate-100 transition dark:border-slate-800/90 ${
+        selected ? SEL_BG : checked ? 'bg-amber-50/55 dark:bg-amber-500/10' : HOVER_BG} ${checked && !selected ? V2_ROW_PICKED : V2_ROW}`}>
+        <label className="flex w-[36px] shrink-0 cursor-pointer items-start justify-center pt-[13px]" onClick={e => e.stopPropagation()}>
+          <input type="checkbox" checked={checked} readOnly onClick={e => onCheck(e.shiftKey)} aria-label={`${label || s.title} 고르기`}
+            className="h-4 w-4 cursor-pointer accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:focus-visible:outline-sky-400 v2:focus-visible:outline-[var(--v2-accent)]" />
+        </label>
+        <button type="button" onClick={() => onOpen(s.id)} aria-current={selected ? 'true' : undefined}
+          className="block min-w-0 flex-1 py-2.5 pl-0 pr-3.5 text-left">
+          {content}
+        </button>
+      </div>
+    );
+  }
   return (
     <button
       type="button"
       onClick={() => onOpen(s.id)}
       aria-current={selected ? 'true' : undefined}
-      style={{ '--edge': selected ? 'var(--v2-accent)' : 'transparent' } as CSSProperties}
+      style={edge}
       className={`block w-full border-b border-slate-100 px-3.5 py-2.5 text-left transition dark:border-slate-800/90 ${
         selected
-          ? 'bg-blue-50/80 dark:bg-sky-500/15 v2:bg-[var(--v2-sel)]'
-          : 'hover:bg-slate-50/90 dark:hover:bg-slate-800/60'
+          ? SEL_BG
+          : HOVER_BG
       } ${V2_ROW}`}
     >
+      {content}
+    </button>
+  );
+}
+
+function RowContent({ s, label, selected, q }: { s: ChangeSetListItem; label: string; selected: boolean; q?: string }) {
+  return (
+    <>
       <span className="flex flex-wrap items-center gap-1.5">
         <SourceChip source={s.source} />
         <span className={`text-[12.5px] tabular-nums ${s.doc_no ? `font-bold ${STRONG}` : 'font-semibold text-slate-700 dark:text-slate-200'}`}>
@@ -71,6 +104,6 @@ export function ChangeSetListRow({ item: s, selected, q, onOpen }: Props) {
       {s.work_note_excerpt && (
         <span className={`mt-1 block text-[12px] leading-[1.5] ${MUTED}`}>작업 내용 <HighlightText text={s.work_note_excerpt} q={q} /></span>
       )}
-    </button>
+    </>
   );
 }

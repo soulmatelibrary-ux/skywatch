@@ -1,7 +1,14 @@
 // 묶음 자세히 [고치기] (작업 024 2-4): 같은 자리에서 머리 줄이 입력칸으로 — 적용일 · 종류 · PR 버전/장소 · 적응자료 버전 · 메모 · 취소. 대화상자 아님.
+// 작업 036: 메모는 근무일지와 같은 편집기(글자 크기·색·굵게·형광펜·표·그림). 예전 일반 글 메모는 문단으로 바꿔 연다.
 import { useId, useState } from 'react';
+import type { Editor } from '@tiptap/core';
 import type { DeployDetail, DeployKind, DeployOptions, DeploySetUpdateInput } from '../../../types/deploySet';
+import { hasHtmlContent } from '../../../utils/changeSetFormat';
 import { KIND_LONG } from '../../../utils/deployStatus';
+import { memoHtml } from '../../../utils/memoHtml';
+import { V2_EDIT_BOX } from '../../common/v2Styles';
+import { CardEditor } from '../../logs/CardEditor';
+import { CardToolbar } from '../../logs/CardToolbar';
 import { BTN, INPUT, LABEL, PRIMARY, SEG_WRAP, SUB_BOX, TEXT, segBtn } from './csStyles';
 
 interface Props {
@@ -18,12 +25,14 @@ export function DeploySetHeadEdit({ d, options, onCancel, onSave }: Props) {
     adapt_version: d.adapt_version ?? '', memo: d.memo ?? '', cancelled: !!d.cancelled_at,
   });
   const [busy, setBusy] = useState(false);
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [pendingImages, setPendingImages] = useState(0);
   const set = (p: Partial<typeof f>) => setF(x => ({ ...x, ...p }));
   const save = async () => {
     setBusy(true);
     const ok = await onSave({
       applied_date: f.applied_date || null, kind: f.kind, pr_batch_id: f.kind === 'base' ? f.pr_batch_id : null,
-      place: f.place.trim() || null, adapt_version: f.adapt_version.trim() || null, memo: f.memo.trim() || null,
+      place: f.place.trim() || null, adapt_version: f.adapt_version.trim() || null, memo: hasHtmlContent(f.memo) ? f.memo : null,
       cancelled: f.cancelled, expected_updated_at: d.updated_at,
     });
     setBusy(false);
@@ -51,15 +60,23 @@ export function DeploySetHeadEdit({ d, options, onCancel, onSave }: Props) {
         <datalist id={`${id}-pl`}>{(options?.places ?? []).map(p => <option key={p} value={p} />)}</datalist></span>
       <label htmlFor={`${id}-v`} className={LABEL}>적응자료 버전</label>
       <span><input id={`${id}-v`} value={f.adapt_version} onChange={e => set({ adapt_version: e.target.value })} placeholder="예: ADP 26.1" className={`${INPUT} w-[180px]`} /></span>
-      <label htmlFor={`${id}-m`} className={LABEL}>메모</label>
-      <span><input id={`${id}-m`} value={f.memo} onChange={e => set({ memo: e.target.value })} className={`${INPUT} w-full`} /></span>
+      <span className={`${LABEL} self-start pt-2`}>메모</span>
+      <div className={`min-w-0 rounded-xl border border-slate-300 bg-white p-2 dark:border-slate-600 dark:bg-slate-900 ${V2_EDIT_BOX}`}>
+        <CardToolbar activeCardIdx={0} editor={editor} />
+        <div className="mt-1.5 min-h-[90px]">
+          <CardEditor initialContent={memoHtml(d.memo)} onUpdate={html => set({ memo: html })} onFocus={() => {}} onEditor={setEditor}
+            onPendingImageCountChange={setPendingImages} />
+        </div>
+      </div>
       <span />
       <label className={`flex items-center gap-1.5 ${TEXT}`}>
         <input type="checkbox" checked={f.cancelled} onChange={e => set({ cancelled: e.target.checked })} className="h-4 w-4 accent-blue-600" /> 취소됨(배포하지 않음)
       </label>
       <span />
       <span className="flex gap-2">
-        <button type="button" disabled={busy || (f.kind === 'base' && f.pr_batch_id == null)} onClick={() => void save()} className={PRIMARY}>{busy ? '저장 중…' : '저장'}</button>
+        <button type="button" disabled={busy || pendingImages > 0 || (f.kind === 'base' && f.pr_batch_id == null)} onClick={() => void save()} className={PRIMARY}>
+          {busy ? '저장 중…' : pendingImages > 0 ? '그림 넣는 중…' : '저장'}
+        </button>
         <button type="button" onClick={onCancel} className={BTN}>그만두기</button>
       </span>
     </div>

@@ -7,7 +7,10 @@ import { useFileDrop } from '../../../hooks/useFileDrop';
 import { useUndoNotice } from '../../../hooks/useUndoNotice';
 import type { UploadPreset } from '../../../hooks/useCommitteeUpload';
 import type { DeployDocRole, UploadKind } from '../../../types/deploySet';
+import { hasHtmlContent } from '../../../utils/changeSetFormat';
 import { addDays, md, weekday } from '../../../utils/deployStatus';
+import { memoHtml } from '../../../utils/memoHtml';
+import { RichContentView } from '../../common/RichContentView';
 import { targetOf, type DatePick } from '../../../utils/deployPick';
 import { openDeploySetPopup, openPrBatch } from '../../../utils/openChangeSetPopup';
 import { setWindowTitle } from '../../../utils/popupGeometry';
@@ -15,13 +18,14 @@ import { ChangeSetPaneHeader } from './ChangeSetPaneHeader';
 import { DialogShell } from './ChangeSetDialogs';
 import { DeployDocSlot } from './DeployDocSlot';
 import { DeployKindChip, DeployStatusBadge } from './DeployChips';
+import { VersionChip } from './ChangeSetChips';
 import { DeployRail } from './DeployRail';
 import { DeploySetHeadEdit } from './DeploySetHeadEdit';
 import { DeploySetItems } from './DeploySetItems';
 import { PaneMessage } from './PaneMessage';
 import { StageSection } from './StageSection';
 import { UndoToast } from './UndoToast';
-import { BOX, BTN, BTN_SM, DANGER_SM, LINK, MUTED, STRONG, TEXT } from './csStyles';
+import { BOX, BTN, BTN_SM, DANGER_SM, LINK, MUTED, NOTE_VIEW, STRONG, TEXT } from './csStyles';
 
 interface Props {
   id: number;
@@ -74,11 +78,12 @@ export function DeploySetDetail({ id, back, popup, onOpenDoc, onOpenSet, onUploa
           <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-semibold ${MUTED}`}>
             <DeployKindChip kind={d.kind} long />
             {d.name && <span className={TEXT}>{d.name}</span>}
+            {d.adapt_version && d.adapt_version !== d.name && <VersionChip version={d.adapt_version} />}
             <DeployStatusBadge s={d} />
             {d.kind === 'base' && d.pr_batch_id != null && <button type="button" onClick={() => openPrBatch(d.pr_batch_id ?? 0)} className={LINK}>PR 버전 검증</button>}
           </div>
           <h2 className={`my-1 text-[21px] font-bold leading-snug tabular-nums ${STRONG}`}>{d.applied_date ? `${d.applied_date} (${weekday(d.applied_date)}) 배포` : '배포일 미정'}</h2>
-          {d.memo && <p className={`text-[13px] ${TEXT}`}>{d.memo}</p>}
+          {hasHtmlContent(d.memo) && <RichContentView content={memoHtml(d.memo)} className={`mt-1 ${NOTE_VIEW}`} />}
         </>}
         <div className={`mt-3 px-4 pb-3 pt-3.5 ${BOX}`}>
           <DeployRail d={d} />

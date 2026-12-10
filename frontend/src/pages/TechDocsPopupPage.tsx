@@ -45,7 +45,7 @@ export function TechDocsPopupPage() {
   const detail = useTechDocDetail(list.refresh);
   const sel = useTechDocSelection(list.refresh);
   const { selectedIds, showBulkMove, setShowBulkMove } = sel;
-  const ws = useChangeSetWorkspace();
+  const ws = useChangeSetWorkspace(sel.removeMany);   // 고른 문서로 만든 건을 저장하면 그 문서 체크를 푼다(작업 033)
   const sets = ws.view === 'sets';
   const switcher = <TechDocViewSwitch view={ws.view} onChange={ws.setView} />;
   const catName = (code: string | null) => list.categories.flatMap(t => t.categories).find(c => c.category_code === code)?.name ?? code ?? '분류 없음';
@@ -87,8 +87,7 @@ export function TechDocsPopupPage() {
       if (!confirm(LEAVE_MSG)) return;
       detail.cancelEdit();
     }
-    list.selectCategory(pc, cc);
-    sel.clear();
+    list.selectCategory(pc, cc);   // 고른 문서는 분류를 바꿔도 남는다(작업 033)
   };
   const handleDelete = async () => {
     if (!detail.docDetail) return;
@@ -110,16 +109,18 @@ export function TechDocsPopupPage() {
   return (
     <div className={`${canPrintDoc ? 'sw-td-page ' : ''}flex h-screen flex-col bg-[#F3F6F9] text-sm text-slate-800 dark:bg-[#0B1524] dark:text-slate-100 v2:bg-[var(--v2-bg)] v2:text-[var(--v2-text)]`}>
       <TechDocTopBar
+        setsMode={sets}
         search={<>
-          <div className={sets ? 'hidden' : 'contents'}><TechDocSearchBar onSearch={p => { list.search(p); sel.clear(); }} /></div>
+          <div className={sets ? 'hidden' : 'contents'}><TechDocSearchBar onSearch={p => list.search(p)} /></div>
           {sets && <ChangeSetSearchBar value={ws.list.q} onSearch={ws.search} />}
         </>}
-        selectedCount={selectedIds.size}
+        selectedCount={sets ? 0 : selectedIds.size}
         managerOpen={showManager}
         onCreate={() => { if (ws.setView('docs')) detail.startCreate(list.selectedProjectCode, list.selectedCategoryCode); }}
         onBulkMove={() => setShowBulkMove(true)}
+        onCreateSet={() => { if (confirmLeaveForm()) ws.startCreate([...selectedIds]); }}
         onToggleManager={() => setShowManager(v => !v)}
-        extra={<><TechDocCsvImport onImported={list.refresh} /><HelpButton section="techdocs" className={TD_BTN} /></>}
+        extra={<>{!sets && <TechDocCsvImport onImported={list.refresh} />}<HelpButton section="techdocs" className={TD_BTN} /></>}
       />
 
       {showManager && (
@@ -165,8 +166,8 @@ export function TechDocsPopupPage() {
               categories={list.categories}
               onSelectDoc={handleSelectDoc}
               onToggleSelect={sel.toggle}
-              onSelectAll={sel.toggleAll}
-              onPageChange={p => { list.setPage(p); sel.clear(); }}
+              onSelectAll={sel.toggleAll} onClearSelection={sel.clear}
+              onPageChange={p => list.setPage(p)}
             />
           </section>
 
@@ -187,7 +188,7 @@ export function TechDocsPopupPage() {
             ) : (
               <TechDocDetailPanel doc={detail.docDetail} isLoading={detail.isLoading} categories={list.categories}
                 onUploadAttachment={detail.uploadAttachment} onDeleteAttachment={detail.deleteAttachment}
-                onOpenSet={id => ws.openSet(id)} onCreateSet={docId => ws.startCreate(docId)} />
+                onOpenSet={id => ws.openSet(id)} onCreateSet={docId => ws.startCreate([docId])} />
             )}
           </main>
         </div>
@@ -206,7 +207,7 @@ export function TechDocsPopupPage() {
 
       {showBulkMove && (
         <TechDocBulkMoveModal
-          count={selectedIds.size}
+          docs={[...sel.picked.values()]} outside={[...selectedIds].filter(id => !list.items.some(i => i.id === id)).length} categoryName={catName}
           categories={list.categories}
           onConfirm={sel.moveSelected}
           onClose={() => setShowBulkMove(false)}

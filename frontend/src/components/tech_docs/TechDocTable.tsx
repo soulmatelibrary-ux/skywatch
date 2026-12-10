@@ -14,14 +14,16 @@ interface Props {
   isLoading: boolean;
   categories: CategoryTree[];
   onSelectDoc: (id: number) => void;
-  onToggleSelect: (id: number) => void;
-  onSelectAll: (ids: number[]) => void;
+  onToggleSelect: (item: TechDocListItem) => void;
+  onSelectAll: (items: TechDocListItem[]) => void;
   onPageChange: (page: number) => void;
+  /** 작업 033: 고른 문서는 분류·페이지를 바꿔도 남으므로 머리 배지 옆 [선택 해제] */
+  onClearSelection: () => void;
 }
 
 export function TechDocTable({
   items, total, page, pageSize, selectedId, selectedIds, isLoading, categories,
-  onSelectDoc, onToggleSelect, onSelectAll, onPageChange,
+  onSelectDoc, onToggleSelect, onSelectAll, onPageChange, onClearSelection,
 }: Props) {
   const catNameMap = new Map<string, string>();
   for (const tree of categories) for (const cat of tree.categories) catNameMap.set(cat.category_code, cat.name);
@@ -29,6 +31,7 @@ export function TechDocTable({
   const pageIds = items.map(i => i.id);
   const allChecked = pageIds.length > 0 && pageIds.every(id => selectedIds.has(id));
   const someChecked = !allChecked && pageIds.some(id => selectedIds.has(id));
+  const outside = [...selectedIds].filter(id => !pageIds.includes(id)).length;
 
   return (
     <div className="flex h-full flex-col">
@@ -40,7 +43,7 @@ export function TechDocTable({
               checked={allChecked}
               disabled={!pageIds.length}
               ref={el => { if (el) el.indeterminate = someChecked; }}
-              onChange={() => onSelectAll(pageIds)}
+              onChange={() => onSelectAll(items)}
               className="h-3.5 w-3.5 cursor-pointer accent-blue-600 disabled:opacity-40"
             />
             <span className="text-[11.5px] text-slate-500 dark:text-slate-400 v2:text-[var(--v2-muted)]">전체 선택</span>
@@ -50,8 +53,11 @@ export function TechDocTable({
           </span>
         </div>
         {selectedIds.size > 0 && (
-          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
-            선택 {selectedIds.size}건
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+              선택 {selectedIds.size}건{outside > 0 && `(지금 목록에 없는 ${outside}건 포함)`}
+            </span>
+            <button type="button" onClick={onClearSelection} className="shrink-0 text-[11.5px] font-semibold text-blue-700 hover:underline dark:text-sky-300 v2:text-[var(--v2-accent)]">선택 해제</button>
           </span>
         )}
       </div>
@@ -86,7 +92,7 @@ export function TechDocTable({
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={() => onToggleSelect(item.id)}
+                      onChange={() => onToggleSelect(item)}
                       aria-label={`${item.title} 선택`}
                       className="h-3.5 w-3.5 cursor-pointer accent-blue-600"
                     />

@@ -1,4 +1,5 @@
 /** 배포 묶음·심의 문서 올리기 (작업 024) — 백엔드 `/api/adapt-deploys` 응답·입력 형식. */
+import type { ReviewResult } from './changeSet';
 
 export type DeployKind = 'base' | 'adapt' | 'non_skyline';
 export type DeployDocRole = 'plan' | 'result' | 'confirm' | 'other';
@@ -93,6 +94,8 @@ export interface DeployOption extends DeployStatusInfo {
   place: string | null;
   base_version: string | null;
   adapt_version: string | null;
+  /** 설명 첫 줄(80자) — 묶기 막대 읽기 표시(작업 033) */
+  memo?: string | null;
 }
 
 export interface DeployOptions {
@@ -119,7 +122,9 @@ export interface FileReadResult {
   submit_date: string | null;
   kind: UploadKind;
   /** 칸 → 찾은 곳("파일 이름에서" 등) */
-  found: Partial<Record<'doc_no' | 'title' | 'meeting_date' | 'submit_date', string>>;
+  found: Partial<Record<'doc_no' | 'title' | 'meeting_date' | 'submit_date' | 'review_result', string>>;
+  /** 심의 결과 문서의 '의결 결과'에서 짐작한 결과(작업 035) */
+  review_result: ReviewResult | null;
   text_available: boolean;
   decisions: DecisionPlace[];
   decision_text: string | null;
@@ -134,6 +139,7 @@ export interface UploadMeta {
   meeting_date?: string | null;
   submit_dept?: string | null;
   submit_date?: string | null;
+  review_result?: ReviewResult | null;
   change_set_id?: number | null;
   deploy_set_ids?: number[];
 }

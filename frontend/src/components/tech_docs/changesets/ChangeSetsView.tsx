@@ -37,7 +37,15 @@ export function ChangeSetsView({ ws, switcher, categoryName, onOpenDoc }: Props)
   const recent = useRecentTargets();
   const { list, narrow, pane, creating } = ws;
   const q = list.q;
-  const [upload, setUpload] = useState<{ files: File[]; preset: UploadPreset; at: number } | null>(null);
+  /** at = 올리기 표를 띄운 칸(d묶음id / s건id) — 그 칸을 보고 있을 때만 표를 보인다 */
+  const [upload, setUpload] = useState<{ files: File[]; preset: UploadPreset; at: string } | null>(null);
+  const atPane = pane?.k === 'deploy' ? `d${pane.id}` : pane?.k === 'set' ? `s${pane.id}` : '';
+  if (upload && (upload.at !== atPane || creating)) setUpload(null);   // 다른 칸으로 가면 올리기 표는 버린다(돌아와도 다시 뜨지 않게)
+  /** 쓰던 검토 메모·작업 내용이 있으면 먼저 묻는다(올리기 표로 바뀌면 사라짐) */
+  const startUpload = (files: File[], preset: UploadPreset) => { if (ws.leave()) setUpload({ files, preset, at: atPane }); };
+  const uploadSheet = upload && upload.at === atPane && !creating
+    ? <CommitteeUploadSheet files={upload.files} preset={upload.preset} onClose={() => setUpload(null)} onDone={() => setUpload(null)} />
+    : null;
   const showRight = !!creating || !!pane;
 
   useEffect(() => {
@@ -55,15 +63,17 @@ export function ChangeSetsView({ ws, switcher, categoryName, onOpenDoc }: Props)
   let right: ReactNode;
   if (creating) {
     right = (
-      <ChangeSetCreateForm key={`new-${creating.docId ?? 'blank'}`} docId={creating.docId} categoryName={categoryName}
+      <ChangeSetCreateForm key={`new-${creating.docIds.join('-') || 'blank'}`} docIds={creating.docIds} categoryName={categoryName}
         back={narrow ? { label: '그만두기', onClick: ws.toList } : null}
         onDirtyChange={ws.setDirty} onCancel={ws.cancelCreate} onCreated={ws.created} />
     );
+  } else if (uploadSheet) {
+    right = uploadSheet;
   } else if (pane?.k === 'set') {
     right = (
       <ChangeSetDetail key={pane.id} id={pane.id} back={back} setTitle q={q || undefined} onOpenDoc={onOpenDoc}
         onOpenSet={pushSet} onOpenTarget={pushTarget} onOpenVersion={v => ws.openVersion(v, true)}
-        onOpenDeploy={id => ws.openDeploy(id, true)}
+        onOpenDeploy={id => ws.openDeploy(id, true)} onUpload={startUpload}
         onDeleted={ws.deleted} onMissing={ws.toList} onDirtyChange={ws.setDirty} />
     );
   } else if (pane?.k === 'target') {
@@ -72,10 +82,8 @@ export function ChangeSetsView({ ws, switcher, categoryName, onOpenDoc }: Props)
         onOpenSet={pushSet} onOpenDoc={onOpenDoc} onSeen={recent.remember} />
     );
   } else if (pane?.k === 'deploy') {
-    right = upload?.at === pane.id
-      ? <CommitteeUploadSheet files={upload.files} preset={upload.preset} onClose={() => setUpload(null)} onDone={() => setUpload(null)} />
-      : <DeploySetDetail key={pane.id} id={pane.id} back={back} onOpenDoc={onOpenDoc} onOpenSet={pushSet}
-          onUpload={(files, preset) => setUpload({ files, preset, at: pane.id })} onDeleted={ws.deleted} />;
+    right = <DeploySetDetail key={pane.id} id={pane.id} back={back} onOpenDoc={onOpenDoc} onOpenSet={pushSet}
+      onUpload={startUpload} onDeleted={ws.deleted} />;
   } else if (pane?.k === 'version') {
     right = <VersionSummary key={pane.version} version={pane.version} back={back} onOpenSet={pushSet} onOpenTarget={pushTarget} />;
   } else {
@@ -90,18 +98,19 @@ export function ChangeSetsView({ ws, switcher, categoryName, onOpenDoc }: Props)
 
   const listCol = q ? (
     <ChangeSetSearchResults key={q} q={q} selectedId={ws.selectedId} onClear={() => ws.search('')}
-      onOpenSet={id => ws.openSet(id)} onOpenTarget={(kind, name) => ws.openTarget(kind, name)} onOpenDoc={onOpenDoc} />
+      onOpenSet={id => ws.openSet(id)} onOpenTarget={(kind, name) => ws.openTarget(kind, name)} onOpenDoc={onOpenDoc}
+      bundle={ws.bundle} onBundled={id => ws.openDeploy(id)} />
   ) : (
     <ChangeSetList list={list} group={ws.group} onGroup={ws.setGroup} selectedId={ws.selectedId}
       onOpen={id => ws.openSet(id)}
-      onCreate={() => ws.startCreate(null)} onGoDocs={() => ws.setView('docs')} />
+      onCreate={() => ws.startCreate([])} onGoDocs={() => ws.setView('docs')} bundle={ws.bundle} onBundled={id => ws.openDeploy(id)} />
   );
 
   return (
     <div className="sw-td-body flex min-h-0 flex-1">
       <aside className="sw-print-hide flex w-48 shrink-0 flex-col border-r border-slate-200/90 bg-slate-50/75 dark:border-slate-700/85 dark:bg-[#0f172a] v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)]">
         {switcher}
-        <ChangeSetFilters value={list.filters} onChange={list.setFilters} adaptVersions={suggestions.adapt_versions}
+        <ChangeSetFilters value={list.filters} onChange={list.setFilters} adaptVersions={suggestions.adapt_versions} sources={suggestions.sources}
           footer={<TargetLookup recent={recent.items} onOpen={(kind, name) => ws.openTarget(kind, name)} />} />
       </aside>
       {narrow ? (

@@ -55,3 +55,12 @@ def excerpt(text: str, query: str | None, before: int = 24, after: int = 60) -> 
         return None
     start, end = max(0, m.start() - before), min(len(text), m.end() + after)
     return ("…" if start > 0 else "") + text[start:end] + ("…" if end < len(text) else "")
+
+
+def first_line(value: str | None, limit: int = 80) -> str | None:
+    """글(일반 글 또는 편집기 HTML)의 첫 줄 글자만 — 묶음 메모 읽기 표시(작업 036). 비면 None."""
+    text = _BLOCK_END.sub("\n", value or "")
+    for line in html.unescape(_TAGS.sub("", text)).splitlines():
+        if (line := _SPACES.sub(" ", line).strip()):
+            return line[:limit]
+    return None

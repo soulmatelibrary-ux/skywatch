@@ -85,13 +85,13 @@ def list_sets(
     review_result: str | None = None, system: list[str] | None = Query(None),
     target_kind: str | None = None, adapt_version: str | None = None, base_version: str | None = None,
     date_from: date | None = None, date_to: date | None = None, q: str | None = Query(None, max_length=200),
-    page: int = Query(1, ge=1), per_page: int = Query(50, ge=1, le=200),
+    page: int = Query(1, ge=1), per_page: int = Query(50, ge=1, le=200), undeployed: bool = False,
     db: Session = Depends(get_db), _: User = Depends(get_current_user),
 ):
     items, total = list_svc.list_sets(
         db, page=page, per_page=per_page, source=source, change_type=change_type, review_result=review_result,
         system=system, target_kind=target_kind, adapt_version=adapt_version, base_version=base_version,
-        date_from=date_from, date_to=date_to, q=q)
+        date_from=date_from, date_to=date_to, q=q, undeployed=undeployed)
     pages = (total + per_page - 1) // per_page
     return {"data": items, "pagination": Pagination(page=page, per_page=per_page, total=total, total_pages=pages)}
 

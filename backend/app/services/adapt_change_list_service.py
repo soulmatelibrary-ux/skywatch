@@ -8,7 +8,7 @@ from app.models.adapt_change import AdaptChangeRow, AdaptChangeRowFile, AdaptCha
 from app.services.adapt_change_common import REP_DATE, set_brief, stages, user_names
 from app.services.adapt_change_match import all_terms, html_text_col, term_hit
 from app.services.adapt_deploy_brief import deploys_of_sets
-from app.services.adapt_deploy_common import doc_no_key, looks_like_no
+from app.services.adapt_deploy_common import adapt_version_cond, doc_no_key, looks_like_no, undeployed_conds
 from app.utils.adapt_text import excerpt, html_text
 
 S, R, D = AdaptChangeSet, AdaptChangeRow, AdaptChangeSetDoc
@@ -30,8 +30,8 @@ def _term_filter(term: str):
 
 def build_query(source=None, change_type=None, review_result=None, system=None, target_kind=None,
                 adapt_version=None, base_version=None, date_from: date | None = None,
-                date_to: date | None = None, q: str | None = None):
-    stmt = select(S).where(S.is_deleted.is_(False))
+                date_to: date | None = None, q: str | None = None, undeployed: bool = False):
+    stmt = select(S).where(S.is_deleted.is_(False), *(undeployed_conds() if undeployed else ()))  # 배포일 없는 건만(작업 033)
     if source:
         stmt = stmt.where(S.source.in_(source))
     if change_type:
@@ -43,7 +43,7 @@ def build_query(source=None, change_type=None, review_result=None, system=None, 
     if target_kind:
         stmt = stmt.where(_row_exists(R.target_kind == target_kind))
     if adapt_version:
-        stmt = stmt.where(S.adapt_version == adapt_version)
+        stmt = stmt.where(adapt_version_cond(adapt_version))   # 묶음 버전 포함(작업 034)
     if base_version:
         stmt = stmt.where(S.base_version == base_version)
     if date_from:

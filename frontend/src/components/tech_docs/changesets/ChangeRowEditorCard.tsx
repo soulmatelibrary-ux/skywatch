@@ -42,10 +42,10 @@ export function ChangeRowEditorCard({ draft: d, index, onChange, onRemove }: Pro
         </span>
         <TargetAutocomplete kind={d.target_kind} value={d.target_name} onNewChange={onNewChange}
           onChange={name => set({ target_name: name, hint: '' })} onPick={s => onChange(d.key, x => applySuggestion(x, s))} />
-        <select value={d.system} onChange={e => set({ system: e.target.value })} aria-label="대상 시스템" className={`${INPUT.replace('px-2.5 ', 'px-1.5 ')} w-[84px]`}>
+        {d.system && <select value={d.system} onChange={e => set({ system: e.target.value })} aria-label="대상 시스템" className={`${INPUT.replace('px-2.5 ', 'px-1.5 ')} w-[84px]`}>
           <option value="">시스템</option>
-          {SYSTEMS.map(s => <option key={s}>{s}</option>)}
-        </select>
+          {(SYSTEMS.includes(d.system) ? SYSTEMS : [...SYSTEMS, d.system]).map(s => <option key={s}>{s}</option>)}
+        </select>}
         <button type="button" onClick={() => onRemove(d.key)} aria-label={`${index + 1}번째 줄 빼기`}
           className={`px-1 text-[18px] leading-none hover:text-red-700 dark:hover:text-red-300 ${MUTED}`}>×</button>
       </div>

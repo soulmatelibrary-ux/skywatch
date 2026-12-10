@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { usePopupTheme } from '../hooks/usePopupLayout';
 import { usePopupGeometrySave } from '../hooks/usePopupGeometrySave';
+import type { UploadPreset } from '../hooks/useCommitteeUpload';
 import { ChangeSetDetail } from '../components/tech_docs/changesets/ChangeSetDetail';
+import { CommitteeUploadSheet } from '../components/tech_docs/changesets/CommitteeUploadSheet';
 import { BTN } from '../components/tech_docs/changesets/csStyles';
 import { ToastContainer } from '../components/common/Toast';
 import { openTargetHistoryWindow, openTechDocWindow } from '../utils/openChangeSetPopup';
@@ -18,6 +20,8 @@ export function ChangeSetPopupPage() {
   const [back, setBack] = useState<number[]>([]);
   const [deleted, setDeleted] = useState(false);
   const [dirty, setDirty] = useState(false);
+  /** 근거 문서 [＋ 문서] → 이 창 안 올리기 표(이 건에 붙임), 끝나면 건으로 돌아옴 (작업 034) */
+  const [upload, setUpload] = useState<{ files: File[]; preset: UploadPreset } | null>(null);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -41,10 +45,13 @@ export function ChangeSetPopupPage() {
           <p className="text-[14.5px] font-semibold text-slate-700 dark:text-slate-200">변경 건을 삭제했습니다. 연결된 문서와 첨부는 그대로 있습니다.</p>
           <button type="button" onClick={() => window.close()} className={BTN}>창 닫기</button>
         </div>
+      ) : upload ? (
+        <CommitteeUploadSheet files={upload.files} preset={upload.preset} onClose={() => setUpload(null)} onDone={() => setUpload(null)} />
       ) : (
         <ChangeSetDetail key={id} id={id} popup setTitle
           back={back.length ? { label: '이전 건으로', onClick: goBack } : null}
           onOpenDoc={openTechDocWindow} onOpenSet={openSet} onOpenTarget={openTargetHistoryWindow}
+          onUpload={(files, preset) => { if (leave()) setUpload({ files, preset }); }}
           onDirtyChange={setDirty} onDeleted={() => setDeleted(true)} />
       )}
       <ToastContainer />
