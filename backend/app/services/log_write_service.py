@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 from app.models.log import CardLink, Log, LogCard, LogParticipant
 from app.models.notification import Notification
 from app.models.user import User
+from app.schemas.inquiry import CardInquiryDraft
 from app.schemas.log import CardUpsert, LogCreate, LogDetailOut, LogUpdate, ParticipantIn
-from app.services import inquiry_auto_service, log_detail_service, template_service, work_thread_sync
+from app.services import inquiry_auto_service, inquiry_draft_service, log_detail_service, template_service, work_thread_sync
 from app.services.notification_service import create_mention_notifications
 from app.utils.html_links import extract_card_ids_in_order
 
@@ -66,6 +67,7 @@ def _sync_cards(db: Session, log_id: int, user_id: int, cards: list[CardUpsert],
     # 저장 전 상태를 기억해 두고 화면에서 실제로 바꾼 상태만 반영한다.
     stored_status = {cid: c.status for cid, c in existing.items()}
     inquiry_card_ids: list[int] = []  # 완료로 바뀌었거나 완료 상태에서 분류가 바뀐 카드 → 문의사항 자동 등록 후보
+    drafts: list[tuple[LogCard, CardInquiryDraft]] = []  # 작성 화면에서 문의 칸을 채운 카드 (작업 038)
 
     for item in cards:
         if item.to_delete and item.id:
@@ -90,7 +92,9 @@ def _sync_cards(db: Session, log_id: int, user_id: int, cards: list[CardUpsert],
             # 상태가 바뀌면 과제 테이블에도 기록 (기존 미완료 카드 탭과 과제 보드 일치)
             if card.status != old_status:
                 work_thread_sync.on_card_status(db, card, card.status, user_id)
-            if card.status == "done" and (old_status != "done" or card.category_id != old_category):
+            if item.inquiry is not None:
+                drafts.append((card, item.inquiry))
+            elif card.status == "done" and (old_status != "done" or card.category_id != old_category):
                 inquiry_card_ids.append(card.id)
             sync_card_links(db, card.id, item.content, user_id)
             # 카드 수정 시 멘션 처리
@@ -113,7 +117,9 @@ def _sync_cards(db: Session, log_id: int, user_id: int, cards: list[CardUpsert],
             # (상태 없이 만드는 CSV 임포트 등은 등록하지 않는다)
             if item.status is not None and item.status not in work_thread_sync.DONE_STATUSES:
                 work_thread_sync.on_card_status(db, new_card, new_card.status, user_id)
-            if item.status == "done":  # 상태 없이 만드는 가져오기는 대상 아님
+            if item.inquiry is not None:
+                drafts.append((new_card, item.inquiry))
+            elif item.status == "done":  # 상태 없이 만드는 가져오기는 대상 아님
                 inquiry_card_ids.append(new_card.id)
             sync_card_links(db, new_card.id, item.content, user_id)
             # 카드 생성 시 멘션 처리
@@ -122,6 +128,10 @@ def _sync_cards(db: Session, log_id: int, user_id: int, cards: list[CardUpsert],
             )
     # 문의 분류 카드가 완료되면 문의사항에도 한 건 (실패해도 일지 저장은 계속)
     inquiry_auto_service.on_cards_done(db, inquiry_card_ids, user_id)
+    if drafts:  # 작성 화면에서 채운 칸으로 함께 저장 — 실패하면 일지 저장도 실패(근무자가 다시 시도)
+        log_date = db.get(Log, log_id).date
+        for card, draft in drafts:
+            inquiry_draft_service.from_draft(db, card, log_date, user_id, draft)
 
 
 def _sync_participants(db: Session, log_id: int, participants: list[ParticipantIn]) -> None:

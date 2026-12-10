@@ -12,7 +12,7 @@ from app.models.work_thread import WorkThread
 from app.schemas.shift_log import (
     HandoverOut, RoutineOut, ShiftCardCreate, ShiftViewOut, WorkerOut,
 )
-from app.services import inquiry_auto_service, log_write_service, template_service
+from app.services import inquiry_auto_service, inquiry_draft_service, log_write_service, template_service
 from app.services import work_thread_card_status as card_status
 from app.services import work_thread_sync as sync
 from app.services.roster_service import kst_today, roster_team_label, roster_workers
@@ -168,8 +168,12 @@ def add_card(db: Session, user: User, data: ShiftCardCreate) -> tuple[LogCard, l
     elif data.new_thread:
         new_thread = sync.create_thread_from_card(db, card, "new", user.id)
         card_status.sync_thread(db, new_thread, "open", user.id)
-    # 완료로 남은 문의 분류 카드만 문의사항에 등록 (이어지는 일은 진행중이라 대상 아님)
-    inquiry_nos = inquiry_auto_service.on_cards_done(db, [card.id], user.id)
+    if data.inquiry is not None:
+        # 작성 화면에서 채운 칸으로 카드와 함께 저장 — 실패하면 카드도 저장하지 않는다(작업 038)
+        inquiry_nos = inquiry_draft_service.from_draft(db, card, log.date, user.id, data.inquiry)
+    else:
+        # 완료로 남은 문의 분류 카드만 문의사항에 등록 (이어지는 일은 진행중이라 대상 아님)
+        inquiry_nos = inquiry_auto_service.on_cards_done(db, [card.id], user.id)
     db.commit()
     db.refresh(card)
     return card, inquiry_nos

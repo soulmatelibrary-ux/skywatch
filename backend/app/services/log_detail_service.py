@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.models.log import (
     CardCategory, CardLink, CardStatus, Comment, Log, LogAcknowledgment, LogCard, LogParticipant, LogRead,
 )
+from app.models.inquiry import Inquiry
 from app.models.schedule import Attachment
 from app.models.work_thread import WorkThread, WorkThreadCard
 from app.models.user import User
@@ -78,6 +79,8 @@ def _build_cards(cards_raw: list, db: Session) -> list[LogCardOut]:
         att_map.setdefault(a.owner_id, []).append(a)
 
     thread_counts = _thread_card_counts(db, card_ids)
+    inquiry_nos = dict(db.execute(select(Inquiry.card_id, Inquiry.inquiry_no).where(
+        Inquiry.card_id.in_(card_ids), Inquiry.is_deleted.is_(False))).all())
     result = []
     for c in cards_raw:
         cat = cats.get(c.category_id)
@@ -98,6 +101,7 @@ def _build_cards(cards_raw: list, db: Session) -> list[LogCardOut]:
             created_by=c.created_by, created_at=c.created_at, updated_at=c.updated_at,
             attachments=[AttachmentOut.from_orm_attachment(a) for a in att_map.get(c.id, [])],
             thread_card_count=thread_counts.get(c.id, 0),
+            inquiry_no=inquiry_nos.get(c.id),
         ))
     return result
 

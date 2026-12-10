@@ -1,4 +1,4 @@
-import type { WeatherEntry, WeatherInherited } from './shiftLog';
+import type { ShiftInquiryDraft, WeatherEntry, WeatherInherited } from './shiftLog';
 
 export type ShiftType = '주간' | '야간' | '주야' | '비번' | '휴가' | '공지';
 
@@ -51,6 +51,7 @@ export interface LogCard {
   attachments: Attachment[];
   /** 이어지는 일 묶음에 속하면 묶음 카드 수 (없으면 0) */
   thread_card_count?: number;
+  inquiry_no?: string | null;   // 이 카드로 등록된 문의사항 번호 (작업 038)
 }
 
 export interface LogParticipant {
@@ -144,6 +145,7 @@ export interface CardUpsert {
   position: number;
   status?: CardStatus;
   to_delete?: boolean;
+  inquiry?: ShiftInquiryDraft;   // 문의 분류 카드와 함께 저장할 문의사항 칸 (작업 038)
 }
 
 export interface LogCreatePayload {

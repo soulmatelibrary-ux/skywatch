@@ -5,7 +5,9 @@ import type { ShiftCardInput, WorkThread } from '../../types/shiftLog';
 import { useUIStore } from '../../store/uiStore';
 import { textToHtml } from '../../utils/shiftText';
 import { CardEditor } from '../logs/CardEditor';
+import { useInquiryDraft } from '../../hooks/useInquiryDraft';
 import { AttachmentPicker } from './AttachmentViews';
+import { InquiryDraftBox } from './InquiryDraftBox';
 import { MiniToolbar } from './MiniToolbar';
 import { SL_PRIMARY } from './shiftStyles';
 import { EDITOR_BOX, INPUT } from './editorBox';
@@ -42,6 +44,9 @@ export function CardComposer({ categories, threads, prefill, busy, disabled, onS
   const titleRef = useRef<HTMLInputElement>(null);
   const onEditor = useCallback((e: Editor | null) => setEditor(e), []);
   const noop = useCallback(() => {}, []);
+  const pickedCat = categories.find(c => c.id === (categoryId ?? defaultCat));
+  const isInquiry = !!pickedCat?.name.includes('문의');  // 문의 분류면 문의사항 칸을 함께 받는다(작업 038)
+  const inquiry = useInquiryDraft(isInquiry);
 
   useEffect(() => {
     if (!prefill) return;
@@ -81,10 +86,11 @@ export function CardComposer({ categories, threads, prefill, busy, disabled, onS
     const ok = await onSubmit({
       title: title.trim(), body: text, content: editor?.getHTML() ?? html,
       category_id: categoryId ?? defaultCat, thread_id: threadId, new_thread: !threadId && newThread,
+      inquiry: isInquiry ? inquiry.draft : undefined,
     }, files);
     if (ok) {
       setTitle(''); setThreadId(null); setNewThread(false); setCategoryId(null); setFiles([]);
-      setTitleError(false);
+      setTitleError(false); inquiry.reset();
       editor?.commands.clearContent(); setHtml('');
     }
   }
@@ -112,6 +118,10 @@ export function CardComposer({ categories, threads, prefill, busy, disabled, onS
         <div className="-mt-1 text-[11px] text-slate-500 dark:text-slate-400">예) 조치: 무엇을 했는지 / 결과: 어떻게 되었는지 / 다음: 다음 근무가 이어서 할 일</div>
       )}
       <AttachmentPicker files={files} onChange={setFiles} onReject={m => addToast(m, 'warning')} />
+      {isInquiry && (
+        <InquiryDraftBox draft={inquiry.draft} onChange={inquiry.set} categories={inquiry.categories}
+          pending={threadId ? threads.find(t => t.id === threadId)?.kind === 'thread' : newThread} />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <select value={categoryId ?? defaultCat ?? ''} aria-label="카드 분류" onChange={e => setCategoryId(e.target.value ? Number(e.target.value) : null)} className={INPUT}>
           {categories.filter(c => c.is_active && c.name !== '전달사항').map(c => <option key={c.id} value={c.id}>{c.name}</option>)}

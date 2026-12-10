@@ -2,6 +2,7 @@ from datetime import date as _date, datetime
 from typing import Literal
 from pydantic import BaseModel, Field
 
+from app.schemas.inquiry import CardInquiryDraft
 from app.schemas.shift_weather import WeatherEntry, WeatherInherited
 
 ShiftType = Literal["주간", "야간", "주야", "비번", "휴가", "공지"]
@@ -110,6 +111,7 @@ class LogCardOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     attachments: list[AttachmentOut] = []
+    inquiry_no: str | None = None  # 이 카드로 등록된 문의사항 번호 (있으면 작성 화면에 문의 상자를 안 띄움, 작업 038)
     thread_card_count: int = 0  # 이어지는 일 묶음에 속하면 묶음 카드 수 (2 이상이면 완료 시 묶음 전체 종료 확인)
 
     model_config = {"from_attributes": True}
@@ -170,6 +172,7 @@ class CardUpsert(BaseModel):
     position: int = 0
     status: str | None = None
     to_delete: bool = False
+    inquiry: CardInquiryDraft | None = None   # 문의 분류 카드와 함께 저장할 문의사항 칸 (작업 038)
 
 
 class LogCreate(BaseModel):

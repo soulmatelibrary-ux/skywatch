@@ -5,6 +5,7 @@ import { CardContentView } from './CardContentView';
 import { CardAttachmentSection } from './CardAttachmentSection';
 import { LinkViewDialog } from './LinkViewDialog';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { CardInquiryDraft } from '../inquiry/CardInquiryDraft';
 import type { CardCategory, CardStatusItem, LogDetail } from '../../types/log';
 import type { WriteCard } from '../../hooks/useLogWrite';
 import type { Editor } from '@tiptap/core';
@@ -108,6 +109,9 @@ export function LogCardList({
         const savedCard = editTarget?.cards.find(c => c.id === card.id);
         const isReadMode = isReadModeProp ?? !!editTarget;
         const isRepresentative = repCardKey === card._key;
+        // 문의 분류 + 아직 문의사항이 없는 카드면 문의사항 칸을 함께 받는다(작업 038, 근무일지 새 카드와 같은 상자)
+        const askInquiry = !isReadMode && !savedCard?.inquiry_no
+          && !!categories.find(c => c.id === displayCategoryId)?.name.includes('문의');
 
         return (
           <div
@@ -206,6 +210,12 @@ export function LogCardList({
                 />
               )}
             </div>
+
+            {askInquiry && (
+              <div className="px-2 pb-2">
+                <CardInquiryDraft pending={card.status !== 'done'} onChange={draft => onUpdateCard(card._key, { inquiry: draft })} />
+              </div>
+            )}
 
             <CardAttachmentSection
               savedAttachments={editTarget ? (editTarget.cards.find(c => c.id === card.id)?.attachments ?? []) : []}

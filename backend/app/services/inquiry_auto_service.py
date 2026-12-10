@@ -6,7 +6,7 @@
 """
 import logging
 from collections.abc import Iterable
-from zoneinfo import ZoneInfo
+from datetime import timezone
 
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
@@ -17,7 +17,6 @@ from app.services.inquiry_service import _next_inquiry_no
 from app.services.roster_service import kst_today
 
 logger = logging.getLogger(__name__)
-_KST = ZoneInfo("Asia/Seoul")
 INQUIRY_WORD = "문의"
 
 
@@ -47,12 +46,14 @@ def latest_sw_version(db: Session) -> str | None:
     )
 
 
-def _create(db: Session, card: LogCard, log_date, user_id: int) -> Inquiry:
-    created = card.created_at.astimezone(_KST) if card.created_at else None
-    inq = Inquiry(
+def _create(db: Session, card: LogCard, log_date, user_id: int, **over) -> Inquiry:
+    """over: 작성 화면에서 채운 칸(작업 038) — 준 칸만 기본값 대신 쓴다."""
+    # 문의사항 시각 칸은 UTC "0500z" 형식 (기존 목록·입력창과 같게)
+    created = card.created_at.astimezone(timezone.utc) if card.created_at else None
+    values = dict(
         inquiry_no=_next_inquiry_no(db),
         occurred_date=log_date,
-        occurred_time=created.strftime("%H:%M") if created else None,
+        occurred_time=created.strftime("%H%Mz") if created else None,
         sw_version=latest_sw_version(db),
         received_by=card.created_by,
         keyword=(card.title or "")[:255] or None,
@@ -62,6 +63,7 @@ def _create(db: Session, card: LogCard, log_date, user_id: int) -> Inquiry:
         card_id=card.id,
         created_by=user_id,
     )
+    inq = Inquiry(**{**values, **over})
     db.add(inq)
     db.flush()
     return inq

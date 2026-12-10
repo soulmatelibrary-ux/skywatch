@@ -185,6 +185,18 @@ export interface ShiftCardInput {
   category_id: number | null;
   thread_id: number | null;
   new_thread: boolean;
+  inquiry?: ShiftInquiryDraft;   // 문의 분류일 때만 — 카드와 함께 문의사항 한 건 (작업 038)
+}
+
+/** 문의 분류 카드와 함께 저장할 문의사항 칸. 제목·본문은 카드 것을 쓴다. 빈 칸은 서버 기본값. */
+export interface ShiftInquiryDraft {
+  enabled: boolean;
+  occurred_time: string;
+  controller_sector: string;
+  sw_version: string;
+  category: string;
+  pr_no: string;
+  note: string;
 }
 
 /** 카드 수정. thread_mode: keep 유지 / single 이 카드만 당일 종료 / thread 이어지는 일로 */

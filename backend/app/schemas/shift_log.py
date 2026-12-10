@@ -4,6 +4,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
+from app.schemas.inquiry import CardInquiryDraft as ShiftInquiryDraft
 from app.schemas.shift_weather import WeatherEntry, WeatherInherited
 
 ShiftType = Literal["주간", "야간", "주야"]
@@ -123,6 +124,7 @@ class ShiftCardCreate(BaseModel):
     category_id: Optional[int] = None
     thread_id: Optional[int] = None
     new_thread: bool = False
+    inquiry: Optional[ShiftInquiryDraft] = None   # 문의 분류일 때만 화면이 보낸다 (없으면 예전처럼 완료 시 자동 등록)
 
 
 class ShiftCardUpdate(BaseModel):
