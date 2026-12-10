@@ -69,7 +69,7 @@ export function BundleBar({ bundle, visibleIds, onDone }: Props) {
             고른 {items.length}건 <span aria-hidden="true">{openList ? '▴' : '▾'}</span>
           </button>
           {outside > 0 && <span className={SMALL}>목록에 없는 {outside}건 포함</span>}
-          <button type="button" onClick={bundle.clear} className={`ml-auto ${LINK}`}>고르기 해제</button>
+          <button type="button" onClick={bundle.reset} className={`ml-auto ${LINK}`}>고르기 해제</button>{/* 배포일 선택도 비운다(033 남은 불편, 037) */}
         </div>
         {openList && <BundlePicked items={items} visibleIds={visible} onRemove={bundle.remove} />}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">{picker}</div>

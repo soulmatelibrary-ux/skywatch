@@ -91,7 +91,7 @@ def make_report_pdf(item: PrBatchItem, v: PrVerification, author: str) -> bytes:
 def _body(content: str | None, style: ParagraphStyle, text_only: bool, width: float = CONTENT_WIDTH) -> list:
     if not text_only:
         return html_to_flowables(content, style, width)
-    text, rich = html_to_text(content, limit=None)
+    text, rich = html_to_text(content, limit=None, keep_blank=True)
     note = "\n(그림·표가 너무 커서 글자만 표시했습니다. 원본은 화면에서 확인하세요.)" if rich else ""
     return [Paragraph(_esc(text + note, br=True), style)]
 
@@ -108,7 +108,8 @@ def _detail_table(item: PrBatchItem, v: PrVerification, st: dict, text_only: boo
     sections = [("시험방법", _body(v.verify_method, body, text_only, inner)),
                 ("<b>시험결과</b>", _body(v.result_summary, body, text_only, inner))]
     if v.notes:  # 비고도 칸으로 (줄마다 한 행)
-        sections.append(("<b>비고</b>", [Paragraph(_esc(ln), body) for ln in v.notes.splitlines() if ln.strip()]))
+        # 빈 줄도 입력한 그대로 한 줄 띄운다(작업 037), 앞뒤 빈 줄만 뺀다
+        sections.append(("<b>비고</b>", [Paragraph(_esc(ln) if ln.strip() else "&nbsp;", body) for ln in v.notes.strip("\r\n").splitlines()]))
     for name, flows in sections:
         section_rows.append(len(rows))
         rows.append([Paragraph(name, head), ""])

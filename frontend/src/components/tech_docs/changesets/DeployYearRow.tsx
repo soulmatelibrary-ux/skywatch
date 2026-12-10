@@ -29,16 +29,23 @@ interface Props {
 
 /** evidence = 요청·결과 칩(심의 건에만 뜻이 있음 — 배포일 없음의 다른 출처 건은 false, 작업 033) */
 export function SetChipLine({ s, onOpenDoc, onMissing, evidence = true }: { s: CommitteeChip; onOpenDoc: (id: number) => void; onMissing?: (t: MissingTarget) => void; evidence?: boolean }) {
-  const miss = (kind: UploadKind) => (onMissing ? () => onMissing({ changeSetId: s.id, kind }) : undefined);
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px]">
       {s.doc_no && <span className={`text-[13px] font-bold tabular-nums ${STRONG}`}>{noLabel(s.doc_no)}</span>}
       <span className={`min-w-0 font-semibold ${STRONG}`}>{s.title}</span>
       {s.item_place && <span className={`text-[12px] ${MUTED}`}>{s.item_place}</span>}
-      {evidence && <span className="ml-auto inline-flex gap-1 @max-[900px]:ml-0">
-        <EvidenceChip label="요청" what="심의 요청" docs={s.request_docs} onOpenDoc={onOpenDoc} onMissing={miss('request')} />
-        <EvidenceChip label="결과" what="심의 결과" docs={s.result_docs} onOpenDoc={onOpenDoc} onMissing={miss('result')} />
-      </span>}
+      {evidence && <SetEvidence s={s} onOpenDoc={onOpenDoc} onMissing={onMissing} className="ml-auto @max-[900px]:ml-0" />}
+    </span>
+  );
+}
+
+/** 심의 건 근거 칩(요청·결과) — 줄 단추 밖에 따로 둘 때도 쓴다(배포일 없음, 037) */
+export function SetEvidence({ s, onOpenDoc, onMissing, className = '' }: { s: CommitteeChip; onOpenDoc: (id: number) => void; onMissing?: (t: MissingTarget) => void; className?: string }) {
+  const miss = (kind: UploadKind) => (onMissing ? () => onMissing({ changeSetId: s.id, kind }) : undefined);
+  return (
+    <span className={`inline-flex shrink-0 gap-1 ${className}`}>
+      <EvidenceChip label="요청" what="심의 요청" docs={s.request_docs} onOpenDoc={onOpenDoc} onMissing={miss('request')} />
+      <EvidenceChip label="결과" what="심의 결과" docs={s.result_docs} onOpenDoc={onOpenDoc} onMissing={miss('result')} />
     </span>
   );
 }

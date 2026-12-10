@@ -7,7 +7,7 @@ import { SOURCES } from '../../../constants/changeTargets';
 import { noLabel } from '../../../utils/committeeNo';
 import { liveSource, pendingVisible } from '../../../utils/deployPick';
 import { SourceChip } from './ChangeSetChips';
-import { SetChipLine, type MissingTarget } from './DeployYearRow';
+import { SetChipLine, SetEvidence, type MissingTarget } from './DeployYearRow';
 import { LINK, SEG_WRAP, STRONG, segBtn } from './csStyles';
 
 interface Props {
@@ -23,7 +23,8 @@ interface Props {
 
 const HEAD = `sticky top-0 z-[2] flex items-center gap-2 border-b border-slate-200/90 bg-slate-50/90 px-4 py-2 text-[13px] font-bold dark:border-slate-700/85 dark:bg-slate-800/85 v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)] ${STRONG}`;
 
-const pickedOfChip = (s: CommitteeChip): PickedSet => ({ id: s.id, label: s.doc_no ? noLabel(s.doc_no) : '', title: s.title, source: s.source, deployIds: [] });
+// label 이 비면 [고른 N건] 빼기 단추 이름이 " 빼기"뿐이라 번호 없는 건은 제목으로(037)
+const pickedOfChip = (s: CommitteeChip): PickedSet => ({ id: s.id, label: s.doc_no ? noLabel(s.doc_no) : s.title, title: s.title, source: s.source, deployIds: [] });
 
 export function PendingSets({ items, open, onOpenChange, bundle, selectedId, onOpenSet, onOpenDoc, onMissing }: Props) {
   if (!items.length) return null;
@@ -59,8 +60,7 @@ export function PendingSets({ items, open, onOpenChange, bundle, selectedId, onO
           const active = selectedId === s.id;
           return (
             <div key={s.id}
-              onClick={() => onOpenSet?.(s.id)}
-              className={`flex cursor-pointer items-center gap-2.5 border-b border-slate-100 px-4 py-2.5 transition dark:border-slate-800 ${
+              className={`flex items-center gap-2.5 border-b border-slate-100 px-4 py-2.5 transition dark:border-slate-800 ${
                 active
                   ? 'bg-blue-50/85 shadow-[inset_3px_0_0_#2563eb] dark:bg-sky-500/15 dark:shadow-[inset_3px_0_0_#38bdf8] v2:bg-[var(--v2-sel)] v2:shadow-[inset_3px_0_0_var(--v2-accent)]'
                   : checked
@@ -68,11 +68,17 @@ export function PendingSets({ items, open, onOpenChange, bundle, selectedId, onO
                     : 'bg-white hover:bg-slate-50/90 dark:bg-slate-900 dark:hover:bg-slate-800/60 v2:bg-[var(--v2-panel)] v2:hover:bg-[var(--v2-hover)]'
               }`}>
               <input type="checkbox" checked={checked} readOnly
-                onClick={e => { e.stopPropagation(); bundle.click(picks[i], e.shiftKey, picks); }}
-                aria-label={`${s.doc_no ?? s.title} 고르기`}
+                onClick={e => bundle.click(picks[i], e.shiftKey, picks)}
+                aria-label={`${s.doc_no ? noLabel(s.doc_no) : s.title} 고르기`}
                 className="h-4 w-4 shrink-0 cursor-pointer accent-blue-600" />
-              <SourceChip source={s.source as ChangeSetSource} />
-              <span className="min-w-0 flex-1"><SetChipLine s={s} onOpenDoc={onOpenDoc} onMissing={onMissing} evidence={s.source === 'committee'} /></span>
+              {/* 줄 내용 = 자세히 열기 단추(키보드로도 열림, 037). 근거 칩은 단추 밖 — 단추 안에 단추를 넣지 않는다 */}
+              <button type="button" onClick={() => onOpenSet?.(s.id)} disabled={!onOpenSet} aria-current={active || undefined}
+                title={onOpenSet ? '오른쪽에 자세히 열기' : undefined}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-default dark:focus-visible:outline-sky-400">
+                <SourceChip source={s.source as ChangeSetSource} />
+                <span className="min-w-0 flex-1"><SetChipLine s={s} onOpenDoc={onOpenDoc} evidence={false} /></span>
+              </button>
+              {s.source === 'committee' && <SetEvidence s={s} onOpenDoc={onOpenDoc} onMissing={onMissing} />}
             </div>
           );
         })}

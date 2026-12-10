@@ -6,10 +6,11 @@ import { PR_INPUT, PrSearchIcon } from '../issues/PrSectionBar';
 import { PrVerificationItem } from './PrVerificationItem';
 import { PrVerificationSubmitDialog } from './PrVerificationSubmitDialog';
 import { PrVerificationToolbar } from './PrVerificationToolbar';
+import { PrVerifySummary } from './PrVerifySummary';
 
-type Filter = 'all' | 'unverified' | PrJudgment;
+type Filter = 'all' | 'unverified' | 'mine_todo' | PrJudgment;
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: '전체 PR' }, { id: 'unverified', label: '검증 안 한 PR' },
+  { id: 'all', label: '전체 PR' }, { id: 'mine_todo', label: '내가 안 한 PR' }, { id: 'unverified', label: '검증 안 한 PR' },
   { id: 'PASS', label: 'PASS' }, { id: '운영검증', label: '운영검증' }, { id: 'REJECT', label: 'REJECT' },
   { id: '미판정', label: '미판정' }, { id: '보류', label: '보류' }, { id: '제외', label: '제외' },
 ];
@@ -45,12 +46,15 @@ export function PrBatchVerificationPanel({ batch, onChanged, focusItemId = null 
   // 고른 근무자의 마지막 보고서가 지워져 목록에서 사라졌으면 '전체 근무자'로 본다
   const activeWorker = workers.some(w => w.id === workerId) ? workerId : null;
   const verified = batch.items.filter(i => rowsByItem.has(i.id)).length;
+  const mineDone = (id: number) => (rowsByItem.get(id) ?? []).some(v => v.user_id === me?.id);
+  const mineCount = batch.items.filter(i => mineDone(i.id)).length;
 
   const visible = batch.items.filter(item => {
     const rows = rowsByItem.get(item.id) ?? [];
     const text = `${item.kac_pr_no ?? ''} ${item.lm_pr_no ?? ''} ${item.title}`.toLowerCase();
     if (!text.includes(query.trim().toLowerCase())) return false;
     if (filter === 'unverified') return rows.length === 0;
+    if (filter === 'mine_todo') return !mineDone(item.id);
     return filter === 'all' || rows.some(v => v.result === filter);
   });
   const reportCount = all.filter(v => (!activeWorker || v.user_id === activeWorker) && (!selected.length || selected.includes(v.item_id))).length;
@@ -60,10 +64,8 @@ export function PrBatchVerificationPanel({ batch, onChanged, focusItemId = null 
 
   return (
     <div className="space-y-3">
-      <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100">
-        검증한 PR <span className="tabular-nums">{verified}/{batch.items.length}</span>건, 보고서 <span className="tabular-nums">{all.length}</span>건
-        <span className="ml-2 text-[11.5px] font-normal text-slate-500 dark:text-slate-400">검증 결과와 보고서는 모든 근무자가 볼 수 있습니다.</span>
-      </p>
+      <PrVerifySummary total={batch.items.length} verified={verified} reports={all.length} mine={me ? mineCount : null} myName={me?.name}
+        todoActive={filter === 'mine_todo'} onToggleTodo={() => setFilter(f => (f === 'mine_todo' ? 'all' : 'mine_todo'))} />
 
       <PrVerificationToolbar
         batch={batch}

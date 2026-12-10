@@ -55,6 +55,7 @@ class _Builder(HTMLParser):
         self.depth = 0  # 표 칸 안에 들어 있는 표의 깊이
         self.fonts: list[bool] = []  # span·mark·font 마다 <font> 를 열었는지 (닫을 때 짝 맞춤)
         self.pre = 0  # 코드 블록(pre) 안: 줄바꿈·공백을 그대로 둔다
+        self.after_li = False  # 방금 글머리표를 넣었고 아직 글이 없음
 
     def _nested(self, tag: str, start: bool) -> bool:
         """표 칸 안의 표(한글·워드 중첩 표)는 행마다 'a | b' 문단으로 펼쳐 바깥 칸에 넣는다."""
@@ -106,8 +107,12 @@ class _Builder(HTMLParser):
                 self.lists[-1][1] += 1
                 kind, n = self.lists[-1]
                 self.buf.append("&nbsp;" * 3 * (len(self.lists) - 1) + ("• " if kind == "ul" else f"{n}. "))
+                self.after_li = True
         elif tag in _BLOCK:
-            self._flush()
+            # 편집기 목록은 <li><p>글</p></li> — 글머리표 바로 뒤 첫 문단은 같은 줄에 잇는다(작업 037)
+            if not (tag == "p" and self.after_li):
+                self._flush()
+            self.after_li = False
             if tag in ("h1", "h2", "h3", "h4"):
                 self.buf.append("<b>")
         elif tag == "table" and self.table is None:
@@ -144,7 +149,11 @@ class _Builder(HTMLParser):
         elif tag in _BLOCK:
             if tag in ("h1", "h2", "h3", "h4"):
                 self.buf.append("</b>")
+            # 입력칸에서 엔터로 띄운 빈 줄(<p></p>, <p><br></p>)도 그대로 한 줄 띄운다 — 입력한 모양 그대로(작업 037)
+            blank = tag == "p" and not self.lists and "".join(self.buf).strip() in ("", "<br/>")
             self._flush()
+            if blank:
+                self._target().append(Paragraph("&nbsp;", self.style))
         elif tag in ("td", "th") and self.cell is not None:
             self._flush()
             self.table[-1].append(self.cell or [Paragraph("", self.style)])
@@ -157,6 +166,8 @@ class _Builder(HTMLParser):
     def handle_data(self, data):
         if self.table is not None and self.cell is None:
             return
+        if data.strip():
+            self.after_li = False
         text = escape(data, quote=False)
         if self.pre:
             text = text.replace("\r\n", "\n").replace("\t", "    ").replace(" ", "&nbsp;")
@@ -216,8 +227,10 @@ def _cap(text: str, limit: int | None, max_lines: int) -> str:
     return clipped[:limit] + "..." if cut else clipped
 
 
-def html_to_text(content: str | None, limit: int | None = 600, max_lines: int = 15) -> tuple[str, bool]:
-    """표지용 요약 텍스트와 그림/표 포함 여부. limit=None이면 자르지 않는다."""
+def html_to_text(content: str | None, limit: int | None = 600, max_lines: int = 15,
+                 keep_blank: bool = False) -> tuple[str, bool]:
+    """표지용 요약 텍스트와 그림/표 포함 여부. limit=None이면 자르지 않는다.
+    keep_blank: 빈 줄을 남긴다(뒷장 본문을 글자만으로 그릴 때 — 입력한 모양 그대로, 작업 037)."""
     if not content:
         return "", False
     if not is_html(content):
@@ -229,5 +242,7 @@ def html_to_text(content: str | None, limit: int | None = 600, max_lines: int = 
     text = re.sub(r"<(br|/p|/div|/li|/tr|/h\d)\s*/?>", "\n", text, flags=re.I)
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"[ \t]+", " ", re.sub(r"&nbsp;", " ", text))
-    text = unescape("\n".join(line.strip() for line in text.splitlines() if line.replace("|", "").strip()))
+    text = unescape("\n".join(line.strip() for line in text.splitlines() if keep_blank or line.replace("|", "").strip()))
+    if keep_blank:
+        text = text.strip("\n")
     return _cap(text, limit, max_lines), rich
