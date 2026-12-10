@@ -7,7 +7,7 @@ import { textToHtml } from '../../utils/shiftText';
 import { CardEditor } from '../logs/CardEditor';
 import { AttachmentPicker } from './AttachmentViews';
 import { MiniToolbar } from './MiniToolbar';
-import { V2_PRIMARY } from '../common/v2Styles';
+import { SL_PRIMARY } from './shiftStyles';
 import { EDITOR_BOX, INPUT } from './editorBox';
 
 /** 과제 "이어서 쓰기"·정기 업무 "작성"으로 입력창을 채울 때 매번 새 객체로 넘긴다. */
@@ -109,7 +109,7 @@ export function CardComposer({ categories, threads, prefill, busy, disabled, onS
         <CardEditor initialContent="" onUpdate={setHtml} onFocus={noop} onEditor={onEditor} onPendingImageCountChange={setUploadingImages} />
       </div>
       {!html.replace(/<[^>]+>/g, '').trim() && !/<(table|img)/i.test(html) && (
-        <div className="-mt-1 text-[11px] text-slate-400">예) 조치: 무엇을 했는지 / 결과: 어떻게 되었는지 / 다음: 다음 근무가 이어서 할 일</div>
+        <div className="-mt-1 text-[11px] text-slate-500 dark:text-slate-400">예) 조치: 무엇을 했는지 / 결과: 어떻게 되었는지 / 다음: 다음 근무가 이어서 할 일</div>
       )}
       <AttachmentPicker files={files} onChange={setFiles} onReject={m => addToast(m, 'warning')} />
       <div className="flex flex-wrap items-center gap-2">
@@ -123,9 +123,9 @@ export function CardComposer({ categories, threads, prefill, busy, disabled, onS
         )}
         <span className="flex-1" />
         {uploadingImages > 0 && <span className="text-[12px] text-amber-600">이미지 올리는 중...</span>}
-        {!title.trim() && <span className="text-[11px] text-slate-400">제목을 입력하면 저장할 수 있습니다.</span>}
+        {!title.trim() && <span className="text-[11px] text-slate-500 dark:text-slate-400">제목을 입력하면 저장할 수 있습니다.</span>}
         <button type="button" onClick={submit} disabled={busy || disabled || uploadingImages > 0}
-          className={`min-h-9 rounded-lg bg-blue-600 px-4 py-1.5 text-[13px] font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${V2_PRIMARY}`}>카드 저장</button>
+          className={SL_PRIMARY}>카드 저장</button>
       </div>
     </div>
   );

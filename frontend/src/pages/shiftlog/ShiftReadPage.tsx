@@ -8,7 +8,9 @@ import { useReadShift } from '../../hooks/useReadShift';
 import { useActiveUsers } from '../../hooks/useShiftWriteData';
 import { openLogPopup } from '../../utils/openLogPopup';
 
-const BOX = 'rounded-xl border border-slate-200 bg-white p-8 text-center text-[13px] text-slate-400 dark:border-slate-700 dark:bg-[#1e293b]';
+import { SL_CARD } from '../../components/shiftlog/shiftStyles';
+
+const BOX = `${SL_CARD} p-8 text-center text-[13px] text-slate-500 dark:text-slate-400`;
 
 /** 근무 일지 보기 — 왼쪽 근무 목록, 오른쪽 선택한 근무의 일지 전체. 기존 일지 목록을 대신한다. */
 export function ShiftReadPage() {
@@ -24,7 +26,7 @@ export function ShiftReadPage() {
 
   return (
     <>
-    <div className="@container h-full overflow-auto px-6 pb-10 pt-4 v2:px-5">
+    <div className="@container h-full overflow-auto px-5 pb-10 pt-3.5">
       <div className="grid grid-cols-1 items-start gap-4 @min-[640px]:grid-cols-[240px_minmax(0,1fr)] @min-[1100px]:grid-cols-[300px_minmax(0,1fr)]">
         <ShiftHistoryList items={history.items} selected={{ date, shift }} mine={history.mine} isLoading={history.isLoading}
           canMore={history.days < 120} onMine={history.setMine} onMore={history.more} onPick={r.pick} onPickDate={r.pickDate} />

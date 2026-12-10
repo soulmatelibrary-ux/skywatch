@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useChangeSetList } from './useChangeSetList';
 import { useChangeSetPanes } from './useChangeSetPanes';
+import { NO_YEAR_FILTERS, type YearFilters } from '../utils/deployStatus';
 
 export type TechDocView = 'docs' | 'sets';
 /** year = 배포 1년 보기(작업 024, 기본), set = 건 목록(014 목록+상세). 예전 'ver'(버전별)는 year 로 */
@@ -39,7 +40,13 @@ export function useChangeSetWorkspace() {
   const [group, setGroupState] = useState<ChangeSetGroup>(initialGroup);
   const [dirty, setDirty] = useState(false);
   const list = useChangeSetList(view === 'sets');
+  // 건 목록(목록 400 + 건 상세)은 1199 이하 한 칸, 1년 보기(목록 + 오른쪽 자세히 440~760)는 960 이하 한 칸(작업 032)
   const narrow = useNarrow(1199);
+  const yearNarrow = useNarrow(960);
+  // 1년 보기 상태(연도·필터·펼친 줄)를 상위에 유지해 문서 탭·건 목록에 다녀와도 초기화되지 않게 한다
+  const [year, setYear] = useState<number | null>(() => Number(params.get('year')) || null);
+  const [yearFilters, setYearFilters] = useState<YearFilters>(NO_YEAR_FILTERS);
+  const [yearOpenKey, setYearOpenKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -88,7 +95,11 @@ export function useChangeSetWorkspace() {
     if (narrow && q) toList();
   }, [setQ, narrow, toList]);
 
-  return { view, setView, list, narrow, group, setGroup, dirty, setDirty, leave, search, ...panes };
+  return {
+    view, setView, list, narrow, yearNarrow, group, setGroup, dirty, setDirty, leave, search,
+    year, setYear, yearFilters, setYearFilters, yearOpenKey, setYearOpenKey,
+    ...panes,
+  };
 }
 
 export type ChangeSetWorkspace = ReturnType<typeof useChangeSetWorkspace>;

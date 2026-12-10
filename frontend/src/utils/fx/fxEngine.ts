@@ -2,19 +2,21 @@
 // 숨은 창(document.hidden)에서는 멈추고(남은 시간도 멈춤), 9초 뒤 지운다. 입자는 층을 합쳐 60개 이하.
 import { HOLIDAY_LABEL, holidayAt, type HolidayState } from '../holidays';
 import { palette, type FxBase, type FxKind, type Pal } from './fxCore';
+import { fitCanvas } from './fxFit';
 import { HOLIDAY_FX } from './fxHoliday';
 import { WEATHER_FX } from './fxWeather';
 
 export const FX_DUR = 9000;
 const PRE_DUR = 5000;
+const XMAS_PRE_DUR = 7000;
 const KINDS: Record<string, FxKind> = { ...WEATHER_FX, ...HOLIDAY_FX };
 
 /** dur 은 층이 보는 시간(ms). timeScale 이 있으면 그 층만 배속 — 실제 길이 = dur / timeScale (작업 023) */
 export interface FxLayer { kind: string; scale: number; alpha: number; dur: number; timeScale?: number }
 
-/** play 옵션 (작업 023, 일지 창) — 기본 1·1 = 상단 바 그대로 */
-export interface PlayOpts { timeScale?: number; alphaMul?: number }
-export type FxTag = 'bar' | 'log';
+/** play 옵션 (작업 023, 일지 창) — 기본 1·1 = 상단 바 그대로. zoom(확대)·dprMax(화면 배율 상한)·noWash(면 칠 없음)는 자리 비움 화면(작업 031) */
+export interface PlayOpts { timeScale?: number; alphaMul?: number; zoom?: number; dprMax?: number; noWash?: boolean }
+export type FxTag = 'bar' | 'log' | 'idle' | 'preview';
 
 /** 오늘 기념일 + 지금 근무 날씨 → 그릴 층. 현충일 당일은 아무것도 움직이지 않는다(날씨도) */
 export function buildScene(holiday: HolidayState | null, weather: string | null): FxLayer[] {
@@ -23,7 +25,7 @@ export function buildScene(holiday: HolidayState | null, weather: string | null)
   const wx = weather && WEATHER_FX[weather] ? weather : null;
   if (holiday && holiday.code !== 'memorial') {
     if (holiday.phase === 'day') out.push({ kind: holiday.code, scale: wx ? 0.6 : 1, alpha: 1, dur: FX_DUR });
-    else if (holiday.code === 'christmas') out.push({ kind: 'christmasPre', scale: 1, alpha: 1, dur: PRE_DUR });
+    else if (holiday.code === 'christmas') out.push({ kind: 'christmasPre', scale: 1, alpha: 1, dur: XMAS_PRE_DUR });   // 썰매가 다 건너도록 조금 길게
     else out.push({ kind: holiday.code, scale: 0.5, alpha: 0.5, dur: PRE_DUR });   // 예고: 짧고 약하게
   }
   if (wx) out.push({ kind: wx, scale: out.length ? 0.5 : 1, alpha: 1, dur: FX_DUR });
@@ -69,16 +71,16 @@ function kick() {
 
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', kick);
 
-/** 이 창(문서)에서 그 종류(상단 바 'bar' · 일지 창 'log') 효과가 재생 중인지 — 한 창에 두 효과를 함께 자동 재생하지 않는다 */
+/** 이 창(문서)에서 그 종류(상단 바 'bar' · 일지 창 'log' · 자리 비움 'idle' · 관리 화면 미리 보기 'preview') 효과가 재생 중인지 — 한 창에 두 효과를 함께 자동 재생하지 않는다 */
 export const anyFxPlaying = (tag: FxTag) => [...active].some(f => f.tag === tag);
 
 export class BarFx {
   private layers: Running[] = [];
   private t = 0;
   private dur = 0;
-  /** 캔버스를 맞춘 host 크기(CSS px) — 재생 중 바뀌면 frame 에서 다시 맞춘다 */
-  private w = 0;
-  private h = 0;
+  /** 캔버스를 맞춘 host 크기 cw·ch(CSS px)와 그리는 논리 크기 w·h(= cw / zoom) — host 가 바뀌면 frame 에서 다시 맞춘다 */
+  private cw = 0; private ch = 0; private w = 0; private h = 0;
+  private opts: PlayOpts = {};
   private readonly canvas: HTMLCanvasElement;
   private readonly onChange: (playing: boolean) => void;
   /** 재생 중 남은 시간 막대 (아이콘 아래) */
@@ -98,7 +100,7 @@ export class BarFx {
   play(scene: FxLayer[], opts: PlayOpts = {}): boolean {
     const host = this.canvas.parentElement, ctx = this.canvas.getContext('2d');
     if (!host || !ctx || !scene.length || host.offsetParent === null) return false;
-    this.fit(ctx, host);
+    this.opts = opts; this.fit(ctx, host);
     const { w, h } = this;
     const mul = opts.alphaMul ?? 1;
     this.t = 0;
@@ -114,10 +116,7 @@ export class BarFx {
   }
 
   private fit(ctx: CanvasRenderingContext2D, host: HTMLElement) {
-    const dpr = window.devicePixelRatio || 1;
-    this.w = host.clientWidth; this.h = host.clientHeight;
-    this.canvas.width = Math.round(this.w * dpr); this.canvas.height = Math.round(this.h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    Object.assign(this, fitCanvas(this.canvas, ctx, host, this.opts.zoom, this.opts.dprMax));
     for (const l of this.layers) { l.base.w = this.w; l.base.h = this.h; }
   }
 
@@ -134,8 +133,8 @@ export class BarFx {
     const ctx = this.canvas.getContext('2d');
     if (!ctx) return;
     const host = this.canvas.parentElement;   // 창 크기·상단 바 폭이 바뀌면 캔버스를 다시 맞춘다
-    if (host && host.clientWidth && (host.clientWidth !== this.w || host.clientHeight !== this.h)) this.fit(ctx, host);
-    const p = palette();
+    if (host && host.clientWidth && (host.clientWidth !== this.cw || host.clientHeight !== this.ch)) this.fit(ctx, host);
+    const p = palette(); if (this.opts.noWash) p.wash = 0;   // 자리 비움: 바탕 칠 없음
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     for (const l of this.layers) {
       const b = l.base;

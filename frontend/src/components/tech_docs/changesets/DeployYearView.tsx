@@ -2,7 +2,7 @@
 import { Fragment, type ReactNode } from 'react';
 import type { DeployRow, DeployYear } from '../../../types/deploySet';
 import type { QueryStatus } from '../../../hooks/useChangeSetQueries';
-import { filterRows, hasYearFilters, type YearFilters } from '../../../utils/deployStatus';
+import { filterRows, hasYearFilters, yearRowKey, type YearFilters } from '../../../utils/deployStatus';
 import { openDeploySetPopup } from '../../../utils/openChangeSetPopup';
 import { V2_PANEL_HEAD } from '../../common/v2Styles';
 import { CommitteeDropZone } from './CommitteeDropZone';
@@ -24,7 +24,10 @@ interface Props {
   onClearFilters: () => void;
   onLateFilter: (lateYears: number[]) => void;
   openKey: string | null;
-  onToggle: (key: string) => void;
+  /** 줄 누르기(좁은 창 = 펼침, 넓은 창 = 펼침 + 오른쪽 자세히) */
+  onRow: (key: string, row: DeployRow) => void;
+  /** 오른쪽 칸에 보이는 줄 */
+  isSelected: (row: DeployRow) => boolean;
   pending: ReactNode;
   onGroupList: () => void;
   onFiles: (files: File[]) => void;
@@ -35,7 +38,6 @@ interface Props {
 }
 
 const MON = `sticky top-0 z-[1] border-b border-slate-200 bg-slate-50 px-4 py-1.5 text-[13px] font-bold dark:border-slate-700 dark:bg-slate-800 v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)] ${STRONG}`;
-const rowKey = (r: DeployRow) => (r.id ? `d${r.id}` : `l${r.legacy_key}`);
 
 export function DeployYearView(p: Props) {
   const { data, status } = p;
@@ -49,11 +51,11 @@ export function DeployYearView(p: Props) {
     else if (data?.due.soon.length) p.onOpenDeploy(data.due.soon[0].id);
   };
   const renderRow = (r: DeployRow) => {
-    const key = rowKey(r);
+    const key = yearRowKey(r);
     const open = p.openKey === key;
     return (
       <Fragment key={key}>
-        <DeployYearRow row={r} open={open} onToggle={() => p.onToggle(key)} onOpenDoc={p.onOpenDoc} onMissing={p.onMissing} />
+        <DeployYearRow row={r} open={open} selected={p.isSelected(r)} onToggle={() => p.onRow(key, r)} onOpenDoc={p.onOpenDoc} onMissing={p.onMissing} />
         {open && <DeployRowDocs row={r} onOpenDoc={p.onOpenDoc}
           onDetail={() => (r.id ? p.onOpenDeploy(r.id) : r.items[0] && p.onOpenSet(r.items[0].id))}
           onPopup={r.id ? () => openDeploySetPopup(r.id ?? 0) : undefined} />}

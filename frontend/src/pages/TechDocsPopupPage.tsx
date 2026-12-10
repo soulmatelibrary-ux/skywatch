@@ -10,6 +10,7 @@ import { TechDocTable } from '../components/tech_docs/TechDocTable';
 import { TechDocDetailPanel } from '../components/tech_docs/TechDocDetailPanel';
 import { TechDocForm } from '../components/tech_docs/TechDocForm';
 import { TechDocSearchBar } from '../components/tech_docs/TechDocSearchBar';
+import { TechDocPreviewModal } from '../components/tech_docs/TechDocPreviewModal';
 import { TechDocBulkMoveModal } from '../components/tech_docs/TechDocBulkMoveModal';
 import { TD_BTN, TechDocPaneHeader, TechDocTopBar } from '../components/tech_docs/TechDocBars';
 import { TechDocCsvImport } from '../components/tech_docs/TechDocCsvImport';
@@ -33,6 +34,8 @@ export function TechDocsPopupPage() {
   const { width: listWidth, startDrag } = useResizableWidth('techDocListWidth2', 400, 280, 760);
 
   const [showManager, setShowManager] = useState(false);
+  const [previewDocId, setPreviewDocId] = useState<number | null>(null);
+  const [returnToSets, setReturnToSets] = useState(false);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [pendingImageCount, setPendingImageCount] = useState(0);
   const { addToast } = useUIStore();
@@ -49,9 +52,18 @@ export function TechDocsPopupPage() {
 
   const isFormMode = detail.mode === 'create' || detail.mode === 'edit';
   const confirmLeaveForm = () => !isFormMode || confirm(LEAVE_MSG);
-  const openDoc = (id: number) => {
+  const openDocInTab = (id: number) => {
     if (!confirmLeaveForm()) return;
+    setPreviewDocId(null);
+    setReturnToSets(true);
     if (ws.setView('docs')) detail.selectDoc(id);
+  };
+  /** 변경 건에서 문서를 누르면 화면을 이탈하지 않고 제자리 미리보기 모달로 연다 */
+  const openDoc = (id: number) => setPreviewDocId(id);
+  const backToSets = () => {
+    if (!confirmLeaveForm()) return;
+    setReturnToSets(false);
+    ws.setView('sets');
   };
 
   useEffect(() => {
@@ -116,6 +128,17 @@ export function TechDocsPopupPage() {
         </div>
       )}
 
+      {!sets && returnToSets && (
+        <div className="sw-print-hide flex shrink-0 items-center justify-between gap-2 border-b border-blue-200/80 bg-blue-50/85 px-4 py-1.5 text-[12.5px] text-blue-800 dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-200 v2:border-[var(--v2-line)] v2:bg-[var(--v2-accent-soft)] v2:text-[var(--v2-text)]">
+          <span>변경 건에서 문서를 열었습니다. 확인·편집 후 보던 위치로 바로 돌아갈 수 있습니다.</span>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={backToSets} className={TD_BTN}>‹ 변경 건으로 돌아가기</button>
+            <button type="button" onClick={() => setReturnToSets(false)} aria-label="안내 닫기"
+              className="px-1.5 text-[14px] text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100">×</button>
+          </div>
+        </div>
+      )}
+
       {sets ? <ChangeSetsView ws={ws} switcher={switcher} categoryName={catName} onOpenDoc={openDoc} /> : (
         <div className="sw-td-body flex min-h-0 flex-1">
           <aside className="sw-print-hide flex w-48 shrink-0 flex-col border-r border-slate-200/90 bg-slate-50/75 dark:border-slate-700/85 dark:bg-[#0f172a] v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)]">
@@ -171,6 +194,15 @@ export function TechDocsPopupPage() {
       )}
 
       <div className="sw-print-hide"><ToastContainer /></div>
+
+      {previewDocId !== null && (
+        <TechDocPreviewModal
+          docId={previewDocId}
+          categories={list.categories}
+          onClose={() => setPreviewDocId(null)}
+          onOpenInDocs={openDocInTab}
+        />
+      )}
 
       {showBulkMove && (
         <TechDocBulkMoveModal

@@ -146,12 +146,12 @@ export function NotificationsPage() {
 
   return (
     <>
-      <div className="h-full bg-slate-100 dark:bg-slate-950 p-3">
-        <div className="mx-auto flex h-full max-w-[1440px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <div className="flex items-center justify-between border-b border-slate-200 px-6 py-3 dark:border-slate-700">
-            <div className="flex items-center gap-3">
-              <h1 className="text-[19px] font-bold text-slate-800 dark:text-white leading-none">알림</h1>
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+      <div className="h-full bg-[#F3F6F9] dark:bg-[#0B1524] p-3.5 v2:bg-[var(--v2-bg)] v2:p-4">
+        <div className="mx-auto flex h-full max-w-[1440px] flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-700/85 dark:bg-slate-900 dark:shadow-none v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)] v2:shadow-none">
+          <div className="flex min-h-[48px] items-center justify-between border-b border-slate-200/90 bg-slate-50/90 px-5 py-2.5 dark:border-slate-700/85 dark:bg-slate-800/85 v2:border-[var(--v2-line-soft)] v2:bg-[var(--v2-panel)]">
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-[15px] font-bold tracking-[-0.01em] text-slate-800 dark:text-slate-100 leading-none">알림</h1>
+              <span className="rounded-full border border-slate-200/90 bg-white px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                 총 {pagination?.total ?? notifications.length}건
               </span>
             </div>
@@ -159,20 +159,20 @@ export function NotificationsPage() {
               <button
                 onClick={handleReadAll}
                 disabled={pageUnread === 0 && unreadCount === 0}
-                className="px-3 py-2 text-[12px] font-semibold rounded-lg border border-blue-700 bg-blue-700 text-white hover:bg-blue-800 disabled:border-slate-300 disabled:bg-white disabled:text-slate-500 disabled:cursor-default dark:border-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 dark:disabled:border-slate-600 dark:disabled:bg-slate-900 dark:disabled:text-slate-400 transition"
+                className="inline-flex h-[32px] items-center rounded-lg bg-blue-600 px-3.5 text-[12.5px] font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:border disabled:border-slate-200 disabled:bg-white disabled:text-slate-400 disabled:shadow-none disabled:cursor-default dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 dark:disabled:border-slate-700 dark:disabled:bg-slate-900 dark:disabled:text-slate-500"
               >
                 {pageUnread > 0 ? `모두 확인 완료 (${pageUnread})` : '모두 확인 완료'}
               </button>
               <button
                 onClick={handleDeleteRead}
-                className="px-3 py-2 text-[12px] rounded-lg border border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition"
+                className="inline-flex h-[32px] items-center rounded-lg border border-red-200/90 bg-white px-3 text-[12.5px] font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-400/35 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-500/15"
               >
                 읽은 알림 삭제
               </button>
             </div>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto p-6">
+          <div className="flex-1 min-h-0 overflow-y-auto p-5">
             <NotificationCenter
               notifications={notifications}
               pagination={pagination}

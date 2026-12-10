@@ -38,15 +38,15 @@ export function MemoRow({ card, totalUsers, inbox = false, meId, busy, onCheck }
       <div className="min-w-0 flex-1 text-slate-700 dark:text-slate-200">
         <div className="[overflow-wrap:anywhere]">{card.title}</div>
         <AttachmentList items={card.attachments} />
-        <div className="mt-0.5 text-[11px] text-slate-400">
+        <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
           {inbox && `${card.date.slice(5)} ${card.shift_type} · ${card.author_name ?? '-'} → `}
           {targetLabel(card)} · {KEEP_LABEL[card.memo.keep]}{card.memo.keep_until ? ` (${card.memo.keep_until.slice(5)}까지)` : ''} · {statusLabel(card, totalUsers)}
         </div>
       </div>
       {inbox && (checkedByMe
-        ? <span className="shrink-0 text-[12px] text-slate-400">확인함</span>
+        ? <span className="shrink-0 text-[12px] text-slate-500 dark:text-slate-400">확인함</span>
         : <button type="button" disabled={busy} onClick={() => onCheck?.(card.id)}
-            className="shrink-0 rounded-md border border-slate-200 px-2 py-0.5 text-[12px] font-bold hover:bg-blue-50 disabled:opacity-50 dark:border-slate-600 dark:text-slate-200">확인</button>)}
+            className="inline-flex h-[26px] shrink-0 items-center rounded-lg border border-slate-200/90 bg-white px-2.5 text-[12px] font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:bg-sky-500/10 dark:hover:text-sky-300">확인</button>)}
     </div>
   );
 }

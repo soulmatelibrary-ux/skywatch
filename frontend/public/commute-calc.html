@@ -10,22 +10,27 @@
    1. 기본 / 토큰
    ============================================================ */
 :root{
-  --bg:#f4f6f9;
+  --bg:#F3F6F9;
   --panel:#ffffff;
-  --line:#b9c0c9;
-  --line-strong:#7c8797;
-  --text:#1c2430;
-  --muted:#66707d;
-  --accent:#1f5fa8;
-  --accent-weak:#e8f0fa;
-  --weekend-bg:#fff5d6;
-  --holiday-bg:#dcebfa;
-  --red:#c62828;
-  --daehyu-bg:#cfe6f7;
-  --off-bg:#f0f2f5;
-  --pay-bg:#eef7ee;
-  --edited:#ff8f00;
-  --danger:#c62828;
+  --sub:#F7F9FB;
+  --line:#DCE1E8;
+  --line-soft:#EBEEF2;
+  --line-strong:#CBD5E1;
+  --text:#1B2430;
+  --text-sub:#475569;
+  --muted:#64748B;
+  --accent:#2563EB;
+  --accent-hover:#1D4ED8;
+  --accent-weak:#EFF6FF;
+  --accent-border:#BFDBFE;
+  --weekend-bg:#FFF7E6;
+  --holiday-bg:#E8F1FD;
+  --red:#DC2626;
+  --daehyu-bg:#DBEAFE;
+  --off-bg:#F1F5F9;
+  --pay-bg:#ECFDF5;
+  --edited:#D97706;
+  --danger:#B91C1C;
   --cell-w:30px;
 }
 *{box-sizing:border-box}
@@ -33,79 +38,93 @@ html,body{margin:0;padding:0}
 body{
   background:var(--bg);
   color:var(--text);
-  font-family:"맑은 고딕","Malgun Gothic",-apple-system,"Segoe UI",sans-serif;
+  font-family:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR","맑은 고딕","Malgun Gothic",sans-serif;
   font-size:13px;
+  letter-spacing:-.015em;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
 }
-button{font-family:inherit;font-size:13px;cursor:pointer}
-select,input{font-family:inherit;font-size:13px}
+button{font-family:inherit;font-size:12.5px;cursor:pointer;transition:all .15s ease}
+select,input{font-family:inherit;font-size:12.5px}
 
 /* ============================================================
-   2. 툴바
+   2. 툴바 (업무일지·PR관리·근무편성표 통일 규격)
    ============================================================ */
 .toolbar{
   position:sticky;top:0;z-index:50;
   background:var(--panel);
   border-bottom:1px solid var(--line);
-  padding:10px 16px;
-  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
-  box-shadow:0 1px 4px rgba(0,0,0,.06);
+  padding:8px 18px;
+  min-height:52px;
+  display:flex;flex-wrap:wrap;gap:7px;align-items:center;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
 }
-.toolbar .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.toolbar .sep{width:1px;height:20px;background:var(--line);margin:0 3px}
 .toolbar label.file{
   display:inline-flex;align-items:center;gap:6px;
-  background:var(--accent);color:#fff;border-radius:5px;
-  padding:7px 14px;font-weight:700;cursor:pointer;
+  height:32px;
+  background:var(--accent);color:#fff;border-radius:8px;
+  padding:0 13px;font-size:12.5px;font-weight:600;cursor:pointer;
+  box-shadow:0 1px 2px rgba(37,99,235,.2);
+  transition:background .15s ease;
 }
-.toolbar label.file:hover{background:#17497f}
+.toolbar label.file:hover{background:var(--accent-hover)}
 .toolbar input[type=file]{display:none}
 .btn{
-  background:#fff;border:1px solid var(--line-strong);border-radius:5px;
-  padding:6px 12px;color:var(--text);
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:32px;
+  background:#fff;border:1px solid var(--line);border-radius:8px;
+  padding:0 12px;color:#334155;font-weight:600;
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
 }
-.btn:hover{background:var(--accent-weak);border-color:var(--accent)}
-.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
-.btn.primary:hover{background:#17497f}
-.btn.danger{color:var(--danger);border-color:#e0a5a5}
-.btn.danger:hover{background:#fdeaea}
+.btn:hover{background:var(--accent-weak);border-color:#93C5FD;color:var(--accent-hover)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;box-shadow:0 1px 2px rgba(37,99,235,.2)}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+.btn.danger{color:var(--danger);border-color:#FECACA;background:#fff}
+.btn.danger:hover{background:#FEF2F2;border-color:#FCA5A5;color:#991B1B}
 .toolbar select{
-  padding:6px 8px;border:1px solid var(--line-strong);border-radius:5px;background:#fff;
+  height:32px;
+  padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font-weight:600;
 }
-.status{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.5}
+.toolbar select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.15);outline:none}
+.status{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.45;font-variant-numeric:tabular-nums}
 .status b{color:var(--accent)}
 
 /* ============================================================
    3. 안내 / 빈 상태
    ============================================================ */
 .empty{
-  max-width:760px;margin:60px auto;background:var(--panel);
-  border:1px solid var(--line);border-radius:10px;padding:32px 36px;
+  max-width:760px;margin:48px auto;background:var(--panel);
+  border:1px solid var(--line);border-radius:12px;padding:28px 32px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);
 }
-.empty h2{margin:0 0 6px;font-size:19px}
-.empty p{color:var(--muted);line-height:1.75;margin:8px 0}
-.empty ol{color:var(--muted);line-height:1.9;padding-left:20px;margin:10px 0}
-.empty code{background:#eef1f5;padding:1px 6px;border-radius:3px;font-size:12px;color:var(--text)}
+.empty h2{margin:0 0 6px;font-size:18px;font-weight:700;color:var(--text)}
+.empty p{color:var(--text-sub);line-height:1.75;margin:8px 0}
+.empty ol{color:var(--text-sub);line-height:1.9;padding-left:20px;margin:10px 0}
+.empty code{background:#EEF1F5;padding:1px 6px;border-radius:4px;font-size:12px;color:var(--text)}
 .dropzone{
-  margin-top:18px;border:2px dashed var(--line);border-radius:8px;
-  padding:28px;text-align:center;color:var(--muted);
+  margin-top:18px;border:1.5px dashed var(--line-strong);border-radius:10px;
+  padding:28px;text-align:center;color:var(--muted);background:var(--sub);
+  transition:all .15s ease;
 }
 .dropzone.over{border-color:var(--accent);background:var(--accent-weak);color:var(--accent)}
 /* 서버 저장 상태 (툴바 오른쪽 끝) */
 .save-box{display:inline-flex;align-items:center;gap:8px;flex:none;padding-left:10px;border-left:1px solid var(--line)}
-.save-state{font-size:12px;color:var(--muted);white-space:nowrap}
-.save-state.error{color:var(--red);font-weight:700;background:#fdeaea;border:1px solid #e0a5a5;border-radius:5px;padding:2px 8px}
+.save-state{font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.save-state.error{color:var(--red);font-weight:700;background:#FEF2F2;border:1px solid #FECACA;border-radius:6px;padding:2px 8px}
 button[hidden]{display:none}
 /* 서버 안내 띠 (툴바 마지막 줄) */
-.srv-msg{flex-basis:100%;padding:8px 12px;border-left:3px solid var(--line-strong);border-radius:0 4px 4px 0;
+.srv-msg{flex-basis:100%;padding:8px 12px;border-left:3px solid var(--line-strong);border-radius:0 6px 6px 0;
   font-size:12.5px;line-height:1.6;color:var(--text)}
 .srv-msg:empty{display:none}
 .srv-msg.info{background:var(--accent-weak);border-left-color:var(--accent)}
 .srv-msg.info b{color:var(--accent)}
-.srv-msg.warn{background:#fff3cd;border-left-color:var(--edited)}
-.srv-msg.err{background:#fdeaea;border-left-color:var(--red)}
+.srv-msg.warn{background:#FFFBEB;border-left-color:var(--edited)}
+.srv-msg.err{background:#FEF2F2;border-left-color:var(--red)}
 .srv-msg.err b{color:var(--red)}
 .srv-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 /* 빈 화면·설정 창 안내 */
-.empty .srv-note{background:#f5f7fa;border-left:3px solid var(--accent);border-radius:0 4px 4px 0;
+.empty .srv-note{background:var(--sub);border-left:3px solid var(--accent);border-radius:0 6px 6px 0;
   padding:8px 12px;color:var(--text);font-size:12.5px}
 .modal footer .foot-note{flex:1;align-self:center;color:var(--muted);font-size:12px}
 /* 서버 자료를 받기 전: 업로드·계산·출력 막기 (도움말만 열림) */
@@ -116,11 +135,11 @@ html:not([data-ready]) .toolbar > .btn:not(#btnHelp){opacity:.48;pointer-events:
 /* ============================================================
    4. 달력 (통근비 시트 형태 유지)
    ============================================================ */
-.sheet-wrap{padding:16px;overflow:auto}
+.sheet-wrap{padding:16px 18px;overflow:auto}
 .sheet{
-  background:#fff;display:inline-block;padding:14px 16px 18px;
-  border:1px solid var(--line);border-radius:8px;
-  box-shadow:0 1px 6px rgba(0,0,0,.07);
+  background:#fff;display:inline-block;padding:16px 18px 20px;
+  border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 1px 3px rgba(15,23,42,.05);
 }
 table.cal{border-collapse:collapse;table-layout:fixed}
 table.cal th,table.cal td{
@@ -213,58 +232,59 @@ tr.sum-row td.lbl{text-align:center;font-size:11px}
    5. 셀 편집 팝오버
    ============================================================ */
 .pop{
-  position:absolute;z-index:200;background:#fff;border:1px solid var(--line-strong);
-  border-radius:7px;box-shadow:0 6px 22px rgba(0,0,0,.2);padding:9px;width:236px;
+  position:absolute;z-index:200;background:#fff;border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 10px 30px rgba(15,23,42,.16);padding:10px;width:240px;
 }
-.pop h4{margin:0 0 7px;font-size:11px;color:var(--muted);font-weight:700}
+.pop h4{margin:0 0 7px;font-size:11.5px;color:var(--muted);font-weight:700}
 .pop .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .pop .grid button{
-  border:1px solid var(--line);background:#fff;border-radius:4px;padding:5px 0;font-size:11px;
+  border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 0;font-size:11px;font-weight:600;color:var(--text);
 }
-.pop .grid button:hover{background:var(--accent-weak);border-color:var(--accent)}
+.pop .grid button:hover{background:var(--accent-weak);border-color:#93C5FD;color:var(--accent-hover)}
 .pop .grid button.sel{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
 .pop .row{display:flex;gap:5px;margin-top:8px}
-.pop .row input{flex:1;padding:5px 7px;border:1px solid var(--line);border-radius:4px;min-width:0}
+.pop .row input{flex:1;padding:5px 8px;border:1px solid var(--line);border-radius:6px;min-width:0}
 .pop .foot{margin-top:8px;display:flex;gap:5px;align-items:center}
-.pop .foot .hint{font-size:10px;color:var(--muted);flex:1;line-height:1.3}
+.pop .foot .hint{font-size:10.5px;color:var(--muted);flex:1;line-height:1.35}
 
 /* ============================================================
    6. 설정 모달
    ============================================================ */
-.mask{position:fixed;inset:0;background:rgba(15,22,32,.5);z-index:300;display:flex;align-items:center;justify-content:center}
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.48);backdrop-filter:blur(1px);z-index:300;display:flex;align-items:center;justify-content:center}
 .modal{
-  background:#fff;border-radius:10px;width:min(920px,94vw);max-height:88vh;
-  display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3);
+  background:#fff;border:1px solid var(--line);border-radius:14px;width:min(920px,94vw);max-height:88vh;
+  display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,.22);overflow:hidden;
 }
-.modal header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center}
-.modal header h3{margin:0;font-size:16px}
+.modal header{padding:12px 18px;border-bottom:1px solid var(--line);background:var(--sub);display:flex;align-items:center}
+.modal header h3{margin:0;font-size:15px;font-weight:700;color:var(--text)}
 .modal header button{margin-left:auto}
 .modal .body{padding:16px 18px;overflow:auto}
-.modal footer{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.modal footer{padding:12px 18px;border-top:1px solid var(--line);background:var(--sub);display:flex;gap:8px;justify-content:flex-end}
 .modal p.desc{color:var(--muted);line-height:1.7;margin:0 0 14px}
 table.cfg{border-collapse:collapse;width:100%;margin-bottom:8px}
 table.cfg th,table.cfg td{border:1px solid var(--line);padding:5px 8px;font-size:12px;text-align:left}
-table.cfg th{background:#eef1f5;font-weight:700}
-table.cfg input[type=text]{width:100%;border:1px solid transparent;background:transparent;padding:3px 5px;border-radius:3px}
+table.cfg th{background:var(--sub);font-weight:600;color:var(--text-sub)}
+table.cfg input[type=text]{width:100%;border:1px solid transparent;background:transparent;padding:3px 6px;border-radius:5px}
 table.cfg input[type=text]:hover{border-color:var(--line)}
 table.cfg input[type=text]:focus{border-color:var(--accent);background:#fff;outline:none}
 table.cfg td.act{width:34px;text-align:center}
-table.cfg td.act button{border:none;background:transparent;color:#aab;font-size:14px;padding:0 4px}
+table.cfg td.act button{border:none;background:transparent;color:#94A3B8;font-size:14px;padding:0 4px}
 table.cfg td.act button:hover{color:var(--danger)}
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .tabs button{
-  border:none;background:transparent;padding:8px 15px;font-size:13px;color:var(--muted);
-  border-bottom:2px solid transparent;margin-bottom:-2px;font-weight:700;
+  border:none;background:transparent;padding:8px 14px;font-size:13px;color:var(--muted);
+  border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:600;
 }
-.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
 
 /* 원본 자료 보기 */
 .modal.wide{width:min(1400px,96vw);height:88vh}
 .raw-bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-.raw-bar select,.raw-bar input{padding:5px 8px;border:1px solid var(--line-strong);border-radius:5px}
+.raw-bar select,.raw-bar input{height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
 .raw-bar input{flex:1;min-width:160px}
 .raw-bar .cnt{color:var(--muted);font-size:12px;white-space:nowrap}
-.raw-scroll{overflow:auto;border:1px solid var(--line);border-radius:6px;max-height:calc(88vh - 190px)}
+.raw-scroll{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:calc(88vh - 190px)}
 table.raw{border-collapse:collapse;font-size:11.5px;white-space:nowrap}
 table.raw th,table.raw td{border:1px solid #dfe3e8;padding:3px 7px;text-align:left}
 table.raw thead th{

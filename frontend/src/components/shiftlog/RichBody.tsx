@@ -18,7 +18,7 @@ export function RichBody({ html, clamp = false }: { html: string; clamp?: boolea
       <div className={`relative overflow-x-auto ${folded ? 'max-h-[9.5em] overflow-y-hidden' : ''}`}>
         <div className={VIEW} onClick={links.onClick}
           dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(injectTechDocLinks(injectLogLinks(html))) }} />
-        {folded && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white dark:from-[#1e293b]" />}
+        {folded && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white dark:from-slate-900 v2:from-[var(--v2-panel)]" />}
       </div>
       {clamp && (
         <button type="button" onClick={() => setOpen(v => !v)} className="mt-0.5 text-[12px] font-bold text-blue-600 dark:text-blue-400">

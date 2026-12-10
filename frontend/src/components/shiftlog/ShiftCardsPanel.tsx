@@ -73,11 +73,11 @@ export function ShiftCardsPanel({ cards, onOpenThread, extra, meId, categories =
 
   return (<>
     <Panel
-      title={<span id="shift-cards-title" tabIndex={-1} className="outline-none">이 근무의 카드 <span className="text-[12px] font-semibold text-slate-400">{base.length}장</span>
-        {pastLabel && <span className="ml-2 inline-flex items-center gap-1 text-[12px] font-semibold text-slate-500">{dayLabel(pastLabel.date)} <ShiftChip shift={pastLabel.shift} /></span>}</span>}
+      title={<span id="shift-cards-title" tabIndex={-1} className="outline-none">이 근무의 카드 <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">{base.length}장</span>
+        {pastLabel && <span className="ml-2 inline-flex items-center gap-1 text-[12px] font-semibold text-slate-500 dark:text-slate-400">{dayLabel(pastLabel.date)} <ShiftChip shift={pastLabel.shift} /></span>}</span>}
       extra={<>
-        {base.length > 0 && <button type="button" onClick={() => toggle(true)} className="text-[12px] font-semibold text-slate-500 hover:text-blue-600">모두 펼치기</button>}
-        {base.length > 0 && <button type="button" onClick={() => toggle(false)} className="text-[12px] font-semibold text-slate-500 hover:text-blue-600">모두 접기</button>}
+        {base.length > 0 && <button type="button" onClick={() => toggle(true)} className="text-[12px] font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600">모두 펼치기</button>}
+        {base.length > 0 && <button type="button" onClick={() => toggle(false)} className="text-[12px] font-semibold text-slate-500 dark:text-slate-400 hover:text-blue-600">모두 접기</button>}
         {extra}
       </>}
     >
@@ -85,9 +85,9 @@ export function ShiftCardsPanel({ cards, onOpenThread, extra, meId, categories =
         <div className="pb-1.5">
           {[...groups.entries()].map(([name, g]) => (
             <div key={name}>
-              <div className="flex items-center gap-2 px-4 pb-1 pt-2.5 text-[12px] font-extrabold text-slate-500">
+              <div className="flex items-center gap-2 px-4 pb-1 pt-2.5 text-[12px] font-extrabold text-slate-500 dark:text-slate-400">
                 <span className="h-2 w-2 rounded-full" style={{ background: g.color ?? '#94a3b8' }} />{name}
-                <span className="font-semibold text-slate-400">{g.items.length}</span>
+                <span className="font-semibold text-slate-500 dark:text-slate-400">{g.items.length}</span>
               </div>
               {g.items.map(c => c.id === editing?.id && canEdit ? editForm(c) : (
                 <ShiftCardRow key={`${c.id}-${openAll.n}-${keepOpen === c.id}`} card={c} onOpenThread={onOpenThread}

@@ -7,7 +7,7 @@ export function EditedLabel({ card }: { card: ShiftCard }) {
   if (!card.edited_by_name || !card.edited_at) return null;
   return (
     <span title={`수정 ${card.edited_by_name} · ${new Date(card.edited_at).toLocaleString('ko-KR')}`}
-      className="shrink-0 text-[11px] tabular-nums text-slate-400">수정 {card.edited_by_name} {stamp(card.edited_at)}</span>
+      className="shrink-0 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">수정 {card.edited_by_name} {stamp(card.edited_at)}</span>
   );
 }
 
@@ -36,7 +36,7 @@ export function EditButton({ card, onEdit, locked, compact = false }: BtnProps) 
 export function AuthorLine({ card, onEdit, locked }: { card: ShiftCard; onEdit?: (id: number) => void; locked: boolean }) {
   const edited = card.edited_by_name && card.edited_at ? ` · 수정 ${card.edited_by_name} ${stamp(card.edited_at)}` : '';
   return (
-    <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-400">
+    <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
       <span className="tabular-nums">작성 {card.author_name ?? '-'}{onEdit ? edited : ''}</span>
       <span className="flex-1" />
       {onEdit && <EditButton card={card} onEdit={onEdit} locked={locked} />}

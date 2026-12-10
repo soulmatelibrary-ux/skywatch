@@ -12,6 +12,8 @@ interface Props {
   docId: number;
   categories?: CategoryTree[];
   onClose: () => void;
+  /** 문서 탭(편집 가능)으로 이동할 때 사용 */
+  onOpenInDocs?: (docId: number) => void;
 }
 
 const MIN_W = 380;
@@ -24,7 +26,7 @@ function initialRect() {
   return { w, h, x: Math.round((window.innerWidth - w) / 2), y: Math.round((window.innerHeight - h) / 2) };
 }
 
-export function TechDocPreviewModal({ docId, categories, onClose }: Props) {
+export function TechDocPreviewModal({ docId, categories, onClose, onOpenInDocs }: Props) {
   const [loaded, setLoaded] = useState<{ id: number; doc: TechDocDetail | null } | null>(null);
   const [pos, setPos] = useState(() => { const r = initialRect(); return { x: r.x, y: r.y }; });
   const [size, setSize] = useState(() => { const r = initialRect(); return { w: r.w, h: r.h }; });
@@ -55,6 +57,12 @@ export function TechDocPreviewModal({ docId, categories, onClose }: Props) {
     const id = a.getAttribute('data-techdoc-id');
     if (id) setNestedDocId(Number(id));
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && nestedDocId === null) onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, nestedDocId]);
 
   useEffect(() => {
     let active = true;
@@ -121,6 +129,11 @@ export function TechDocPreviewModal({ docId, categories, onClose }: Props) {
             관제시스템 문서 <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-blue-700 dark:bg-sky-500/15 dark:text-sky-300">#TD:{docId}</span>
           </span>
           <div className="flex items-center gap-1.5" onMouseDown={e => e.stopPropagation()}>
+            {onOpenInDocs && (
+              <button type="button" onClick={() => onOpenInDocs(docId)} title="문서 탭에서 열기·편집" className={TD_BTN_SM}>
+                문서 탭에서 열기
+              </button>
+            )}
             {doc && !isLoading && (
               <button type="button" onClick={handlePrint} title="문서 내용만 인쇄" className={TD_BTN_SM}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

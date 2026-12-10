@@ -103,8 +103,8 @@ export function TodayWorkersCard({ allUsers, shiftGroups, tomorrowShiftGroups, t
   };
 
   return (
-    <div className="bg-white dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-      <h3 className="text-[14px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 mb-2">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-700/85 dark:bg-slate-900 dark:shadow-none v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
+      <h3 className="mb-2.5 flex items-center gap-2 text-[14px] font-bold text-slate-800 dark:text-slate-100">
         <UsersIcon />
         근무자 현황
         {(todayShiftInfo.isChanged || tomorrowShiftInfo.isChanged) && (

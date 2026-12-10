@@ -72,7 +72,7 @@ export const WEATHER_FX: Record<string, FxKind> = {
       const { ctx, w, h } = b; drawRain(b, r, p, a, 0.4);
       for (const q of bolts) {   // 두 번만, 부드럽게 (깜빡임 금지)
         const dt = b.t - q.t; if (dt < 0 || dt > 350) continue; const k = 1 - dt / 350;
-        ctx.fillStyle = rgba(p.ink, a * 0.07 * k); ctx.fillRect(0, 0, w, h);
+        if (p.wash > 0) { ctx.fillStyle = rgba(p.ink, a * 0.07 * k); ctx.fillRect(0, 0, w, h); }   // 번쩍임 면 칠 — 자리 비움(noWash)은 생략
         ctx.strokeStyle = rgba(p.dark ? '255,236,170' : '120,90,10', a * 0.7 * k); ctx.lineWidth = 1.4; ctx.beginPath();
         ctx.moveTo(q.x, 0); ctx.lineTo(q.x - 6, h * 0.4); ctx.lineTo(q.x + 3, h * 0.45); ctx.lineTo(q.x - 4, h); ctx.stroke();
       }

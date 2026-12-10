@@ -55,7 +55,7 @@ export function ProjectCreateModal({ categories, busy, onClose, onSubmit }: Prop
               <input type="month" value={p.start_month} onChange={e => setPhase(i, { start_month: e.target.value })} className={INPUT} />
               ~
               <input type="month" value={p.end_month} onChange={e => setPhase(i, { end_month: e.target.value })} className={INPUT} />
-              <button type="button" disabled={phases.length < 2} onClick={() => setPhases(ps => ps.filter((_, j) => j !== i))} className="px-1 text-slate-400 hover:text-red-500 disabled:opacity-30">×</button>
+              <button type="button" disabled={phases.length < 2} onClick={() => setPhases(ps => ps.filter((_, j) => j !== i))} className="px-1 text-slate-500 dark:text-slate-400 hover:text-red-500 disabled:opacity-30">×</button>
             </div>
           ))}
           <button type="button" onClick={() => setPhases(ps => [...ps, { name: '', start_month: ps[ps.length - 1].end_month, end_month: ps[ps.length - 1].end_month }])}

@@ -38,7 +38,7 @@ export function CardBody({ text, html = null, clamp = false }: { text: string; h
           if (line.type === 'li') return <div key={i} className="my-0.5 pl-3 before:-ml-3 before:mr-1.5 before:text-slate-400 before:content-['•']">{line.text}</div>;
           return <p key={i} className="my-0.5 [overflow-wrap:anywhere]">{line.text}</p>;
         })}
-        {folded && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white dark:from-[#1e293b]" />}
+        {folded && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white dark:from-slate-900 v2:from-[var(--v2-panel)]" />}
       </div>
       {long && (
         <button type="button" onClick={e => { e.stopPropagation(); setOpen(v => !v); }} className="mt-0.5 text-[12px] font-bold text-blue-600 dark:text-blue-400">

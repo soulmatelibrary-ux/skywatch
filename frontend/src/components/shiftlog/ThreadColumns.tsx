@@ -28,17 +28,17 @@ export function ThreadColumns({ threads, onOpen }: { threads: WorkThread[]; onOp
       {COLUMNS.map(([st, label]) => {
         const items = threads.filter(t => t.status === st);
         return (
-          <div key={st} className="min-h-[160px] rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-900">
-            <h3 className="mx-1 mb-2.5 flex items-center gap-2 text-[14px]"><ThreadStatusChip status={st} /><span className="text-[12px] text-slate-400">{label} {items.length}건</span></h3>
+          <div key={st} className="min-h-[160px] rounded-xl border border-slate-200/90 bg-white/80 p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-700/85 dark:bg-slate-900/85 dark:shadow-none">
+            <h3 className="mx-1 mb-2.5 flex items-center gap-2 text-[13.5px] font-semibold"><ThreadStatusChip status={st} /><span className="tabular-nums text-[12px] text-slate-500 dark:text-slate-400">{label} {items.length}건</span></h3>
             {items.map(t => {
               const on = new Set(t.recent_shifts);
               return (
                 <button key={t.id} type="button" onClick={() => onOpen(t.id)}
-                  className="mb-1.5 flex w-full items-center gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-left transition hover:border-slate-300 hover:shadow-sm dark:border-slate-700 dark:bg-[#1e293b]">
+                  className="mb-2 flex w-full items-center gap-2 rounded-lg border border-slate-200/90 bg-white px-3 py-2.5 text-left transition hover:border-blue-300/80 hover:bg-blue-50/35 hover:shadow-xs dark:border-slate-700/85 dark:bg-slate-800/75 dark:hover:border-sky-400/50 dark:hover:bg-slate-800">
                   <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.category_color ?? '#94a3b8' }} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-semibold leading-tight text-slate-900 dark:text-slate-50">{t.title}</span>
-                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                       <span>{t.owner_name ?? '-'}</span><span>·</span><span>{t.card_count}건</span><span>·</span>
                       <span>{st === 'done' && t.closed_on ? `${days(t.started_on, t.closed_on)}일` : `${days(t.started_on, today)}일째`}</span>
                       {st !== 'done' && t.last_card?.next_step && (

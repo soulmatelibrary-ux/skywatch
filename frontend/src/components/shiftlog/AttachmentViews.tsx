@@ -25,11 +25,11 @@ export function AttachmentList({ items, compact = false }: { items: AttachmentBr
             })}
             className="inline-flex min-w-0 items-center gap-1 px-2 py-0.5 hover:text-blue-600 dark:hover:text-blue-400">
             <span>📎</span><span className="truncate">{a.original_name}</span>
-            <span className="shrink-0 text-[11px] text-slate-400">{fileSize(a.file_size)}</span>
+            <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">{fileSize(a.file_size)}</span>
           </button>
           <button type="button" title={`${a.original_name} 내려받기`} aria-label={`${a.original_name} 내려받기`}
             onClick={() => void triggerDownload(attachmentApi.downloadUrl(a.id, true), a.original_name)}
-            className="shrink-0 border-l border-slate-200 px-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600 dark:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-blue-400">
+            className="shrink-0 border-l border-slate-200 px-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 hover:text-blue-600 dark:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-blue-400">
             ⬇
           </button>
         </span>
@@ -64,11 +64,11 @@ export function AttachmentPicker({ files, onChange, onReject }: PickerProps) {
       className={`flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1.5 text-[12px] ${over ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-200 dark:border-slate-600'}`}>
       <button type="button" onClick={() => inputRef.current?.click()} className="font-semibold text-blue-600 hover:underline dark:text-blue-400">📎 파일 첨부</button>
       <input ref={inputRef} type="file" multiple hidden onChange={e => { add(e.target.files); e.target.value = ''; }} />
-      {files.length === 0 && <span className="text-slate-400">여러 개 선택하거나 여기로 끌어다 놓기 · 파일당 20MB</span>}
+      {files.length === 0 && <span className="text-slate-500 dark:text-slate-400">여러 개 선택하거나 여기로 끌어다 놓기 · 파일당 20MB</span>}
       {files.map((f, i) => (
         <span key={`${f.name}-${f.size}`} className="inline-flex max-w-[220px] items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          <span className="truncate">{f.name}</span><span className="shrink-0 text-[11px] text-slate-400">{fileSize(f.size)}</span>
-          <button type="button" onClick={() => onChange(files.filter((_, j) => j !== i))} className="text-slate-400 hover:text-red-500" aria-label="첨부 빼기">×</button>
+          <span className="truncate">{f.name}</span><span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">{fileSize(f.size)}</span>
+          <button type="button" onClick={() => onChange(files.filter((_, j) => j !== i))} className="text-slate-500 dark:text-slate-400 hover:text-red-500" aria-label="첨부 빼기">×</button>
         </span>
       ))}
     </div>

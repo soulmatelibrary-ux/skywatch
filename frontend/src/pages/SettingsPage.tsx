@@ -44,8 +44,8 @@ export function SettingsPage() {
       aria-current={tab === t ? 'page' : undefined}
       className={`px-4 py-2.5 text-[13px] transition-colors border-b-2 -mb-px whitespace-nowrap v2:mb-0 v2:w-full v2:rounded-md v2:border-b-0 v2:px-3 v2:py-2 v2:text-left ${v2Order} ${
         tab === t
-          ? 'border-blue-500 text-blue-600 dark:text-blue-400 font-semibold v2:bg-[var(--v2-accent-soft)] v2:text-[var(--v2-accent)]'
-          : 'border-transparent text-slate-400 dark:text-slate-500 font-medium hover:text-slate-700 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 v2:text-slate-600 v2:dark:text-slate-300 v2:hover:bg-[var(--v2-hover)]'
+          ? 'border-blue-600 text-blue-600 dark:border-sky-400 dark:text-sky-400 font-semibold v2:bg-[var(--v2-accent-soft)] v2:text-[var(--v2-accent)]'
+          : 'border-transparent text-slate-500 dark:text-slate-400 font-medium hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 v2:text-slate-600 v2:dark:text-slate-300 v2:hover:bg-[var(--v2-hover)]'
       }`}
     >
       {label}
@@ -57,8 +57,8 @@ export function SettingsPage() {
   );
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-slate-50 dark:bg-[#0f172a] v2:flex-row v2:bg-transparent">
-      <div className="px-6 pt-5 pb-0 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] shrink-0 v2:w-[230px] v2:overflow-y-auto v2:border-b-0 v2:border-r v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)] v2:px-3 v2:py-4">
+    <div className="flex flex-col h-full min-h-0 bg-[#F3F6F9] dark:bg-[#0B1524] v2:flex-row v2:bg-transparent">
+      <div className="px-5 pt-2 pb-0 border-b border-slate-200/90 dark:border-slate-700/85 bg-white dark:bg-[#0f172a] shrink-0 v2:w-[230px] v2:overflow-y-auto v2:border-b-0 v2:border-r v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)] v2:px-3 v2:py-4">
         <nav aria-label="관리 메뉴" className="flex gap-0 overflow-x-auto v2:flex-col v2:gap-0.5 v2:overflow-visible">
           {/* 기존 화면의 탭 순서는 그대로 두고, 새 화면에서만 order 로 묶음별로 다시 놓는다 */}
           {group('업무 설정', 'v2:order-[1]')}
@@ -79,8 +79,8 @@ export function SettingsPage() {
         </nav>
       </div>
 
-      <div className="flex-1 overflow-y-auto v2:min-w-0 v2:p-5">
-        <div className="bg-white dark:bg-[#1e293b] min-h-full px-6 py-6 v2:min-h-0 v2:max-w-[1280px] v2:rounded-md v2:border v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
+      <div className="flex-1 overflow-y-auto p-4 v2:min-w-0 v2:p-5">
+        <div className="rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-700/85 dark:bg-slate-900 dark:shadow-none min-h-full px-6 py-5 v2:min-h-0 v2:max-w-[1280px] v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
           {tab === 'categories' && <CategoryManager manager={catManager} />}
           {tab === 'statuses' && <StatusManager manager={statManager} />}
           {tab === 'users' && isAdmin && userManager && <UserManager manager={userManager} />}

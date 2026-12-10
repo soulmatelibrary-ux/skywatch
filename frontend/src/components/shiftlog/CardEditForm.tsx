@@ -104,7 +104,7 @@ export function CardEditForm({ card, meId, categories, deleted, stale, onClose, 
         <span className="rounded-md bg-blue-600 px-2 py-0.5 font-bold text-white v2:bg-[var(--v2-accent)] v2:text-[var(--v2-accent-text)]">수정 중</span>
         <span className="flex-1" />
         {other ? <span className="rounded-md bg-amber-50 px-2 py-0.5 font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">{writer} 님이 쓴 카드</span>
-          : <span className="text-slate-400">작성 {writer}</span>}
+          : <span className="text-slate-500 dark:text-slate-400">작성 {writer}</span>}
       </div>
       <div className="flex flex-wrap gap-2">
         <select value={cat ?? ''} aria-label="카드 분류" disabled={busy} onChange={e => setCat(e.target.value ? Number(e.target.value) : null)} className={INPUT}>
@@ -121,7 +121,7 @@ export function CardEditForm({ card, meId, categories, deleted, stale, onClose, 
       <div className={EDITOR_BOX}>
         <CardEditor key={card.id} initialContent={card.content ?? textToHtml(card.body_text)} onUpdate={setHtml} onFocus={noop} onEditor={onEditor} onPendingImageCountChange={setUploading} />
       </div>
-      {card.attachments.length > 0 && <div className="text-[11px] text-slate-400">📎 첨부 {card.attachments.length}개 · 첨부는 여기서 바꿀 수 없습니다.</div>}
+      {card.attachments.length > 0 && <div className="text-[11px] text-slate-500 dark:text-slate-400">📎 첨부 {card.attachments.length}개 · 첨부는 여기서 바꿀 수 없습니다.</div>}
       <CardThreadToggle card={card} chain={chain} disabled={busy || gone} onChange={setChain} onOpenThread={onOpenThread} />
       <CardEditBands writer={writer} gone={gone} stale={!!stale} ask={ask} conflict={conflict} err={err} onClose={() => onClose(false)}
         onAskStay={() => setAsk(false)} onAskSave={() => { setConfirmed(true); setAsk(false); void save(false, true); }}
@@ -136,7 +136,7 @@ export function CardEditForm({ card, meId, categories, deleted, stale, onClose, 
           : <button type="button" className={BTN} disabled={busy} onClick={cancel}>취소</button>}
         <button type="button" disabled={busy || gone || uploading > 0} onClick={() => void save()}
           className={`min-h-[36px] rounded-lg bg-blue-600 px-4 text-[13px] font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${V2_PRIMARY}`}>{busy && !deleting ? '저장 중…' : '수정 저장'}</button>
-        <span className="hidden text-[11px] text-slate-400 sm:inline">Ctrl+Enter</span>
+        <span className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:inline">Ctrl+Enter</span>
       </div>
     </div>
   );

@@ -62,7 +62,8 @@ def list_issues(
     if keyword:
         like = f"%{keyword}%"
         q = q.where(Issue.title.ilike(like) | Issue.keyword.ilike(like)
-                    | Issue.kac_pr_no.ilike(like) | Issue.lm_pr_no.ilike(like))
+                    | Issue.kac_pr_no.ilike(like) | Issue.lm_pr_no.ilike(like)
+                    | Issue.version.ilike(like) | Issue.mod_version.ilike(like))
     if date_from:
         q = q.where(Issue.reg_date >= date_from)
     if date_to:

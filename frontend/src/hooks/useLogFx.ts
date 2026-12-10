@@ -50,9 +50,9 @@ export function useLogFx(detail: LogDetail) {
     if (shownId.current !== id) { fx.current?.stop(); shownId.current = id; }
     if (!layers.length || logFxSeen(id)) return;
     const timer = window.setTimeout(() => {
-      // 끄기·움직임 줄이기·숨은 창·상단 바 재생 중: 건너뛰고 기억(나중에 다시 그려질 때 갑자기 움직이지 않게).
+      // 끄기·움직임 줄이기·숨은 창·상단 바·자리 비움 화면 재생 중: 건너뛰고 기억(나중에 다시 그려질 때 갑자기 움직이지 않게).
       // 다른 일지 창(안쪽 일지 창 등)의 효과는 세지 않는다 — 그 창도 제 일지로 한 번 나오게
-      if (isOff() || prefersReducedMotion() || document.hidden || anyFxPlaying('bar')) { markLogFxSeen(id); return; }
+      if (isOff() || prefersReducedMotion() || document.hidden || anyFxPlaying('bar') || anyFxPlaying('idle')) { markLogFxSeen(id); return; }
       if (start()) markLogFxSeen(id);   // 캔버스가 아직 없어 못 했으면 기억하지 않음
     }, AUTO_DELAY_MS);
     return () => window.clearTimeout(timer);

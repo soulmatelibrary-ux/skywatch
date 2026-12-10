@@ -43,14 +43,16 @@ export function useChangeSetPanes(leave: () => boolean, ensureSets: () => void, 
     }, { replace: true });
   }, [setParams, hasTarget]);
 
-  /** push = 지금 칸을 뒤로 쌓기("‹ 대상 이력으로" 등). 지금 보고 있는 칸이면 묻지도 바꾸지도 않는다(편집 상태 유지) */
+  /** push = 지금 칸을 뒤로 쌓기("‹ 대상 이력으로" 등). 지금 보고 있는 칸이면 묻지도 바꾸지도 않는다(편집 상태 유지).
+   *  돌려주는 값 = 그 칸이 보이게 됐는지(작성 중 확인에서 취소하면 false) */
   const open = useCallback((next: ChangeSetPane, push = false) => {
-    if (!creating && samePane(pane, next)) { ensureSets(); return; }
-    if (!leave()) return;
+    if (!creating && samePane(pane, next)) { ensureSets(); return true; }
+    if (!leave()) return false;
     ensureSets();
     setBack(b => (push && pane ? [...b, pane] : []));
     setCreating(null);
     setPane(next);
+    return true;
   }, [leave, ensureSets, pane, creating, setPane]);
 
   const openSet = useCallback((id: number, push = false) => open({ k: 'set', id }, push), [open]);

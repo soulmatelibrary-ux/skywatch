@@ -10,7 +10,7 @@ import { SourceChip, StageMeter } from './ChangeSetChips';
 import { ChangeSetPaneHeader } from './ChangeSetPaneHeader';
 import { PaneMessage } from './PaneMessage';
 import { StageSection } from './StageSection';
-import { BOX, BTN_SM, EMPTY_BOX, LINK, MUTED, STRONG, SUB_BOX, TEXT } from './csStyles';
+import { BOX, BTN_SM, EMPTY_BOX, LINK, MUTED, STRONG, SUB_BOX, TEXT, CLOSE_LABEL } from './csStyles';
 
 interface Props {
   version: string;
@@ -80,7 +80,7 @@ export function VersionSummary({ version, back, onOpenSet, onOpenTarget }: Props
 
   return (
     <>
-      <ChangeSetPaneHeader back={back} title={back ? undefined : '적응자료 버전 모아 보기'}>
+      <ChangeSetPaneHeader back={back} title={back && back.label !== CLOSE_LABEL ? undefined : '적응자료 버전 모아 보기'}>
         {v && (
           <button type="button" disabled={excel.busy} onClick={() => void excel.versionExcel(version)} className={BTN_SM}>
             {excel.busy ? '만드는 중…' : '엑셀로 내려받기'}

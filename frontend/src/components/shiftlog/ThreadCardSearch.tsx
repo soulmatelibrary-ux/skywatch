@@ -60,9 +60,9 @@ export function ThreadCardSearch({ threadId, existingCardIds, onLinked, onCancel
       <div className="mb-2 text-[13px] font-extrabold text-slate-700 dark:text-slate-200">카드 검색하여 추가</div>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="제목·내용으로 검색" className={INPUT} autoFocus />
       <div className="mt-2 max-h-[200px] overflow-auto">
-        {isLoading && <p className="py-3 text-center text-[12px] text-slate-400">찾는 중...</p>}
+        {isLoading && <p className="py-3 text-center text-[12px] text-slate-500 dark:text-slate-400">찾는 중...</p>}
         {!isLoading && candidates.length === 0 && (
-          <p className="py-3 text-center text-[12px] text-slate-400">
+          <p className="py-3 text-center text-[12px] text-slate-500 dark:text-slate-400">
             {hasQuery ? '조건에 맞는 완료 카드가 없습니다.' : '두 글자 이상 입력하세요.'}
           </p>
         )}
@@ -89,7 +89,7 @@ function Row({ card, checked, onToggle }: { card: ShiftCard; checked: boolean; o
     <label className={`mb-1 flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] ${
       checked ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800'}`}>
       <input type="checkbox" checked={checked} onChange={onToggle} className="h-3.5 w-3.5 accent-blue-600" />
-      <span className="shrink-0 tabular-nums text-slate-500">{card.date.slice(5)}</span>
+      <span className="shrink-0 tabular-nums text-slate-500 dark:text-slate-400">{card.date.slice(5)}</span>
       <ShiftChip shift={card.shift_type} />
       <span className="min-w-0 flex-1 truncate text-slate-800 dark:text-slate-100">{displayTitle(card.title, card.body_text)}</span>
       {card.thread_id && <span className="shrink-0 text-[11px] text-amber-600 dark:text-amber-400">다른 묶음에서 이동</span>}

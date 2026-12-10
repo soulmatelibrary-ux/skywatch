@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useShiftCardEdit } from '../../hooks/useShiftCardEdit';
 import { isFutureShift } from '../../utils/shiftNav';
 import { currentShift, dayLabel, displayTitle, nextSteps } from '../../utils/shiftText';
-import { V2_OUTLINE } from '../common/v2Styles';
+import { SL_BTN, SL_CARD, SL_INPUT, SL_PRIMARY } from './shiftStyles';
 import { CardDeleteConfirm } from './CardDeleteConfirm';
 import { MemoRow } from './MemoRow';
 import { ShiftCardRow } from './ShiftCardViews';
@@ -61,23 +61,23 @@ export function ShiftReader({ view, totalUsers, onWrite, onOpenLegacy, onOpenThr
   const jump = (k: string) => document.getElementById(`rs-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-[#1e293b]">
+    <div className={`overflow-clip ${SL_CARD}`}>
       <ShiftReaderHead view={view} nav={nav} onWrite={onWrite} onOpenLegacy={onOpenLegacy} />
       {notFound && <div role="status" className="px-5 pt-3 text-[13px] text-amber-700 dark:text-amber-300">찾던 카드가 이 근무에 없습니다(삭제되었을 수 있습니다).</div>}
       {view.cards.length > 0 && (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-5 py-2 dark:border-slate-700 dark:bg-[#1e293b]">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1.5 border-b border-slate-200/90 bg-slate-50/90 px-5 py-2 backdrop-blur-xs dark:border-slate-700/85 dark:bg-slate-800/85 v2:border-[var(--v2-line-soft)] v2:bg-[var(--v2-panel)]">
           <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="이 근무에서 찾기" aria-label="이 근무의 카드에서 찾기"
-            className="w-[180px] rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[12px] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" />
-          {word && <span className="text-[12px] font-semibold text-blue-600 dark:text-blue-400">{cards.length + memos.length}건 일치</span>}
-          {cards.length > 0 && <span className="text-[12px] text-slate-400">목차</span>}
+            className={`w-[190px] !h-[28px] !text-[12px] ${SL_INPUT}`} />
+          {word && <span className="text-[12px] font-semibold text-blue-600 dark:text-sky-400">{cards.length + memos.length}건 일치</span>}
+          {cards.length > 0 && <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">목차</span>}
           {[...groups.entries()].map(([k, g]) => (
-            <button key={k} type="button" onClick={() => jump(k)} className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-0.5 text-[12px] font-bold hover:border-blue-400 dark:border-slate-600 dark:text-slate-200">
-              <span className="h-2 w-2 rounded-full" style={{ background: g.color ?? '#94a3b8' }} />{k} {g.items.length}
+            <button key={k} type="button" onClick={() => jump(k)} className="inline-flex h-[26px] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-2.5 text-[12px] font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-sky-400/50 dark:hover:text-sky-300">
+              <span className="h-2 w-2 rounded-full" style={{ background: g.color ?? '#94a3b8' }} />{k} <span className="tabular-nums text-slate-500 dark:text-slate-400">{g.items.length}</span>
             </button>
           ))}
           <span className="flex-1" />
-          <button type="button" onClick={() => setFold(f => ({ open: false, n: f.n + 1 }))} className="text-[12px] text-slate-500">모두 접기</button>
-          <button type="button" onClick={() => setFold(f => ({ open: true, n: f.n + 1 }))} className="text-[12px] text-slate-500">모두 펼치기</button>
+          <button type="button" onClick={() => setFold(f => ({ open: false, n: f.n + 1 }))} className="text-[12px] font-medium text-slate-500 transition hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-300">모두 접기</button>
+          <button type="button" onClick={() => setFold(f => ({ open: true, n: f.n + 1 }))} className="text-[12px] font-medium text-slate-500 transition hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-300">모두 펼치기</button>
         </div>
       )}
       {memos.length > 0 && (
@@ -85,11 +85,11 @@ export function ShiftReader({ view, totalUsers, onWrite, onOpenLegacy, onOpenThr
       )}
       {steps.length > 0 && (
         <div className="px-5 pt-3">
-          <h3 className="mb-1.5 text-[14px] font-bold dark:text-slate-100">➡️ 다음 근무가 이어서 할 일 <span className="text-[12px] text-slate-400">{steps.length}건</span></h3>
+          <h3 className="mb-1.5 text-[14px] font-bold dark:text-slate-100">➡️ 다음 근무가 이어서 할 일 <span className="text-[12px] text-slate-500 dark:text-slate-400">{steps.length}건</span></h3>
           {steps.map(({ c, s }, i) => (
             <div key={`${c.id}-${i}`} className="mb-1.5 flex items-baseline gap-2 text-[13px] dark:text-slate-200">
               <span className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full" style={{ background: c.category_color ?? '#94a3b8' }} />
-              <span><span className="font-semibold">{s}</span> <span className="text-[12px] text-slate-400">· {displayTitle(c.title, c.body_text)}</span></span>
+              <span><span className="font-semibold">{s}</span> <span className="text-[12px] text-slate-500 dark:text-slate-400">· {displayTitle(c.title, c.body_text)}</span></span>
             </div>
           ))}
         </div>
@@ -97,24 +97,24 @@ export function ShiftReader({ view, totalUsers, onWrite, onOpenLegacy, onOpenThr
       {[...groups.entries()].map(([k, g]) => (
         <div key={k} id={`rs-${k}`} className="scroll-mt-12 pt-3">
           <h3 className="flex items-center gap-2 px-5 pb-1 text-[14px] font-bold dark:text-slate-100">
-            <span className="h-2 w-2 rounded-full" style={{ background: g.color ?? '#94a3b8' }} />{k} <span className="text-[12px] text-slate-400">{g.items.length}장</span>
+            <span className="h-2 w-2 rounded-full" style={{ background: g.color ?? '#94a3b8' }} />{k} <span className="text-[12px] text-slate-500 dark:text-slate-400">{g.items.length}장</span>
           </h3>
           {g.items.map(c => <ShiftCardRow key={`${c.id}-${fold.n}`} card={c} defaultOpen={fold.open || c.id === focusCardId} highlight={c.id === focusCardId} onOpenThread={onOpenThread}
             onDelete={onReload ? setDelCard : undefined} />)}
         </div>
       ))}
       {word && cards.length + memos.length === 0 && (
-        <div className="px-5 py-8 text-center text-[13px] text-slate-400">
+        <div className="px-5 py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">
           이 근무에 "{q.trim()}"이(가) 들어간 카드가 없습니다. 다른 근무를 고르거나, 전체 기간은 "카드 검색" 탭에서 찾으세요.
         </div>
       )}
       {view.cards.length === 0 && (
-        <div className="px-5 py-10 text-center text-[13px] text-slate-400">
+        <div className="px-5 py-10 text-center text-[13px] text-slate-500 dark:text-slate-400">
           {isFutureShift(view.date, view.shift_type) ? '아직 시작하지 않은 근무입니다.' : '이 근무의 일지가 없습니다.'}
           <div className="mt-3">
             {isNow(view)
-              ? <button type="button" onClick={onWrite} className="rounded-lg bg-blue-600 px-4 py-1.5 font-bold text-white">지금 작성하기</button>
-              : <button type="button" onClick={onWrite} className={`rounded-lg border border-slate-300 px-4 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 ${V2_OUTLINE}`}>{dayLabel(view.date)} {view.shift_type} 일지 쓰기</button>}
+              ? <button type="button" onClick={onWrite} className={SL_PRIMARY}>지금 작성하기</button>
+              : <button type="button" onClick={onWrite} className={SL_BTN}>{dayLabel(view.date)} {view.shift_type} 일지 쓰기</button>}
           </div>
         </div>
       )}

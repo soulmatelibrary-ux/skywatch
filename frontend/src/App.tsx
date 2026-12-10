@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { useAuthInit } from './hooks/useAuth';
+import { useActivityReport } from './hooks/useActivityReport';
 import { useAuthStore } from './store/authStore';
 import { LoadingSpinner } from './components/common/LoadingSpinner';
 import { AppLayout } from './components/layout/AppLayout';
@@ -41,6 +42,7 @@ const ThreadMergePage = lazy(() => import('./pages/shiftlog/ThreadMergePage').th
 
 function AppRoutes() {
   useAuthInit();
+  useActivityReport();   // 팝업 포함 모든 창의 입력 → 메인 창 자리 비움 시계 (작업 031)
   const { currentUser, isLoading } = useAuthStore();
 
   if (isLoading) return (

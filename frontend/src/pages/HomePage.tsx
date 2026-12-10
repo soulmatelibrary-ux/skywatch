@@ -48,14 +48,14 @@ export function HomePage() {
           onDeleted={() => { setSelectedLogId(null); reload(); }}
         />
       )}
-      <div className="flex-1 overflow-y-auto p-8">
-        <div className="flex items-center justify-between mb-6">
-          <p className="text-[14px] text-slate-500">
-            {getTodayLabel()} · {currentUser?.name ?? ''}
+      <div className="flex-1 overflow-y-auto bg-[#F3F6F9] px-6 py-5 dark:bg-[#0B1524] v2:bg-[var(--v2-bg)]">
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-[13.5px] font-medium tabular-nums text-slate-600 dark:text-slate-400">
+            {getTodayLabel()} · <span className="font-semibold text-slate-800 dark:text-slate-100">{currentUser?.name ?? ''}</span>
           </p>
         </div>
 
-        <div className={`grid grid-cols-4 gap-5 ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
+        <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4 ${isLoading ? 'opacity-60 pointer-events-none' : ''}`}>
           <TodayWorkersCard
             allUsers={users}
             shiftGroups={shiftGroups}

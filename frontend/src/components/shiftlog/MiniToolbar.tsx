@@ -14,7 +14,7 @@ const INSERTS: [string, string][] = [['조치', '조치: '], ['원인', '원인:
 const BASE = 'inline-flex h-[28px] shrink-0 items-center justify-center rounded-md border text-[11px] font-medium transition';
 const WIDE = `${BASE} px-1.5`;
 const ICON = `${BASE} w-[28px]`;
-const PILL = 'rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[12px] font-bold text-slate-500 hover:border-blue-400 hover:text-blue-600 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800';
+const PILL = 'rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[12px] font-bold text-slate-500 dark:text-slate-400 hover:border-blue-400 hover:text-blue-600 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-800';
 function Sep() { return <span className="mx-0.5 h-4 w-px shrink-0 bg-slate-200 dark:bg-slate-700" />; }
 
 /** 근무일지 편집 도구 — 서식 + 항목 넣기. 업무일지 CardToolbar 과 같은 기능을 제공한다. */
@@ -106,6 +106,7 @@ export function MiniToolbar({ editor }: Props) {
         <button type="button" disabled={off} className={`${ICON} ${btn(editor?.isActive('orderedList') ?? false)}`} title="번호 목록" onMouseDown={run(e => e.chain().focus().toggleOrderedList().run())}>
           <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><text x=".5" y="5" fontSize="5" fill="currentColor" fontWeight="bold">1.</text><rect x="5" y="2.75" width="7" height="1.5" rx=".75" fill="currentColor" /><text x=".5" y="8.5" fontSize="5" fill="currentColor" fontWeight="bold">2.</text><rect x="5" y="6.25" width="7" height="1.5" rx=".75" fill="currentColor" /><text x=".5" y="12" fontSize="5" fill="currentColor" fontWeight="bold">3.</text><rect x="5" y="9.75" width="7" height="1.5" rx=".75" fill="currentColor" /></svg>
         </button>
+        <button type="button" disabled={off} className={`${ICON} ${btn(editor?.isActive('codeBlock') ?? false)}`} title="코드 블록 (로그·코드 붙여넣기)" onMouseDown={run(e => e.chain().focus().toggleCodeBlock().run())}><span className="text-[10px]">&lt;/&gt;</span></button>
         <Sep />
         <button ref={tableRef} type="button" disabled={off || !!editor?.isActive('table')} className={`${ICON} ${btn(editor?.isActive('table') ?? false)}`} title="표 넣기" onMouseDown={openPopup('table')}>
           <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="12" height="12" rx="1.2" stroke="currentColor" strokeWidth="1.2" /><line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" /><line x1="1" y1="9" x2="13" y2="9" stroke="currentColor" /><line x1="5" y1="1" x2="5" y2="13" stroke="currentColor" /><line x1="9" y1="1" x2="9" y2="13" stroke="currentColor" /></svg>
@@ -122,13 +123,13 @@ export function MiniToolbar({ editor }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[12px] text-slate-400">항목</span>
+        <span className="text-[12px] text-slate-500 dark:text-slate-400">항목</span>
         {INSERTS.map(([label, prefix]) => (
           <button key={label} type="button" disabled={off} className={PILL}
             onMouseDown={run(e => e.chain().focus('end').insertContent(`<p>${prefix}</p>`).run())}>{label}</button>
         ))}
         <span className="flex-1" />
-        <span className="text-[11px] text-slate-400">#검색어 → 카드 연결 · #TD:번호 → 문서</span>
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">#검색어 → 카드 연결 · #TD:번호 → 문서</span>
       </div>
       {popup === 'textColor' && editor && (
         <ToolbarColorPicker mode="text" pos={colorPos}

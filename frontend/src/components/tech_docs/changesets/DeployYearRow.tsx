@@ -1,6 +1,6 @@
 // 1년 보기 한 줄 (작업 024 2-1): 배포일 · 종류 · 심의 건(근거 칩) · 배포 근거 칩 + 상태. 누르면 그 자리 아래 근거 문서 펼침.
 // 960(오른쪽 768) 이하 = 두 열(날짜 | 나머지 세로), 가로 스크롤 없음.
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { CommitteeChip, DeployDocRole, DeployRow as Row, UploadKind } from '../../../types/deploySet';
 import { noLabel } from '../../../utils/committeeNo';
 import { md, weekday } from '../../../utils/deployStatus';
@@ -10,6 +10,8 @@ import { MUTED, STRONG, TEXT } from './csStyles';
 
 export const YEAR_GRID = 'grid grid-cols-[76px_150px_minmax(260px,1fr)_210px] gap-x-3 @max-[900px]:grid-cols-[60px_minmax(0,1fr)] @max-[900px]:gap-y-2';
 const WIDE_ONLY = '@max-[900px]:col-start-2';
+/** 오른쪽 칸에 보이는 줄: 왼쪽 굵은 띠(v2 는 --edge 띠를 V2_ROW 가 그림) */
+const SELECTED = 'shadow-[inset_4px_0_0_#2563eb] dark:shadow-[inset_4px_0_0_#38bdf8]';
 
 export type MissingTarget = { deploySetId: number; kind: UploadKind } | { changeSetId: number; kind: UploadKind };
 const ROLE_KIND: Record<DeployDocRole, UploadKind> = { plan: 'plan', result: 'applied', confirm: 'confirm', other: 'applied' };
@@ -17,6 +19,8 @@ const ROLE_KIND: Record<DeployDocRole, UploadKind> = { plan: 'plan', result: 'ap
 interface Props {
   row: Row;
   open: boolean;
+  /** 오른쪽 칸에 이 줄의 묶음·심의 건이 보이는 중(작업 032) */
+  selected?: boolean;
   onToggle: () => void;
   onOpenDoc: (techDocId: number) => void;
   onMissing?: (t: MissingTarget) => void;
@@ -50,12 +54,15 @@ export function DeployEvidence({ row, onOpenDoc, onMissing }: { row: Row; onOpen
   );
 }
 
-export function DeployYearRow({ row, open, onToggle, onOpenDoc, onMissing }: Props) {
+export function DeployYearRow({ row, open, selected = false, onToggle, onOpenDoc, onMissing }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  // 다른 곳(2주 알림·자세히 안 링크)에서 연 묶음도 목록에서 보이게
+  useEffect(() => { if (selected) ref.current?.scrollIntoView({ block: 'nearest' }); }, [selected]);
   return (
     // 줄 전체 누르기는 마우스 편의, 키보드·화면 읽기는 날짜 칸의 펼침 버튼 하나(버튼 안 버튼 중첩 없음 — 리뷰 F9)
-    <div onClick={onToggle}
-      style={{ '--edge': open ? 'var(--v2-accent)' : 'transparent' } as CSSProperties}
-      className={`${YEAR_GRID} w-full cursor-pointer items-start border-b border-slate-100 px-4 py-2.5 text-left dark:border-slate-800/90 ${open
+    <div ref={ref} onClick={onToggle} aria-current={selected || undefined}
+      style={{ '--edge': open || selected ? 'var(--v2-accent)' : 'transparent' } as CSSProperties}
+      className={`${YEAR_GRID} w-full cursor-pointer items-start border-b border-slate-100 px-4 py-2.5 text-left dark:border-slate-800/90 ${selected ? SELECTED : ''} ${open || selected
         ? 'bg-blue-50/85 dark:bg-sky-500/15 v2:bg-[var(--v2-sel)]' : 'bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/60 v2:bg-[var(--v2-panel)]'} ${V2_ROW}`}>
       <button type="button" aria-expanded={open} onClick={e => { e.stopPropagation(); onToggle(); }}
         aria-label={`${row.applied_date ?? '배포일 미정'} ${row.name} 근거 문서 ${open ? '접기' : '펼치기'}`}

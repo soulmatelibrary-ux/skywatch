@@ -30,9 +30,9 @@ export function DeployRowDocs({ row, onOpenDoc, onDetail, onPopup }: Props) {
   }
   for (const d of row.docs) if (!d.doc_deleted) cards.push({ key: `d${d.tech_doc_id}${d.role}`, role: ROLE_LABEL[d.role] ?? d.role, id: d.tech_doc_id, title: d.title });
   return (
-    <div className="border-b border-slate-200 bg-blue-50/85 py-2 pl-[104px] pr-4 dark:border-slate-700 dark:bg-sky-500/15 v2:bg-[var(--v2-sel)] v2:shadow-[inset_3px_0_0_var(--v2-accent)] @max-[900px]:pl-[88px]">
+    <div className="border-b border-slate-200 bg-blue-50/85 py-2 pl-[104px] pr-4 dark:border-slate-700 dark:bg-sky-500/15 v2:bg-[var(--v2-sel)] v2:shadow-[inset_3px_0_0_var(--v2-accent)] @max-[900px]:pl-[88px] @max-[520px]:pl-4">
       {cards.length
-        ? <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-1.5">{cards.map(c => <DocCard key={c.key} role={c.role} title={c.title} onClick={() => onOpenDoc(c.id)} />)}</div>
+        ? <div className="grid grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-1.5">{cards.map(c => <DocCard key={c.key} role={c.role} title={c.title} onClick={() => onOpenDoc(c.id)} />)}</div>
         : <p className={`text-[12.5px] ${MUTED}`}>근거 문서가 없습니다.</p>}
       <div className="mt-2 flex gap-3">
         <button type="button" onClick={onDetail} className={LINK}>자세히</button>

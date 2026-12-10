@@ -3,7 +3,8 @@ import type { CSSProperties } from 'react';
 import type { ShiftHistoryItem } from '../../types/shiftLog';
 import { currentShift, dayLabel } from '../../utils/shiftText';
 import { weatherLabel } from '../../utils/weatherCodes';
-import { V2_INPUT, V2_PANEL, V2_SHIFT_BAND } from '../common/v2Styles';
+import { V2_SHIFT_BAND } from '../common/v2Styles';
+import { SL_CARD, SL_INPUT, SL_PANEL_HEAD } from './shiftStyles';
 import { FxIcon } from '../fx/FxIcons';
 import { ShiftChip } from './ShiftBadges';
 
@@ -20,9 +21,9 @@ interface Props {
   onMore: () => void;
 }
 
-const TAG = 'rounded px-1.5 text-[11px] font-bold';
-const INPUT = `min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-[12px] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 ${V2_INPUT}`;
-const EMPTY = 'px-4 py-6 text-center text-[13px] text-slate-400';
+const TAG = 'rounded px-1.5 text-[11px] font-semibold';
+const INPUT = `min-w-0 !h-[30px] !text-[12px] ${SL_INPUT}`;
+const EMPTY = 'px-4 py-6 text-center text-[13px] text-slate-500 dark:text-slate-400';
 
 /** 거를 문장 — 근무자·조(A조, A·B조 주야 근무는 A조·B조 모두)·근무 종류·날짜 */
 const haystack = (i: ShiftHistoryItem) => [
@@ -42,14 +43,14 @@ export function ShiftHistoryList({ items, selected, mine, canMore, isLoading, on
     listRef.current?.querySelector('[data-on="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [selected.date, selected.shift, items.length]);
   return (
-    <div className={`rounded-xl border border-slate-200 bg-white @min-[640px]:sticky @min-[640px]:top-0 dark:border-slate-700 dark:bg-[#1e293b] ${V2_PANEL}`}>
-      <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5 text-[14px] font-bold dark:border-slate-700 dark:text-slate-100 v2:border-[var(--v2-line-soft)]">
-        근무 목록 <span className="text-[12px] font-semibold text-slate-400">최근 순</span><span className="flex-1" />
-        <label className="flex items-center gap-1 text-[12px] font-semibold text-slate-500">
-          <input type="checkbox" checked={mine} onChange={e => onMine(e.target.checked)} /> 내 근무만
+    <div className={`overflow-hidden @min-[640px]:sticky @min-[640px]:top-0 ${SL_CARD}`}>
+      <div className={SL_PANEL_HEAD}>
+        근무 목록 <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">최근 순</span><span className="flex-1" />
+        <label className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600 dark:text-slate-300">
+          <input type="checkbox" checked={mine} onChange={e => onMine(e.target.checked)} className="accent-blue-600" /> 내 근무만
         </label>
       </div>
-      <div className="flex items-center gap-1.5 border-b border-slate-200 px-4 py-2 dark:border-slate-700 v2:border-[var(--v2-line-soft)]">
+      <div className="flex items-center gap-1.5 border-b border-slate-200/90 bg-white px-3.5 py-2 dark:border-slate-700/85 dark:bg-slate-900 v2:border-[var(--v2-line-soft)] v2:bg-[var(--v2-panel)]">
         <input type="date" value={selected.date} max={currentShift().date} title="날짜로 이동" aria-label="날짜로 이동"
           onChange={e => { const v = e.target.value; if (v && v <= currentShift().date) onPickDate(v); }} className={`${INPUT} w-[132px] shrink-0`} />
         <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="근무자·조·날짜" aria-label="근무 목록 거르기"
@@ -61,26 +62,26 @@ export function ShiftHistoryList({ items, selected, mine, canMore, isLoading, on
           return (
             <button key={`${i.date}-${i.shift_type}`} type="button" data-on={on} onClick={() => onPick(i.date, i.shift_type)}
               style={{ '--band': V2_SHIFT_BAND[i.shift_type] ?? 'transparent' } as CSSProperties}
-              className={`flex w-full items-center gap-2 border-b border-slate-100 px-4 py-2 text-left text-[13px] dark:border-slate-700/60 v2:border-[var(--v2-line-soft)] ${on
-                ? 'bg-blue-50 dark:bg-blue-900/30 v2:bg-[var(--v2-sel)] v2:shadow-[inset_3px_0_0_var(--band)]'
-                : 'hover:bg-slate-50 dark:hover:bg-slate-800 v2:hover:bg-[var(--v2-hover)]'}`}>
+              className={`flex w-full items-center gap-2 border-b border-slate-100 px-3.5 py-2 text-left text-[13px] transition dark:border-slate-800 v2:border-[var(--v2-line-soft)] ${on
+                ? 'bg-blue-50/75 dark:bg-sky-500/15 v2:bg-[var(--v2-sel)] v2:shadow-[inset_3px_0_0_var(--band)]'
+                : 'hover:bg-slate-50/90 dark:hover:bg-slate-800/70 v2:hover:bg-[var(--v2-hover)]'}`}>
               <ShiftChip shift={i.shift_type} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1">
                   <b className="text-slate-800 dark:text-slate-100">{dayLabel(i.date)}</b>
-                  {i.team && <span className="text-[12px] text-slate-400">{i.team}조</span>}
+                  {i.team && <span className="text-[12px] text-slate-500 dark:text-slate-400">{i.team}조</span>}
                   {i.missing && <span className={`${TAG} bg-red-50 text-red-600 dark:bg-red-900/40`}>미작성</span>}
                   {i.has_late && <span className={`${TAG} bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300`}>지연</span>}
                   {i.has_proxy && <span className={`${TAG} bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300`}>대리</span>}
                 </div>
-                <div className="truncate text-[12px] text-slate-500">{i.worker_names.join('·')}</div>
+                <div className="truncate text-[12px] text-slate-500 dark:text-slate-400">{i.worker_names.join('·')}</div>
               </div>
               {i.weather_code && <span role="img" aria-label={`날씨 ${weatherLabel(i.weather_code)}`} title={`날씨: ${weatherLabel(i.weather_code)}`} className="shrink-0"><FxIcon code={i.weather_code} size={16} /></span>}
               {!i.weather_code && i.inherited_code && (
                 <span role="img" aria-label={`날씨 ${weatherLabel(i.inherited_code)}, 주간에서 이어짐`} title={`날씨: ${weatherLabel(i.inherited_code)} (주간에서 이어짐)`}
                   className="shrink-0 opacity-60"><FxIcon code={i.inherited_code} size={16} /></span>
               )}
-              <span className="shrink-0 whitespace-nowrap text-[12px] text-slate-400">{i.card_count}장{i.memo_count ? ` · 전달 ${i.memo_count}` : ''}</span>
+              <span className="shrink-0 whitespace-nowrap text-[12px] text-slate-500 dark:text-slate-400">{i.card_count}장{i.memo_count ? ` · 전달 ${i.memo_count}` : ''}</span>
             </button>
           );
         })}
@@ -89,7 +90,7 @@ export function ShiftHistoryList({ items, selected, mine, canMore, isLoading, on
           <div className={EMPTY}>"{word}"에 맞는 근무가 없습니다.{canMore && ' 아래에서 이전 근무를 더 불러오거나 날짜 칸으로 이동하세요.'}</div>
         )}
         {canMore && (
-          <button type="button" onClick={onMore} className="w-full py-2.5 text-[12px] font-bold text-blue-600 hover:bg-slate-50 dark:hover:bg-slate-800">이전 14일 더 보기</button>
+          <button type="button" onClick={onMore} className="w-full py-2.5 text-[12px] font-semibold text-blue-600 transition hover:bg-blue-50/50 dark:text-sky-400 dark:hover:bg-slate-800">이전 14일 더 보기</button>
         )}
       </div>
     </div>

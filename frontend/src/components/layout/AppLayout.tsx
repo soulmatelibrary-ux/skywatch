@@ -8,6 +8,7 @@ import { NavGuardProvider } from './NavGuardProvider';
 import { ReleaseNotesPopup } from './ReleaseNotesPopup';
 import { ToastContainer } from '../common/Toast';
 import { LogReferencePanelPopup } from '../logs/LogReferencePanelPopup';
+import { IdleFxLayer } from '../fx/IdleFxLayer';
 import { useNotifInit } from '../../hooks/useNotifications';
 import { useUIStore } from '../../store/uiStore';
 
@@ -15,8 +16,8 @@ import { useUIStore } from '../../store/uiStore';
 function ClassicShell() {
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-[#FAFAF8] dark:bg-[#0f172a]">
-      {/* 공지 티커 */}
-      <NoticeTickerBanner />
+      {/* 공지 티커 — data-notice-bar(contents, 배치 영향 없음): 자리 비움 효과가 이 줄 위에서는 옅게 그린다 (작업 031) */}
+      <div data-notice-bar className="contents"><NoticeTickerBanner /></div>
 
       {/* 본체: 사이드바 + 콘텐츠 */}
       <div className="flex flex-1 overflow-hidden">
@@ -50,6 +51,9 @@ export function AppLayout() {
 
       {/* 변경 내역(패치 공지) — 안 본 최신 공지가 있으면 로그인 후 한 번 */}
       <ReleaseNotesPopup />
+
+      {/* 기념일 당일 자리 비움 화면 효과 — 메인 창만(보기·작성 팝업은 이 틀 밖), 나올 때만 붙음 (작업 031) */}
+      <IdleFxLayer />
 
       {/* 전역 토스트 */}
       <ToastContainer />

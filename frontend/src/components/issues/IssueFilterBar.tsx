@@ -35,7 +35,7 @@ export function IssueFilterBar({ params, onChange }: Props) {
         <PrSearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2" />
         <input
           type="text"
-          placeholder="제목·PR번호·키워드 검색"
+          placeholder="제목·PR번호·버전·키워드 검색"
           value={kw}
           onChange={e => setKw(e.target.value)}
           className={`w-full pl-8 ${PR_INPUT}`}

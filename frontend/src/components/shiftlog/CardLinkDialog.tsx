@@ -91,14 +91,14 @@ export function CardLinkDialog({ cards, onClose, onLinked }: Props) {
             <div>
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder="묶음 이름으로 찾기" className={INPUT} autoFocus />
               <div className="mt-2 max-h-48 overflow-auto">
-                {threads.isLoading && <p className="py-3 text-center text-[12px] text-slate-400">불러오는 중...</p>}
-                {!threads.isLoading && shown.length === 0 && <p className="py-3 text-center text-[12px] text-slate-400">찾는 묶음이 없습니다.</p>}
+                {threads.isLoading && <p className="py-3 text-center text-[12px] text-slate-500 dark:text-slate-400">불러오는 중...</p>}
+                {!threads.isLoading && shown.length === 0 && <p className="py-3 text-center text-[12px] text-slate-500 dark:text-slate-400">찾는 묶음이 없습니다.</p>}
                 {shown.map(t => (
                   <label key={t.id} className={`mb-1 flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px] ${threadId === t.id
                     ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-slate-200 dark:border-slate-700'}`}>
                     <input type="radio" name="thread" checked={threadId === t.id} onChange={() => setThreadId(t.id)} className="accent-blue-600" />
                     <span className="min-w-0 flex-1 truncate text-slate-800 dark:text-slate-100">{t.kind === 'project' ? '📌 ' : ''}{t.title}</span>
-                    <ThreadStatusChip status={t.status} /><span className="text-[11px] text-slate-400">{t.card_count}장</span>
+                    <ThreadStatusChip status={t.status} /><span className="text-[11px] text-slate-500 dark:text-slate-400">{t.card_count}장</span>
                   </label>
                 ))}
               </div>

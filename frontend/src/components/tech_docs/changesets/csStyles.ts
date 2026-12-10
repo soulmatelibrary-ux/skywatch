@@ -35,3 +35,6 @@ export const THUMB = 'block w-full overflow-hidden rounded-xl border border-slat
 export const NONE_BOX = `flex aspect-[240/150] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200/90 bg-slate-50/80 p-2 text-center text-[12.5px] dark:border-slate-700 dark:bg-slate-800/60 v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)] ${MUTED}`;
 /** 전·후 두 칸, 칸 폭 600 미만이면 위아래 */
 export const PAIR = 'grid max-w-[640px] grid-cols-[minmax(0,1fr)_18px_minmax(0,1fr)] items-center gap-2 @max-[600px]:grid-cols-1';
+
+/** 오른쪽 칸 머리 "닫기"(두 칸에서 목록이 옆에 보일 때) — 이 글이면 머리 오른쪽 끝 ✕ 버튼으로 그린다(작업 032) */
+export const CLOSE_LABEL = '닫기';

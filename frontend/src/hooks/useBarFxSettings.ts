@@ -2,7 +2,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { barFxSettingsApi } from '../services/api/barFxSettingsApi';
 import { DEFAULT_LEAD, HOLIDAY_CODES, LEAD_MAX, LEAD_MIN, type HolidayCode, type LeadDays } from '../utils/holidays';
-import { FX_OFF_KEY, LOG_FX_OFF_KEY, isFxOff, isLogFxOff, setFxOff, setLogFxOff } from '../utils/fx/fxPrefs';
+import {
+  FX_OFF_KEY, IDLE_FX_OFF_KEY, LOG_FX_OFF_KEY, isFxOff, isIdleFxOff, isLogFxOff, setFxOff, setIdleFxOff, setLogFxOff,
+} from '../utils/fx/fxPrefs';
 import { BAR_FX_LEAD_EVENT } from './useBarFxLead';
 
 export type LeadInputs = Record<HolidayCode, string>;
@@ -30,6 +32,7 @@ export function useBarFxSettings() {
   const [message, setMessage] = useState<BarFxMessage>(null);
   const [off, setOff] = useState(isFxOff);
   const [logOn, setLogOn] = useState(() => !isLogFxOff());   // 일지 창에서도 재생 (작업 023, 기본 켜짐)
+  const [idleOff, setIdleOff] = useState(isIdleFxOff);         // 자리 비움 화면 효과 끄기 (작업 031, 기본 켜짐)
 
   const fetchSettings = useCallback(() => barFxSettingsApi.get()
     .then(r => { setInputs(toInputs({ ...DEFAULT_LEAD, ...r.data.lead_days })); setStatus('ok'); })
@@ -71,15 +74,17 @@ export function useBarFxSettings() {
   /** 이 PC 효과 끄기 · 일지 창에서도 재생 — fxPrefs 가 같은 창에도 storage 이벤트를 보내 상단 바·일지 창·이 화면이 함께 맞춘다 */
   const toggleOff = (next: boolean) => setFxOff(next);
   const toggleLogOn = (next: boolean) => setLogFxOff(!next);
+  const toggleIdleOff = (next: boolean) => setIdleFxOff(next);
   // 상단 바 끄기 단추·다른 창에서 바꿔도 체크 표시가 실제 상태와 맞게 (작업 023)
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === FX_OFF_KEY || e.key === null) setOff(isFxOff());
       if (e.key === LOG_FX_OFF_KEY || e.key === null) setLogOn(!isLogFxOff());
+      if (e.key === IDLE_FX_OFF_KEY || e.key === null) setIdleOff(isIdleFxOff());
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  return { inputs, status, saving, message, off, logOn, load, setOne, resetDefaults, save, toggleOff, toggleLogOn };
+  return { inputs, status, saving, message, off, logOn, idleOff, load, setOne, resetDefaults, save, toggleOff, toggleLogOn, toggleIdleOff };
 }

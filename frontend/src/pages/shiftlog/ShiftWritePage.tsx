@@ -21,7 +21,7 @@ import {
   useActiveUsers, useMissingShifts, useOpenThreads, useRecentShifts, useRoster, useShiftInbox, useShiftView,
 } from '../../hooks/useShiftWriteData';
 import { useAuthStore } from '../../store/authStore';
-import { V2_OUTLINE } from '../../components/common/v2Styles';
+import { SL_BTN_SM } from '../../components/shiftlog/shiftStyles';
 import type { ShiftType, WorkThread } from '../../types/shiftLog';
 import { kstToday } from '../../utils/shiftText';
 
@@ -71,7 +71,7 @@ export function ShiftWritePage() {
   const openRead = (d: string, s: string) => edit.guard(() => navigate(`/shift/read?date=${d}&shift=${encodeURIComponent(s)}`));
 
   return (
-    <div ref={scrollRef} className="h-full overflow-auto px-6 pb-10 pt-4 v2:px-5">
+    <div ref={scrollRef} className="h-full overflow-auto px-5 pb-10 pt-3.5">
       <ShiftHeader date={date} shift={shift} view={v} recent={recent.data} loading={view.isLoading && !v} roster={roster.data} users={users.data} meId={meId}
         busy={actions.busy} onChange={go} onStep={dir => edit.guard(() => step(dir))}
         onSaveWorkers={ids => actions.saveWorkers(date, shift, ids)} />
@@ -90,13 +90,13 @@ export function ShiftWritePage() {
         {/* 새 화면: 이 화면의 주 작업인 "새 카드 작성"을 맨 위로, 전달·메모는 그 아래 */}
         <main className="order-1 min-w-0 space-y-4 xl:order-2 v2:flex v2:flex-col v2:gap-3 v2:space-y-0" aria-label="근무일지 작성 영역">
           <div className="v2:order-2">
-            <Panel title="📨 전달·메모" extra={<span className="text-[12px] font-semibold text-slate-400">카드 없이 한 줄로 · Enter로 저장</span>}>
+            <Panel title="📨 전달·메모" extra={<span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">카드 없이 한 줄로 · Enter로 저장</span>}>
               <MemoComposer categories={categories} users={users.data} meId={meId} memos={memos} busy={actions.busy} disabled={blocked}
                 onSubmit={(body, files) => actions.addMemo({ ...body, date, shift_type: shift }, files)} />
             </Panel>
           </div>
           <div className="v2:order-1">
-            <Panel title="새 카드 작성" extra={<span className="text-[12px] font-semibold text-slate-400">저장 대상 · {date} {shift}</span>}>
+            <Panel title="새 카드 작성" extra={<span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">저장 대상 · {date} {shift}</span>}>
               <CardComposer categories={categories} threads={resumed.threads} prefill={prefill} busy={actions.busy} disabled={blocked}
                 onSubmit={(body, files) => actions.addCard({ ...body, date, shift_type: shift }, !!v?.is_past, files)} />
             </Panel>
@@ -104,7 +104,7 @@ export function ShiftWritePage() {
           <div className="v2:order-3">
           <ShiftCardsPanel key={`${date}-${shift}`} cards={v?.cards ?? []} onOpenThread={setDrawerId} meId={meId} categories={categories}
             onChanged={reloadAll} onEditingDirty={edit.setDirty} loadFailed={!!view.error} pastLabel={v?.is_past ? { date, shift } : null}
-            extra={<button type="button" onClick={() => openRead(date, shift)} className={`rounded-md border border-slate-200 px-2 py-0.5 text-[12px] font-bold dark:border-slate-600 dark:text-slate-200 ${V2_OUTLINE}`}>읽기 화면 ›</button>} />
+            extra={<button type="button" onClick={() => openRead(date, shift)} className={SL_BTN_SM}>읽기 화면 ›</button>} />
           </div>
         </main>
         <div className="order-3">

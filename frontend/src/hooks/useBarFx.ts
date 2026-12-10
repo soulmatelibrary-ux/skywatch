@@ -30,14 +30,14 @@ export function useBarFx() {
 
   // 이 창이나 다른 창(업무일지 작성 새 창 등)에서 지금 근무 날씨를 새로 넣으면 한 번 보여 준다
   // (메인 창이 여럿이면 한 창만 — useCurrentWeather 가 고른다. 지난 근무 날씨면 아이콘만 바뀜)
-  // 같은 창에서 일지 창 효과가 움직이는 중이면 끝날 때까지 미룬다 (작업 023, 0.5초마다 최대 6초)
+  // 같은 창에서 일지 창·자리 비움 화면 효과가 움직이는 중이면 끝날 때까지 미룬다 (작업 023·031, 0.5초마다 최대 6초)
   const later = useRef(0);
   const onSaved = useCallback((code: string) => {
     if (isFxOff() || prefersReducedMotion()) return;
     const scene = buildScene(holidayOn(kstToday(), leadRef.current), code);
     window.clearTimeout(later.current);
     const go = (n: number) => {
-      if (anyFxPlaying('log') && n < 12) later.current = window.setTimeout(() => go(n + 1), 500);
+      if ((anyFxPlaying('log') || anyFxPlaying('idle')) && n < 12) later.current = window.setTimeout(() => go(n + 1), 500);
       else start(scene);
     };
     go(0);
@@ -67,7 +67,7 @@ export function useBarFx() {
   useEffect(() => {
     if (!loaded || !leadReady || tried.current || !layers.length) return;
     if (isFxOff() || prefersReducedMotion() || playedOn(today)) { tried.current = true; return; }
-    if (anyFxPlaying('log') && wait < 12) {   // 일지 창이 움직이는 중이면 미룸
+    if ((anyFxPlaying('log') || anyFxPlaying('idle')) && wait < 12) {   // 일지 창·자리 비움 화면이 움직이는 중이면 미룸
       const t = window.setTimeout(() => setWait(w => w + 1), 500);
       return () => window.clearTimeout(t);
     }

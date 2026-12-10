@@ -42,14 +42,14 @@ export function SkynetBoardPage() {
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="h-full bg-slate-100 dark:bg-slate-950 p-3 v2:bg-transparent v2:p-4 v2:dark:bg-transparent">
-    <div className="flex flex-col h-full w-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
-      <div className="shrink-0 px-6 pt-3 pb-2 border-b border-slate-200 dark:border-slate-700">
+    <div className="h-full bg-[#F3F6F9] dark:bg-[#0B1524] p-3.5 v2:bg-transparent v2:p-4 v2:dark:bg-transparent">
+    <div className="flex flex-col h-full w-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-700/85 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none overflow-hidden v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)] v2:shadow-none">
+      <div className="shrink-0 px-5 pt-3 pb-2.5 border-b border-slate-200/90 dark:border-slate-700/85 v2:border-[var(--v2-line-soft)]">
         <div className="flex items-center justify-between gap-4 mb-2">
-          <h1 className="text-[19px] font-bold text-slate-800 dark:text-white leading-none v2:sr-only">게시판</h1>
-          <div className="flex items-center gap-3 flex-nowrap overflow-x-auto v2:ml-auto">
+          <h1 className="text-[15px] font-bold tracking-[-0.01em] text-slate-800 dark:text-slate-100 leading-none v2:sr-only">게시판</h1>
+          <div className="flex items-center gap-2.5 flex-nowrap overflow-x-auto v2:ml-auto">
             {stats && (
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 whitespace-nowrap">
+              <span className="text-[11.5px] tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 마지막 수집: {stats.last_crawl_at ? formatDateTimeISO(stats.last_crawl_at) : '없음'}
               </span>
             )}
@@ -57,7 +57,7 @@ export function SkynetBoardPage() {
               <button
                 onClick={() => setConfirmOpen(true)}
                 disabled={deleting}
-                className="shrink-0 flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 text-[12px] hover:bg-red-200 dark:hover:bg-red-900/50 transition disabled:opacity-50"
+                className="shrink-0 inline-flex h-[30px] items-center gap-1.5 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-red-200/90 dark:border-red-400/35 text-red-700 dark:text-red-300 text-[12px] font-semibold hover:bg-red-50 dark:hover:bg-red-500/15 transition disabled:opacity-50"
               >
                 {deleting ? <LoadingSpinner size={14} /> : null}
                 {deleting ? '삭제 중...' : `삭제 (${selectedIds.size})`}
@@ -66,7 +66,7 @@ export function SkynetBoardPage() {
             <button
               onClick={crawlNow}
               disabled={crawling}
-              className="shrink-0 flex items-center gap-1.5 px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-[12px] hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+              className="shrink-0 inline-flex h-[30px] items-center gap-1.5 px-3 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-[12px] font-semibold hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700 dark:hover:border-sky-400/50 dark:hover:bg-sky-500/10 dark:hover:text-sky-300 transition disabled:opacity-50"
             >
               {crawling ? <LoadingSpinner size={14} /> : null}
               지금 수집
@@ -75,21 +75,21 @@ export function SkynetBoardPage() {
         </div>
 
         {crawlMsg && (
-          <div className="mb-2 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[12px]">
+          <div className="mb-2 px-3 py-1.5 rounded-lg border border-blue-200/80 bg-blue-50/80 dark:border-sky-400/35 dark:bg-sky-500/15 text-blue-700 dark:text-sky-300 text-[12px]">
             {crawlMsg}
           </div>
         )}
 
-        <div className="flex items-center gap-2 flex-nowrap overflow-x-auto pb-1">
+        <div className="flex items-center gap-2 flex-nowrap overflow-x-auto pb-0.5">
           {stats && (<>
             {[
               { label: '게시글', value: stats.total.toLocaleString() },
               { label: '오늘', value: stats.today_count.toLocaleString() },
               { label: '키워드', value: stats.keyword_count.toLocaleString() },
             ].map(({ label, value }) => (
-              <div key={label} className="shrink-0 flex items-center gap-2 bg-slate-50 dark:bg-slate-800 rounded-lg px-2.5 h-8 border border-slate-200 dark:border-slate-700">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">{label}</span>
-                <span className="text-[13px] font-bold text-slate-800 dark:text-white">{value}</span>
+              <div key={label} className="shrink-0 flex items-center gap-2 bg-slate-50/90 dark:bg-slate-800/80 rounded-lg px-2.5 h-[32px] border border-slate-200/90 dark:border-slate-700">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">{label}</span>
+                <span className="text-[12.5px] font-bold tabular-nums text-slate-800 dark:text-slate-100">{value}</span>
               </div>
             ))}
             <div className="shrink-0 w-px h-5 bg-slate-200 dark:bg-slate-700" />
@@ -99,24 +99,24 @@ export function SkynetBoardPage() {
             onChange={e => setQ(e.target.value)}
             onKeyDown={onKey}
             placeholder="예: 홍길동&2026&!제외어"
-            className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="h-[32px] flex-1 px-3 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-950/70 text-slate-800 dark:text-slate-100 text-[12.5px] outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
           />
           <button
             onClick={search}
             disabled={loading}
-            className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[14px] font-semibold transition disabled:opacity-50"
+            className="shrink-0 inline-flex h-[32px] items-center gap-1.5 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[12.5px] font-semibold shadow-xs transition disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
           >
-            <SearchIcon size={16} /> 검색
+            <SearchIcon size={14} /> 검색
           </button>
           {activeQ && (
             <button
               onClick={clearSearch}
-              className="shrink-0 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 text-[13px] hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+              className="shrink-0 inline-flex h-[32px] items-center px-3 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-[12.5px] font-semibold hover:border-blue-300 hover:bg-blue-50/50 hover:text-blue-700 dark:hover:border-sky-400/50 dark:hover:text-sky-300 transition"
             >
               초기화
             </button>
           )}
-          <span className="shrink-0 text-[11px] text-slate-400 whitespace-nowrap">
+          <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
             <code>&amp;</code> AND · <code>!</code> 제외
           </span>
         </div>

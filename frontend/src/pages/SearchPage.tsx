@@ -101,7 +101,7 @@ export function SearchPage() {
       {!hasSearched ? (
         <SearchHero {...inputProps} onExample={runSearch} />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col bg-[#F3F6F9] px-4 pt-4 sm:px-6 dark:bg-[#0B1524]">
+        <div className="flex min-h-0 flex-1 flex-col bg-[#F3F6F9] px-4 pt-4 sm:px-6 dark:bg-[#0B1524] v2:bg-[var(--v2-bg)]">
           <div className="mx-auto flex w-full max-w-6xl min-h-0 flex-1 flex-col">
             <div className="flex shrink-0 items-center gap-3">
               <h1 className="hidden shrink-0 text-[17px] font-bold tracking-[-0.02em] text-slate-900 md:block dark:text-white">통합검색</h1>

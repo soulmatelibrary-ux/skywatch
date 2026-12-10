@@ -10,7 +10,7 @@ import { PaneMessage } from './PaneMessage';
 import { TargetHistoryHead } from './TargetHistoryHead';
 import { TargetHistoryRow } from './TargetHistoryRow';
 import { ValueStepChart } from './ValueStepChart';
-import { BTN_SM, SEG_WRAP, STRONG, segBtn } from './csStyles';
+import { BTN_SM, SEG_WRAP, STRONG, segBtn, CLOSE_LABEL } from './csStyles';
 
 interface Props {
   kind: string;
@@ -67,7 +67,7 @@ export function TargetHistory({ kind, name, back, onOpenSet, onOpenDoc, onSeen }
 
   return (
     <>
-      <ChangeSetPaneHeader back={back} title={back ? undefined : '대상 이력'}>
+      <ChangeSetPaneHeader back={back} title={back && back.label !== CLOSE_LABEL ? undefined : '대상 이력'}>
         {rows.length > 0 && (
           <button type="button" disabled={excel.busy} onClick={() => void excel.historyExcel(shownKind, shownName)} className={BTN_SM}>
             {excel.busy ? '만드는 중…' : '엑셀로 내려받기'}

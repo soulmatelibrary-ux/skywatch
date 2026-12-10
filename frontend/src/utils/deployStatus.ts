@@ -1,5 +1,5 @@
 /** 배포 묶음 상태 글자 (작업 024 2-1) — 상태·2주 예정일·남은 날은 서버가 계산(adapt_deploy_common.status), 여기서는 글자만. */
-import type { DeployDoc, DeployKind, DeployStatusInfo } from '../types/deploySet';
+import type { DeployDoc, DeployKind, DeployRow, DeployStatusInfo } from '../types/deploySet';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -55,4 +55,14 @@ export const hasYearFilters = (f: YearFilters) => f.kinds.length > 0 || f.missin
 export function filterRows<T extends Parameters<typeof missingDocs>[0]>(rows: T[], f: YearFilters): T[] {
   return rows.filter(r => (!f.kinds.length || f.kinds.includes(r.kind))
     && (!f.missing || missingDocs(r)) && (!f.late || r.status === 'late'));
+}
+
+/** 1년 보기 줄 키(펼침·선택) */
+export const yearRowKey = (r: DeployRow) => (r.id ? `d${r.id}` : `l${r.legacy_key}`);
+
+/** 1년 보기 화면 순서: 배포일 미정 → 달별(거르기 반영). 목록 그리기와 자세히의 이전/다음이 같은 순서를 쓴다(작업 032) */
+export function yearRowOrder(data: { rows: DeployRow[]; undated: DeployRow[] }, f: YearFilters): DeployRow[] {
+  const rows = filterRows(data.rows, f);
+  const months = [...new Set(rows.map(r => (r.applied_date ?? '').slice(0, 7)))];
+  return [...filterRows(data.undated, f), ...months.flatMap(m => rows.filter(r => (r.applied_date ?? '').startsWith(m)))];
 }

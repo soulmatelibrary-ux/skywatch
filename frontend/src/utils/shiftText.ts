@@ -27,9 +27,11 @@ export function textToHtml(text: string): string {
   return text.split('\n').filter(l => l.trim()).map(l => `<p>${esc(l)}</p>`).join('');
 }
 
-/** 서식·표·이미지 등 HTML 태그가 있어 HTML 그대로 보여줘야 하는 본문인지 */
+/** 서식·표·이미지·코드 등 HTML 그대로 보여줘야 하는 본문인지.
+ *  꾸밈 없는 문단(<p>·<br>)만 있는 본문만 글자로 풀어 조치·원인 이름표를 붙이고, 그 밖의 태그가 하나라도 있으면
+ *  업무일지 보기와 같이 HTML 로 보여 준다 (글자색·정렬·목록·코드 칸 등이 빠지지 않게, 작업 028) */
 export function isRichHtml(html: string | null): boolean {
-  return !!html && /<(table|img|strong|em|u|s|mark|h[1-6]|ol|span\s)\b/i.test(html);
+  return !!html && /<(?!\/?p>|br\s*\/?>)[a-z/]/i.test(html);
 }
 
 export function nextSteps(text: string): string[] {

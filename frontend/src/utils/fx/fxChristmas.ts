@@ -1,5 +1,5 @@
 // 성탄절 효과 (작업 018) — 윗선 눈 덮개 + 빨간 산타 썰매와 빨간 코 순록(단순한 실루엣) + 눈 + 아랫선에 쌓이는 눈.
-// 예고 기간(12/15~24)은 약한 눈과 눈 덮개만 짧게.
+// 예고 기간(성탄절 예고 일수, 기본 10일)은 약한 눈·눈 덮개 + 산타 썰매 한 번(7초).
 import { count, drawFlakes, flakes, rgba, type FxBase, type FxKind, type Pal } from './fxCore';
 
 const RED = '#D62828', DEEP = '#9B1B1B', GOLD = '#D4A017', SKIN = '#F5C9A8', WHITE = '#F8FAFC';
@@ -67,8 +67,13 @@ export const CHRISTMAS_FX: FxKind = { make(b, sc) {
   };
 } };
 
-/** 예고(D-10 ~ D-1): 눈 덮개 + 약한 눈 */
+/** 예고(D-n ~ D-1): 눈 덮개 + 약한 눈 + 산타 썰매가 한 번 지나간다(사라지기 전에 바를 다 건너도록 약 5.5초) */
 export const CHRISTMAS_PRE_FX: FxKind = { make(b, sc) {
   const top = capOf(Math.ceil(b.w / 6) + 1), f = flakes(count(24, sc), b.w, b.h);
-  return (p, a) => { snowCap(b, top, p, a * 0.8); drawFlakes(b, f, p, a * 0.7); };
+  let x = -150;
+  return (p, a) => {
+    snowCap(b, top, p, a * 0.8); drawFlakes(b, f, p, a * 0.7);
+    x += ((b.w + 260) / 5.5) * b.dt;
+    sleigh(b.ctx, x, b.h * 0.52 + Math.sin(b.t / 500) * 2, b.t, a);
+  };
 } };

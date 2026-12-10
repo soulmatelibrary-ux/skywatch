@@ -1,7 +1,9 @@
 // 관리 → 상단 바 효과 (작업 022) — 기념일마다 며칠 전부터 상단 바에 미리 보여 줄지(모든 PC 공통) + 이 PC 효과 끄기 + 일지 창에서도 재생(작업 023)
+// + 자리 비움 화면 효과 끄기·효과 안내·미리 보기(작업 031, 기존 칸 뒤에 덧붙임)
 import { useBarFxSettings, parseLead } from '../../hooks/useBarFxSettings';
 import { HOLIDAY_CODES, HOLIDAY_DATE_TEXT, HOLIDAY_LABEL, LEAD_MAX, LEAD_MIN, preText } from '../../utils/holidays';
 import { V2_INPUT, V2_OUTLINE, V2_PANEL, V2_PRIMARY } from '../common/v2Styles';
+import { FxGuidePanel } from './FxGuidePanel';
 
 const MUTED = 'text-slate-500 dark:text-slate-400 v2:text-[var(--v2-muted)]';
 const btn = 'rounded-lg px-4 py-1.5 text-[13px] font-semibold transition disabled:opacity-50';
@@ -112,6 +114,16 @@ export function BarFxSettingsManager() {
           </span>
         </span>
       </label>
+
+      <label className="mt-2 flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800/50 v2:border-[var(--v2-line)] v2:bg-[var(--v2-sub)]">
+        <input type="checkbox" checked={s.idleOff} onChange={e => s.toggleIdleOff(e.target.checked)} className="mt-0.5 h-4 w-4" />
+        <span>
+          <span className="font-semibold">이 PC에서 자리 비움 화면 효과 끄기</span>
+          <span className={`block text-[12px] ${MUTED}`}>기념일 당일, 10분 동안 손을 대지 않으면 창 전체에 15초 나오는 효과입니다. 상단 바 효과 끄기와 따로 정하고, 이 PC의 모든 창에 바로 적용됩니다.</span>
+        </span>
+      </label>
+
+      <FxGuidePanel inputs={s.inputs} status={s.status} idleOff={s.idleOff} />
     </div>
   );
 }

@@ -15,8 +15,8 @@ export function SkynetTodayBoardCard({ onOpen }: Props) {
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="bg-white dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700 p-3">
-      <div className="text-[13px] font-semibold text-slate-700 dark:text-slate-200 mb-2 flex items-center gap-2">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-700/85 dark:bg-slate-900 dark:shadow-none v2:rounded-md v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
+      <div className="mb-2.5 flex items-center gap-2 text-[14px] font-bold text-slate-800 dark:text-slate-100">
         오늘 수집 게시글
         {posts.length > 0 && (
           <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400">

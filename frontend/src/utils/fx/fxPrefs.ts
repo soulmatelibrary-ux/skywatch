@@ -50,3 +50,8 @@ export function prefersReducedMotion(): boolean {
 /** 상단 바 header 에 붙이는 클래스 — 효과 층(.sw-fx-layer, 첫 자식)을 뺀 자식을 relative 로 올려 글자·버튼이 효과 위에 오게 한다.
  *  fixed 팝업(비밀번호 변경 등)은 건드리지 않는다. 바에 쌓임 맥락(isolation)을 만들지 않아 팝업 겹침 순서도 그대로다. */
 export const BAR_FX_HOST = '[&>*:not(.sw-fx-layer,.fixed)]:relative';
+
+/** 자리 비움 화면 효과 끄기 (작업 031) — 관리 → 상단 바 효과, 이 PC·기본 켜짐. 상단 바 끄기(sw-fx-off)와 서로 영향 없음 */
+export const IDLE_FX_OFF_KEY = 'sw-idle-fx-off';
+export const isIdleFxOff = () => lsGet(IDLE_FX_OFF_KEY) === '1';
+export const setIdleFxOff = (off: boolean) => lsSetNotify(IDLE_FX_OFF_KEY, off ? '1' : null);

@@ -37,27 +37,27 @@ export function ThreadResumeDialog({ onResume, onOpen, onClose, escDisabled = fa
         <div className="border-b border-slate-200 px-5 py-3 dark:border-slate-700">
           <div className="flex items-center">
             <h2 className="flex-1 text-[16px] font-extrabold text-slate-800 dark:text-slate-100">종료된 일 찾기</h2>
-            <button type="button" onClick={onClose} aria-label="닫기" className="text-slate-400 hover:text-slate-700">✕</button>
+            <button type="button" onClick={onClose} aria-label="닫기" className="text-slate-500 dark:text-slate-400 hover:text-slate-700">✕</button>
           </div>
           <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">끝난 일도 다시 이어 쓸 수 있습니다. 새 카드를 저장하면 '이어받은 일'로 돌아옵니다.</p>
           <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder="제목·시작한 사람·분류로 찾기"
             className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[13px] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
         </div>
         <div className="flex-1 overflow-auto px-5 py-3">
-          {closed.isLoading && <div className="py-6 text-center text-[13px] text-slate-400">불러오는 중...</div>}
+          {closed.isLoading && <div className="py-6 text-center text-[13px] text-slate-500 dark:text-slate-400">불러오는 중...</div>}
           {!closed.isLoading && items.length === 0 && (
-            <div className="py-6 text-center text-[13px] text-slate-400">{closed.data.length ? '찾는 일이 없습니다.' : '종료된 일이 없습니다.'}</div>
+            <div className="py-6 text-center text-[13px] text-slate-500 dark:text-slate-400">{closed.data.length ? '찾는 일이 없습니다.' : '종료된 일이 없습니다.'}</div>
           )}
           {items.map(t => (
             <div key={t.id} style={{ borderLeftColor: t.category_color ?? '#94a3b8' }}
               className="mb-2 rounded-lg border border-l-4 border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
-              <div className="flex items-center gap-1.5 text-[12px] text-slate-500">
+              <div className="flex items-center gap-1.5 text-[12px] text-slate-500 dark:text-slate-400">
                 <CategoryPill color={t.category_color} name={t.category_name} />
                 종료 {t.closed_on ?? '-'} · 기록 {t.card_count}건{t.owner_name ? ` · 시작 ${t.owner_name}` : ''}
               </div>
               <div className="mt-0.5 text-[13px] font-bold text-slate-800 dark:text-slate-100">{t.title}</div>
               {t.last_card && (
-                <div className="mt-0.5 text-[12px] text-slate-500">
+                <div className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
                   마지막 {t.last_card.date.slice(5)} {t.last_card.shift_type} · {t.last_card.next_step ? `다음 할 일: ${t.last_card.next_step}` : t.last_card.summary}
                 </div>
               )}

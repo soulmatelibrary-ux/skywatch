@@ -50,13 +50,13 @@ export function ShiftCardRow({ card, onOpenThread, onLinkToThread, showWhen = fa
       style={{ '--edge': card.category_color ?? '#94a3b8' } as CSSProperties} onClick={() => setOpen(v => !v)}>
       <div className="flex min-w-0 items-center gap-2">
         {onToggle && <PickBox checked={selected} onToggle={onToggle} title={card.title} />}
-        <span className="w-3 text-slate-400">{open ? '▾' : '▸'}</span>
+        <span className="w-3 text-slate-500 dark:text-slate-400">{open ? '▾' : '▸'}</span>
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: card.category_color ?? '#94a3b8' }} />
-        {showWhen && <span className="flex shrink-0 items-center gap-1 text-[12px] text-slate-500">{card.date.slice(5)} <ShiftChip shift={card.shift_type} /></span>}
+        {showWhen && <span className="flex shrink-0 items-center gap-1 text-[12px] text-slate-500 dark:text-slate-400">{card.date.slice(5)} <ShiftChip shift={card.shift_type} /></span>}
         <span className="max-w-[45%] shrink-0 truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{displayTitle(card.title, card.body_text)}</span>
-        {!open && <span className="min-w-0 flex-1 truncate text-[13px] text-slate-500">{firstLine(card.body_text)}</span>}
+        {!open && <span className="min-w-0 flex-1 truncate text-[13px] text-slate-500 dark:text-slate-400">{firstLine(card.body_text)}</span>}
         {open && <span className="flex-1" />}
-        {!open && card.attachments.length > 0 && <span className="shrink-0 text-[12px] text-slate-400">📎{card.attachments.length}</span>}
+        {!open && card.attachments.length > 0 && <span className="shrink-0 text-[12px] text-slate-500 dark:text-slate-400">📎{card.attachments.length}</span>}
         {(card.kind !== 'single' || onLinkToThread) && <KindBadge card={card} onOpenThread={onOpenThread} onLinkToThread={onLinkToThread} />}
         <FlagBadges card={card} />
         {onEdit && <EditedLabel card={card} />}
@@ -68,7 +68,7 @@ export function ShiftCardRow({ card, onOpenThread, onLinkToThread, showWhen = fa
           <CardBody text={card.body_text} html={card.content} />
           <AttachmentList items={card.attachments} />
           {onEdit ? <AuthorLine card={card} onEdit={onEdit} locked={editLocked} />
-            : <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-400">
+            : <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                 <span>작성 {card.author_name ?? '-'}</span>
                 {onDelete && <button type="button" onClick={() => onDelete(card)} className="text-red-500 hover:text-red-700 hover:underline dark:text-red-400">삭제</button>}
               </div>}
@@ -81,9 +81,9 @@ export function ShiftCardRow({ card, onOpenThread, onLinkToThread, showWhen = fa
 /** 타일 카드 — 카드 탐색 그리드용. 얇은 테두리, 분류는 작은 표시로만. 긴 본문은 세 줄까지. */
 export function ShiftCardTile({ card, onOpenThread, onLinkToThread, selected = false, onToggle, shiftLink }: Props) {
   return (
-    <div className={`flex h-full flex-col gap-2 rounded-xl border p-4 transition hover:shadow-[0_6px_20px_-8px_rgba(15,23,42,0.18)] ${selected
-      ? 'border-blue-500 bg-blue-50/60 dark:border-blue-400 dark:bg-blue-900/20'
-      : 'border-slate-200/80 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-[#1e293b] dark:hover:border-slate-600'}`}>
+    <div className={`flex h-full flex-col gap-2 rounded-xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:shadow-[0_6px_20px_-8px_rgba(15,23,42,0.16)] dark:shadow-none ${selected
+      ? 'border-blue-500 bg-blue-50/60 dark:border-sky-400 dark:bg-sky-500/15'
+      : 'border-slate-200/90 bg-white hover:border-blue-300/80 dark:border-slate-700/85 dark:bg-slate-900 dark:hover:border-sky-400/50'}`}>
       <div className="flex flex-wrap items-center gap-1.5">
         {onToggle && <PickBox checked={selected} onToggle={onToggle} title={card.title} />}
         <CategoryPill color={card.category_color} name={card.category_name} />
@@ -93,7 +93,7 @@ export function ShiftCardTile({ card, onOpenThread, onLinkToThread, selected = f
       <div className="text-[14.5px] font-semibold leading-snug tracking-[-0.01em] text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">{displayTitle(card.title, card.body_text)}</div>
       <CardBody text={card.body_text} html={card.content} clamp />
       <AttachmentList items={card.attachments} compact />
-      <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 text-[12px] text-slate-400 dark:border-slate-700/70">
+      <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 text-[12px] text-slate-500 dark:text-slate-400 dark:border-slate-700/70">
         <span className="tabular-nums">{dayLabel(card.date)}</span><ShiftChip shift={card.shift_type} />
         {shiftLink && <ShiftLink card={card} to={shiftLink} />}
         <span className="ml-auto">{card.author_name ?? '-'}</span>
