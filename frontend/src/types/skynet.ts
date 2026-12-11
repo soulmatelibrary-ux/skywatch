@@ -117,3 +117,32 @@ export interface CrawlStatusResponse {
   message?: string;
   count?: number;
 }
+
+/** SkyNet 키워드 알림 한 줄 (작업 040) — 문서: id·dept·reg_date·detail_url / 게시글: atcl_id·brd_name·reg_dt */
+export interface SkynetAlertItem {
+  id?: number;
+  keyword?: string;
+  title?: string;
+  dept?: string;
+  reg_date?: string;
+  detail_url?: string;
+  doc_number?: string;
+  atcl_id?: string;
+  brd_name?: string;
+  reg_dt?: string;
+}
+
+/** 수집 한 번 = 알림 한 건. 상자용은 items 5건까지, total 은 전체 건수 */
+export interface SkynetAlert {
+  id: number;
+  kind: 'docs' | 'board';
+  finished_at: string;
+  total: number;
+  items: SkynetAlertItem[];
+  board_direct_url: string | null;
+}
+
+/** 목록 띠·게시글 상세용 — 한 수집분 전부 + 게시판이면 게시글 칸 전체 */
+export interface SkynetAlertDetail extends SkynetAlert {
+  posts: SkynetBoardPost[];
+}

@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     SKYNET_API_URL: str = "http://localhost:5000"
     # 게시판 게시글 직접 열기 URL (atcl_id 파라미터 앞부분)
     BOARD_DIRECT_URL: str = ""
+    # SkyNet 키워드 알림 받기 공유 토큰 (작업 040). 비어 있으면 알림 받기 꺼짐(403). 값은 .env 에만
+    SKYNET_ALERT_TOKEN: str = ""
 
 
 settings = Settings()

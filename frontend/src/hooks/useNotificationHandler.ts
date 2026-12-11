@@ -10,6 +10,11 @@ export function useNotificationHandler() {
   const navigate = useNavigate();
 
   const handleOpen = async (notif: Notification) => {
+    // SkyNet 키워드 알림 (작업 040) — 그 수집분을 SkyNet 목록 위에 모아 보여 준다
+    if (notif.type === 'skynet' && notif.ref_id) {
+      navigate(`/skynet/${notif.ref_type === 'skynet_board' ? 'board' : 'dashboard'}?alert=${notif.ref_id}`);
+      return;
+    }
     if ((notif.type === 'task' || notif.ref_type === 'task') && notif.ref_id) {
       navigate(`/tasks?openTaskId=${notif.ref_id}`);
       return;

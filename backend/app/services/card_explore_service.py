@@ -42,7 +42,10 @@ def _conditions(q, category_ids, kinds, worker_id, date_from, date_to, late_only
         for word in q.split():
             # %, _ 는 와일드카드가 아니라 글자 그대로 찾는다
             like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-            conds.append(or_(LogCard.title.ilike(like, escape="\\"), LogCard.content.ilike(like, escape="\\")))
+            # 대소문자가 없는 낱말(한글·숫자)은 LIKE — 결과는 ILIKE 와 같고 한글 ILIKE 의 소문자 변환 비용이 없다
+            op = "like" if word.lower() == word.upper() else "ilike"
+            conds.append(or_(getattr(LogCard.title, op)(like, escape="\\"),
+                             getattr(LogCard.content, op)(like, escape="\\")))
     if category_ids and skip != "category":
         conds.append(LogCard.category_id.in_(category_ids))
     if kinds and skip != "kind":

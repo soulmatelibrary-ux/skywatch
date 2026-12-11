@@ -111,3 +111,23 @@ def preserved_link_targets(db: Session, card_id: int) -> set[int]:
             WorkThreadCard.card_id != card_id,
         )
     ).all())
+
+
+def preserved_link_targets_many(db: Session, card_ids: set[int]) -> dict[int, set[int]]:
+    """preserved_link_targets 를 여러 카드에 대해 쿼리 두 번으로 (일지 저장용). 없는 카드는 빠짐 = 빈 집합."""
+    if not card_ids or not enabled(db):
+        return {}
+    own = dict(db.execute(
+        select(WorkThreadCard.card_id, WorkThreadCard.thread_id).where(WorkThreadCard.card_id.in_(card_ids))
+    ).all())
+    if not own:
+        return {}
+    by_thread: dict[int, set[int]] = {}
+    for thread_id, cid in db.execute(
+        select(WorkThreadCard.thread_id, WorkThreadCard.card_id).where(
+            WorkThreadCard.thread_id.in_(set(own.values())),
+            WorkThreadCard.origin.in_(("carry_over", "migration")),
+        )
+    ).all():
+        by_thread.setdefault(thread_id, set()).add(cid)
+    return {cid: by_thread.get(tid, set()) - {cid} for cid, tid in own.items()}

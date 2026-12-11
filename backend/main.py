@@ -46,6 +46,7 @@ from app.api import adapt_change_files, adapt_changes, adapt_deploys
 from app.api import shift_weather
 from app.api import release_notes
 from app.api import bar_fx_settings
+from app.api import skynet_alerts
 from app.core.config import settings
 from app.websocket import router as ws_router
 
@@ -300,6 +301,7 @@ app.include_router(adapt_deploys.router)
 app.include_router(adapt_deploys.tech_doc_router)
 app.include_router(release_notes.router)
 app.include_router(bar_fx_settings.router)
+app.include_router(skynet_alerts.router)
 
 
 _KO_WEEKDAY = {'월': 0, '화': 1, '수': 2, '목': 3, '금': 4, '토': 5, '일': 6}

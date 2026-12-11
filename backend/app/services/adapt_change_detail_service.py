@@ -1,7 +1,7 @@
 """적응자료 변경 건 상세 — 건 + 연결 문서(제목·날짜·첨부 본문 추출 여부) + 변경 줄(+파일)
 + 같은 대상을 바꾼 다른 건 + PR 수정본 실시간 요약."""
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.adapt_change import AdaptChangeRow, AdaptChangeSetDoc
 from app.models.tech_doc import TechDoc, TechDocAttachment
@@ -42,7 +42,7 @@ def _docs(db: Session, set_id: int) -> list[dict]:
 def get_detail(db: Session, set_id: int) -> dict:
     s = live_set(db, set_id)
     rows = db.scalars(select(R).where(R.change_set_id == set_id, R.is_deleted.is_(False))
-                      .order_by(R.sort_order, R.id)).all()
+                      .order_by(R.sort_order, R.id).options(selectinload(R.files))).all()  # 줄마다 파일 조회 X
     docs = _docs(db, set_id)
     names = user_names(db, [s.created_by, s.updated_by, s.proposer_id, s.worker_id]
                        + [r.created_by for r in rows] + [r.updated_by for r in rows])

@@ -3,7 +3,7 @@ import re
 from datetime import date
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.log import CardCategory, Log, LogCard
 from app.models.user import User
@@ -82,7 +82,8 @@ def list_threads(db: Session, kind: str | None, statuses: list[str], as_of: date
         stmt = stmt.where(WorkThread.started_on <= as_of)
     if closed_since:
         stmt = stmt.where((WorkThread.closed_on.is_(None)) | (WorkThread.closed_on >= closed_since))
-    threads = db.scalars(stmt.order_by(WorkThread.started_on.desc(), WorkThread.id.desc())).all()
+    threads = db.scalars(stmt.order_by(WorkThread.started_on.desc(), WorkThread.id.desc())
+                         .options(selectinload(WorkThread.phases))).all()  # 과제마다 단계 조회 X
     cards = _thread_cards(db, [t.id for t in threads])
     cats, users = _maps(db)
     # 카드가 모두 삭제된 이어지는 일(재임포트 등으로 남은 빈 과제)은 보여주지 않는다

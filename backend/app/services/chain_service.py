@@ -42,6 +42,9 @@ def get_all_chains(db: Session) -> list[ChainInfo]:
         for s in db.query(CardStatus).filter(CardStatus.is_deleted.is_(False)).all()
     }
 
+    # 묶음마다 조회하지 않고 2장 이상 묶음의 카드를 한 번에 읽는다 (walk 는 자기 묶음 카드만 방문)
+    card_map = load_chain_card_map(db, set().union(*(c for c in components if len(c) >= 2)))
+
     chains: list[ChainInfo] = []
     for component in components:
         if len(component) < 2:
@@ -51,7 +54,6 @@ def get_all_chains(db: Session) -> list[ChainInfo]:
         if root_id is None:
             continue
 
-        card_map = load_chain_card_map(db, component)
         if root_id not in card_map:
             continue
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { notificationApi } from '../services/api/notificationApi';
 import { useNotifStore } from '../store/notifStore';
+import { pushAlert } from '../utils/skynetAlertBus';
 
 const WS_URL = `ws://${window.location.hostname}:8000/ws/notifications`;
 const MAX_BACKOFF = 30_000;
@@ -32,6 +33,10 @@ export function useNotifInit() {
           useNotifStore.getState().setUnreadCount(msg.count);
         } else if (msg.type === 'notification') {
           increment();
+          fetchAll();
+        } else if (msg.type === 'skynet_alert' && msg.alert) {
+          // SkyNet 키워드 알림 (작업 040) — 상자로 넘기고, 서버가 만든 종 알림 줄은 목록을 다시 읽어 반영
+          pushAlert(msg.alert);
           fetchAll();
         }
       } catch { /* ignore */ }

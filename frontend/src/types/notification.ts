@@ -1,7 +1,7 @@
 export interface Notification {
   id: number;
   user_id: number;
-  type: string;          // task | comment | mention | card
+  type: string;          // task | comment | mention | card | card_edited | skynet(작업 040)
   ref_type: string | null;
   ref_id: number | null;
   body: string | null;

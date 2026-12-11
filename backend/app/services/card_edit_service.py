@@ -14,9 +14,9 @@ from app.services.card_chain_utils import (
     build_chain_tree,
     get_component_for_card,
     load_chain_card_map,
-    load_ordered_links,
     pick_root_card_id,
 )
+from app.services.card_chain_load import load_component_links
 from app.services import inquiry_auto_service, work_thread_sync
 from app.services.card_service import _card_to_out
 from app.services.notification_service import create_notification
@@ -131,7 +131,7 @@ def search_links(db: Session, q: str, user_id: int, limit: int = 20) -> list[Car
 
 def complete_chain(db: Session, card_id: int, user_id: int) -> int:
     """체인 내 모든 카드를 완료(done) 처리. 반환값: 변경된 카드 수."""
-    links = load_ordered_links(db)
+    links = load_component_links(db, card_id)
     if not links:
         return 0
 
@@ -162,11 +162,12 @@ def complete_chain(db: Session, card_id: int, user_id: int) -> int:
         .filter(LogCard.id.in_(component), LogCard.is_deleted.is_(False))
         .all()
     )
+    logs = {lg.id: lg for lg in db.scalars(select(Log).where(Log.id.in_({c.log_id for c in affected_cards})))}
     notified_authors: set[int] = set()
     for card in affected_cards:
         # 과제 테이블에 완료 기록 (남은 미완료 카드가 없으면 과제 종료)
         work_thread_sync.on_card_status(db, card, "done", user_id)
-        log = db.get(Log, card.log_id)
+        log = logs.get(card.log_id)
         if log and log.author_id != user_id and log.author_id not in notified_authors:
             notified_authors.add(log.author_id)
             create_notification(
@@ -176,6 +177,7 @@ def complete_chain(db: Session, card_id: int, user_id: int) -> int:
                 body=f"{editor_name} 님이 연결된 카드 체인을 전체 완료 처리했습니다.",
                 ref_type="card",
                 ref_id=card.id,
+                commit=False,  # 아래에서 한 번에 커밋
             )
     # 이번에 완료된 문의 분류 카드마다 문의사항 한 건
     inquiry_auto_service.on_cards_done(db, newly_done, user_id)
@@ -216,7 +218,7 @@ def unlink_card_from_chain(db: Session, card_id: int) -> None:
 
 def get_card_chain(db: Session, card_id: int) -> list[CardChainNode]:
     """Return the full connected chain rooted by the earliest link source."""
-    links = load_ordered_links(db)
+    links = load_component_links(db, card_id)
     if not links:
         return []
 

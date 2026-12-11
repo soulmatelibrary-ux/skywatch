@@ -5,6 +5,9 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { SearchIcon } from '../../components/icons';
 import { SkynetCopyRef } from '../../components/skynet/SkynetCopyRef';
 import { SkynetPagination } from '../../components/skynet/SkynetPagination';
+import { SkynetAlertBand } from '../../components/skynet/SkynetAlertBand';
+import { useSkynetAlertParam } from '../../hooks/skynet/useSkynetAlertParam';
+import { openDoc } from '../../utils/skynetOpen';
 import { useUIStore } from '../../store/uiStore';
 import type { SkynetDocument } from '../../types/skynet';
 
@@ -78,14 +81,6 @@ function MemoCell({ doc, onSave }: { doc: SkynetDocument; onSave: (id: number, m
   );
 }
 
-function openDoc(url: string) {
-  const w = 1100;
-  const h = 750;
-  const left = Math.round((screen.width - w) / 2);
-  const top = Math.round((screen.height - h) / 2);
-  window.open(url, 'skynet_doc', `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
-}
-
 export function SkynetDashboardPage() {
   const {
     q,
@@ -122,6 +117,7 @@ export function SkynetDashboardPage() {
   } = useSkynetDashboard();
 
   const { addToast } = useUIStore();
+  const alertBand = useSkynetAlertParam(); // ?alert= 키워드 알림 수집분 (작업 040)
   const [matchKeyword, setMatchKeyword] = useState('수동추가');
   const isMatchedMode = keywordFilter === 'matched';
   const allSelected = docs.length > 0 && docs.every(d => selectedIds.has(d.id));
@@ -296,6 +292,10 @@ export function SkynetDashboardPage() {
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          {alertBand.alertId !== null && (
+            <SkynetAlertBand status={alertBand.status} detail={alertBand.detail} onClear={alertBand.clear}
+              onRow={it => { if (it.detail_url) openDoc(it.detail_url); }} />
+          )}
           <div className="mb-3 text-[14px] text-slate-500 dark:text-slate-400">
             {hasFilter && (
               <>
@@ -356,7 +356,7 @@ export function SkynetDashboardPage() {
                       key={doc.id}
                       className={`h-10 cursor-pointer border-b border-slate-100 transition hover:bg-blue-50 dark:border-slate-800 dark:hover:bg-slate-700 ${
                         selectedIds.has(doc.id) ? 'bg-blue-100 dark:bg-blue-900/30' : hasMemo ? 'bg-emerald-50/40 dark:bg-emerald-950/20' : isNew ? 'bg-blue-50/60 dark:bg-blue-950/20' : isMatched ? 'bg-amber-50 dark:bg-amber-950/20' : ''
-                      }`}
+                      }${alertBand.docIds.has(doc.id) ? ' shadow-[inset_4px_0_0_#D97706] dark:shadow-[inset_4px_0_0_#F59E0B]' : ''}`}
                     >
                       <td className="px-2 py-1.5 text-center" onClick={e => e.stopPropagation()}>
                         <input

@@ -22,6 +22,7 @@ from app.models.adapt_change import (  # noqa: F401
     AdaptChangeSet, AdaptChangeSetDoc, AdaptChangeRow, AdaptChangeRowFile,
 )
 from app.models.adapt_deploy import AdaptDeploySet, AdaptDeploySetDoc, AdaptDeploySetItem  # noqa: F401
+from app.models.skynet_alert import SkynetAlert, SkynetAlertKey  # noqa: F401
 from app.models.work_thread import (  # noqa: F401
     WorkThread, WorkThreadPhase, WorkThreadCard, CardMemo, CardMemoCheck,
 )

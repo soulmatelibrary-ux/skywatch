@@ -17,6 +17,7 @@ const CATEGORY_MAP: Record<string, { label: string; iconClass: string; badgeClas
   mention: { label: '멘션', iconClass: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300', badgeClass: 'border-cyan-300 text-cyan-700 bg-cyan-50 dark:border-cyan-500/30 dark:text-cyan-300 dark:bg-cyan-500/10' },
   card: { label: '카드 변경', iconClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300', badgeClass: 'border-indigo-300 text-indigo-700 bg-indigo-50 dark:border-indigo-500/30 dark:text-indigo-300 dark:bg-indigo-500/10' },
   card_edited: { label: '수정', iconClass: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', badgeClass: 'border-amber-300 text-amber-700 bg-amber-50 dark:border-amber-500/30 dark:text-amber-300 dark:bg-amber-500/10' },
+  skynet: { label: 'SkyNet', iconClass: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300', badgeClass: 'border-orange-300 text-orange-700 bg-orange-50 dark:border-orange-500/30 dark:text-orange-300 dark:bg-orange-500/10' },
 };
 
 const DEFAULT_CAT = {

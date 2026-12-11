@@ -6,6 +6,8 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { SearchIcon } from '../../components/icons';
 import { SkynetBoardDetailModal } from '../../components/skynet/SkynetBoardDetailModal';
+import { SkynetAlertBand } from '../../components/skynet/SkynetAlertBand';
+import { useSkynetAlertParam } from '../../hooks/skynet/useSkynetAlertParam';
 import type { SkynetBoardPost } from '../../types/skynet';
 
 export function SkynetBoardPage() {
@@ -31,6 +33,7 @@ export function SkynetBoardPage() {
   } = useSkynetBoard();
 
   const { addToast } = useUIStore();
+  const alertBand = useSkynetAlertParam(); // ?alert= 키워드 알림 수집분 (작업 040)
   const [selectedPost, setSelectedPost] = useState<SkynetBoardPost | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [deleting, setDeleting] = useState(false);
@@ -123,6 +126,13 @@ export function SkynetBoardPage() {
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 py-3">
+        {alertBand.alertId !== null && (
+          <SkynetAlertBand status={alertBand.status} detail={alertBand.detail} onClear={alertBand.clear}
+            onRow={it => {
+              const post = alertBand.detail?.posts.find(p => p.atcl_id === it.atcl_id);
+              if (post) setSelectedPost(post);
+            }} />
+        )}
         <div className="text-[13px] text-slate-500 dark:text-slate-400 mb-2.5">
           {activeQ ? (
             <>
@@ -182,7 +192,7 @@ export function SkynetBoardPage() {
                 return (
                   <tr
                     key={post.id}
-                    className={`border-b border-slate-100 dark:border-slate-800 transition ${selectedIds.has(post.id) ? 'bg-blue-100 dark:bg-blue-900/40' : 'hover:bg-blue-50 dark:hover:bg-slate-700'}`}
+                    className={`border-b border-slate-100 dark:border-slate-800 transition ${selectedIds.has(post.id) ? 'bg-blue-100 dark:bg-blue-900/40' : 'hover:bg-blue-50 dark:hover:bg-slate-700'}${alertBand.atclIds.has(post.atcl_id) ? ' shadow-[inset_4px_0_0_#D97706] dark:shadow-[inset_4px_0_0_#F59E0B]' : ''}`}
                   >
                     <td className="px-3 py-1.5 text-[13px]">
                       <input

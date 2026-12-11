@@ -18,7 +18,9 @@ def create_notification(
     body: str,
     ref_type: str | None = None,
     ref_id: int | None = None,
+    commit: bool = True,
 ) -> Notification:
+    """commit=False 면 flush 만 한다 — 호출자가 저장 끝에 한 번 커밋하는 흐름(일지 저장·체인 완료)용."""
     notif = Notification(
         user_id=user_id,
         type=type,
@@ -27,6 +29,9 @@ def create_notification(
         body=body,
     )
     db.add(notif)
+    if not commit:
+        db.flush()
+        return notif
     db.commit()
     db.refresh(notif)
     return notif
@@ -132,21 +137,31 @@ def create_mention_notifications(
     author_name: str,
     ref_type: str,
     ref_id: int,
+    commit: bool = True,
 ) -> set[int]:
-    """@멘션 파싱 후 멘션된 사용자들에게 알림 생성. 반환: 알림받은 사용자 ID 세트."""
+    """@멘션 파싱 후 멘션된 사용자들에게 알림 생성. 반환: 알림받은 사용자 ID 세트.
+
+    commit=False 면 커밋하지 않는다(일지 저장 도중 커밋되어 저장이 반쯤 남는 것을 막음).
+    """
     if not content:
         return set()
 
     mentioned_names = set(re.findall(r'@([a-zA-Z0-9_-]+)', content))
+    if not mentioned_names:
+        return set()
+    # 이름마다 조회하지 않고 한 번에 (같은 이름이 여럿이면 하나만 — 예전 .first() 와 같음)
+    users: dict[str, User] = {}
+    for user in db.scalars(select(User).where(User.name.in_(mentioned_names))).all():
+        users.setdefault(user.name, user)
     notified: set[int] = set()
 
     for name in mentioned_names:
-        user = db.scalars(select(User).where(User.name == name)).first()
+        user = users.get(name)
         if user and user.id != author_id:
             body = f"[멘션] {author_name}님이 회원님을 언급했습니다."
             create_notification(
                 db, user.id, "mention", body,
-                ref_type=ref_type, ref_id=ref_id
+                ref_type=ref_type, ref_id=ref_id, commit=commit,
             )
             notified.add(user.id)
 

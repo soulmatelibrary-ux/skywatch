@@ -9,7 +9,7 @@ from app.models.inquiry import Inquiry
 from app.models.schedule import Attachment
 from app.models.work_thread import WorkThread, WorkThreadCard
 from app.models.user import User
-from app.services.card_chain_utils import load_ordered_links
+from app.services.card_chain_load import load_links_touching
 from app.services.weather_values import entries_of, inherited
 from app.schemas.log import (
     AttachmentOut, LinkedCardInfo, LogCardOut, LogDetailOut, LogLinkedCard, ParticipantOut, ReadStatusOut, UserNameOut,
@@ -206,8 +206,8 @@ def get_linked_cards(db: Session, log_id: int) -> list[LogLinkedCard]:
 
     log_card_ids = {c.id for c in log_cards}
 
-    # Keep link traversal stable by using link creation order.
-    links = load_ordered_links(db)
+    # Keep link traversal stable by using link creation order. 이 일지 카드에 닿는 연결만 읽는다.
+    links = load_links_touching(db, log_card_ids)
 
     # 카드별로 연결된 링크 맵 만들기
     card_links: dict[int, list[int]] = {}

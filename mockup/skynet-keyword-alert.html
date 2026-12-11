@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>SkyNet 키워드 알림 상자 목업 (작업 040)</title>
+<style>
+  /* 외부 리소스 없음. 글꼴은 시스템(맑은 고딕). 색은 v2 변수 + Tailwind amber 값 */
+  body { margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; background: #e9edf2; color: #1B2430; }
+  h1 { font-size: 16px; margin: 16px 20px 4px; }
+  p.lead { margin: 0 20px 16px; font-size: 13px; color: #606B7A; }
+  .stage { display: flex; flex-wrap: wrap; gap: 20px; padding: 0 20px 30px; }
+  .frame { width: 440px; border-radius: 6px; padding: 16px 16px 24px; position: relative; }
+  .frame > .cap { font-size: 12px; margin-bottom: 8px; }
+  .light { --bg:#F2F4F7; --panel:#FFFFFF; --sub:#F7F9FB; --line:#DCE1E8; --soft:#EBEEF2; --text:#1B2430; --muted:#606B7A; --hover:#F5F7FA;
+           --accent:#2160D6; --accentText:#FFFFFF; --kwBg:#FEF3C7; --kwFg:#92400E; --kwBand:#D97706; --chipFg:#B45309; background: var(--bg); color: var(--text); }
+  .dark  { --bg:#0E1521; --panel:#151E2B; --sub:#111926; --line:#263243; --soft:#1E2938; --text:#E3E8EF; --muted:#8A96A6; --hover:#1A2433;
+           --accent:#5B9BF3; --accentText:#0B1220; --kwBg:rgba(245,158,11,.15); --kwFg:#FDE68A; --kwBand:#F59E0B; --chipFg:#FCD34D; background: var(--bg); color: var(--text); }
+  .box { width: 360px; max-width: calc(100% - 32px); margin-left: auto; background: var(--panel); border: 1px solid var(--line);
+         border-radius: 6px; box-shadow: 0 8px 24px rgba(15,23,42,.14); overflow: hidden; font-size: 13px; }
+  .head { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--soft); }
+  .head b { font-size: 14px; flex: 1; }
+  .btn { height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+         font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn.icon { width: 30px; padding: 0; }
+  .btn.pri { background: var(--accent); color: var(--accentText); border-color: transparent; }
+  .btn[aria-pressed="false"] { color: var(--muted); }
+  .strip { display: grid; grid-template-columns: 64px 1fr; border-bottom: 1px solid var(--soft); }
+  .slot { background: var(--kwBg); color: var(--kwFg); box-shadow: inset 4px 0 0 var(--kwBand); padding: 10px 6px 10px 12px; }
+  .slot .t { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 24px; }
+  .slot .n { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .slot .k { font-size: 12px; margin-top: 2px; }
+  .rows { min-width: 0; }
+  .row { display: block; padding: 7px 10px; border-bottom: 1px solid var(--soft); cursor: pointer; }
+  .row:hover { background: var(--hover); }
+  .row:last-of-type { border-bottom: 0; }
+  .l1 { display: flex; gap: 6px; align-items: center; min-width: 0; }
+  .chip { flex: none; font-size: 11px; font-weight: 600; color: var(--chipFg); }
+  .src { flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; line-height: 16px; }
+  .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; line-height: 20px; }
+  .l2 { display: flex; gap: 12px; font-size: 12px; color: var(--muted); line-height: 16px; margin-top: 1px; }
+  .more { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; }
+  .more span { color: var(--muted); font-size: 12px; }
+  .old { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--soft);
+         box-shadow: inset 4px 0 0 var(--kwBand); }
+  .old .t { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--kwFg); }
+  .old .s { flex: 1; color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .foot { min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--sub); font-size: 12px; color: var(--muted); }
+  .foot a { color: var(--accent); font-weight: 600; }
+  .title-demo { font-size: 13px; margin: 0 20px 20px; padding: 10px 12px; background: #fff; border: 1px solid #DCE1E8; border-radius: 6px; max-width: 840px; }
+  code { font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>SkyNet 키워드 알림 상자 (작업 040 목업)</h1>
+<p class="lead">본문 영역 오른쪽 위(상단 바·공지 띠 아래 8px, 오른쪽 16px)에 뜨는 비막(非幕) 상자. 폭 360px. 뒤 화면은 그대로 눌린다. 가장 최근 수집이 위, 이전 수집은 한 줄로 접힌다.</p>
+
+<div class="stage">
+  <div class="frame light"><div class="cap">라이트 · 새 화면 · 문서 3건 + 이전 게시판 1건</div>
+    <div class="box" role="region" aria-label="SkyNet 키워드 알림">
+      <div class="head">
+        <b>SkyNet 키워드 알림</b>
+        <button class="btn" aria-pressed="true" title="이 PC 에서 문서 알림 소리를 끕니다">소리 켜짐</button>
+        <button class="btn icon" aria-label="알림 상자 닫기">✕</button>
+      </div>
+      <div class="strip">
+        <div class="slot"><div class="t">12:04</div><div class="n">3건</div><div class="k">문서</div></div>
+        <div class="rows">
+          <div class="row"><div class="l1"><span class="chip">ATC시스템</span><span class="title">레이더 자료처리장치 정기 정비 일정 알림</span></div>
+            <div class="l2"><span>항공교통본부 운영과</span><span>2026-12-11</span></div></div>
+          <div class="row"><div class="l1"><span class="chip">비행자료</span><span class="title">비행계획 처리 절차 개정(안) 의견 조회</span></div>
+            <div class="l2"><span>관제운영팀</span><span>2026-12-11</span></div></div>
+          <div class="row"><div class="l1"><span class="chip">ATC시스템</span><span class="title">관제시스템 적응자료 변경 심의 결과 통보</span></div>
+            <div class="l2"><span>시스템정보부</span><span>2026-12-10</span></div></div>
+          <div class="more"><span>외 0건</span><button class="btn">목록에서 보기</button></div>
+        </div>
+      </div>
+      <div class="old"><span class="t">02:10</span><span class="s">게시판 1건  인사발령 공지(12월)</span><button class="btn">펼치기</button></div>
+      <div class="foot">Windows 알림 꺼짐 <button class="btn">이 PC 에서 Windows 알림 받기</button></div>
+    </div>
+  </div>
+
+  <div class="frame dark"><div class="cap">다크 · 새 화면 · 게시판 1건 (소리 없음) · 이 주소에서 지원 안 됨</div>
+    <div class="box" role="region" aria-label="SkyNet 키워드 알림">
+      <div class="head">
+        <b>SkyNet 키워드 알림</b>
+        <button class="btn" aria-pressed="false" title="이 PC 에서 문서 알림 소리를 켭니다">소리 꺼짐</button>
+        <button class="btn icon" aria-label="알림 상자 닫기">✕</button>
+      </div>
+      <div class="strip">
+        <div class="slot"><div class="t">02:10</div><div class="n">1건</div><div class="k">게시판</div></div>
+        <div class="rows">
+          <div class="row"><div class="l1"><span class="src">게시판</span><span class="chip">인사</span><span class="title">인사발령 공지(12월)</span></div>
+            <div class="l2"><span>공지사항</span><span>2026-12-11 01:58</span></div></div>
+          <div class="more"><span></span><button class="btn">목록에서 보기</button></div>
+        </div>
+      </div>
+      <div class="foot">이 주소에서는 Windows 알림을 쓸 수 없습니다 <a href="#">설정 방법</a></div>
+    </div>
+  </div>
+</div>
+
+<div class="title-demo">
+  <b>창 제목(작업표시줄)</b> — 창이 안 보이거나 다른 프로그램이 앞에 있을 때 1.5초마다 번갈아:<br>
+  <code>(3) SkyNet 키워드 문서</code> ⇄ <code>Skywatch — 시스템정보부 관제·인계 일지</code><br>
+  60초 뒤 깜빡임을 멈추고 <code>(3) Skywatch — 시스템정보부 관제·인계 일지</code> 로 고정. 창을 보면 원래 제목.
+</div>
+</body>
+</html>

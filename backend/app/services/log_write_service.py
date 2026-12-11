@@ -41,16 +41,28 @@ def _create_new_log_notifications(db: Session, log: Log, author_name: str, data:
 notify_new_log = _create_new_log_notifications
 
 
-def sync_card_links(db: Session, card_id: int, content: str | None, user_id: int) -> None:
-    """카드 content의 sw-link를 파싱해 CardLink 레코드 동기화."""
+def sync_card_links(db: Session, card_id: int, content: str | None, user_id: int,
+                    prefetched: tuple[set[int], set[int]] | None = None) -> None:
+    """카드 content의 sw-link를 파싱해 CardLink 레코드 동기화.
+
+    prefetched=(유지할 이월 연결 대상, 지금 연결 대상)을 주면 카드마다 조회하지 않는다(_sync_cards).
+    """
     target_ids = extract_card_ids_in_order(content)
     # 기존 링크 삭제 — 단, 같은 과제로 이어진 이월 연결은 본문에 없어도 유지
-    preserved = work_thread_sync.preserved_link_targets(db, card_id)
+    if prefetched is None:
+        preserved = work_thread_sync.preserved_link_targets(db, card_id)
+    else:
+        preserved, current = prefetched
     delete_stmt = CardLink.__table__.delete().where(CardLink.source_card_id == card_id)
     if preserved:
         delete_stmt = delete_stmt.where(CardLink.target_card_id.notin_(preserved))
-    db.execute(delete_stmt)
-    kept = set(db.scalars(select(CardLink.target_card_id).where(CardLink.source_card_id == card_id)).all())
+    if prefetched is None:
+        db.execute(delete_stmt)
+        kept = set(db.scalars(select(CardLink.target_card_id).where(CardLink.source_card_id == card_id)).all())
+    else:
+        if current - preserved:  # 지울 연결이 있을 때만
+            db.execute(delete_stmt)
+        kept = current & preserved
     # 신규 링크 삽입 (자기 자신·유지된 링크 제외)
     for tid in dict.fromkeys(target_ids):
         if tid != card_id and tid not in kept:
@@ -68,6 +80,22 @@ def _sync_cards(db: Session, log_id: int, user_id: int, cards: list[CardUpsert],
     stored_status = {cid: c.status for cid, c in existing.items()}
     inquiry_card_ids: list[int] = []  # 완료로 바뀌었거나 완료 상태에서 분류가 바뀐 카드 → 문의사항 자동 등록 후보
     drafts: list[tuple[LogCard, CardInquiryDraft]] = []  # 작성 화면에서 문의 칸을 채운 카드 (작업 038)
+    # 카드마다 하던 연결 조회를 한 번에: 이월 연결 유지 대상 + 지금 연결 대상 (저장 중 다른 카드가 바꾸지 않는다)
+    preserved_map = work_thread_sync.preserved_link_targets_many(db, set(existing))
+    current_links: dict[int, set[int]] = {}
+    if existing:
+        for src, tgt in db.execute(select(CardLink.source_card_id, CardLink.target_card_id)
+                                   .where(CardLink.source_card_id.in_(existing))).all():
+            current_links.setdefault(src, set()).add(tgt)
+    synced: set[int] = set()  # 같은 카드가 두 번 오면 두 번째는 예전처럼 조회
+
+    def _prefetched(card_id: int, is_new: bool = False):
+        if card_id in synced:
+            return None
+        synced.add(card_id)
+        if is_new:  # 새 카드는 연결도, 이월로 묶인 다른 카드도 없다
+            return set(), set()
+        return preserved_map.get(card_id, set()), current_links.get(card_id, set())
 
     for item in cards:
         if item.to_delete and item.id:
@@ -96,10 +124,10 @@ def _sync_cards(db: Session, log_id: int, user_id: int, cards: list[CardUpsert],
                 drafts.append((card, item.inquiry))
             elif card.status == "done" and (old_status != "done" or card.category_id != old_category):
                 inquiry_card_ids.append(card.id)
-            sync_card_links(db, card.id, item.content, user_id)
-            # 카드 수정 시 멘션 처리
+            sync_card_links(db, card.id, item.content, user_id, _prefetched(card.id))
+            # 카드 수정 시 멘션 처리 (커밋은 저장 끝에서 한 번)
             create_mention_notifications(
-                db, item.content or item.title, user_id, author_name, "log", log_id
+                db, item.content or item.title, user_id, author_name, "log", log_id, commit=False
             )
         else:
             new_card = LogCard(
@@ -121,10 +149,10 @@ def _sync_cards(db: Session, log_id: int, user_id: int, cards: list[CardUpsert],
                 drafts.append((new_card, item.inquiry))
             elif item.status == "done":  # 상태 없이 만드는 가져오기는 대상 아님
                 inquiry_card_ids.append(new_card.id)
-            sync_card_links(db, new_card.id, item.content, user_id)
-            # 카드 생성 시 멘션 처리
+            sync_card_links(db, new_card.id, item.content, user_id, _prefetched(new_card.id, is_new=True))
+            # 카드 생성 시 멘션 처리 (커밋은 저장 끝에서 한 번)
             create_mention_notifications(
-                db, item.content or item.title, user_id, author_name, "log", log_id
+                db, item.content or item.title, user_id, author_name, "log", log_id, commit=False
             )
     # 문의 분류 카드가 완료되면 문의사항에도 한 건 (실패해도 일지 저장은 계속)
     inquiry_auto_service.on_cards_done(db, inquiry_card_ids, user_id)
@@ -194,7 +222,7 @@ def create_log(db: Session, user_id: int, data: LogCreate) -> LogDetailOut:
     _sync_participants(db, log.id, data.participants)
 
     # 일지 제목에서 멘션 처리
-    create_mention_notifications(db, log.title, user_id, author_name, "log", log.id)
+    create_mention_notifications(db, log.title, user_id, author_name, "log", log.id, commit=False)
 
     # 새 일지 알림 발송
     _create_new_log_notifications(db, log, author_name, data)
@@ -230,7 +258,7 @@ def update_log(db: Session, log_id: int, user_id: int, data: LogUpdate) -> LogDe
         _sync_participants(db, log_id, data.participants)
 
     # 일지 제목에서 멘션 처리
-    create_mention_notifications(db, log.title, user_id, author_name, "log", log.id)
+    create_mention_notifications(db, log.title, user_id, author_name, "log", log.id, commit=False)
 
     db.commit()
 

@@ -9,6 +9,7 @@ export function helpSection(pathname: string): string {
   if (pathname.startsWith('/inquir')) return 'inquiry';
   if (pathname.startsWith('/tech-docs')) return 'techdocs';
   if (pathname.startsWith('/issues') || pathname.startsWith('/pr-batches')) return 'pr';
+  if (pathname.startsWith('/skynet')) return 'skynet';
   return '';
 }
 

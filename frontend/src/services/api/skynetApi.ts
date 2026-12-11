@@ -1,6 +1,6 @@
 // SkyNet API 호출 함수 모음
 import { apiClient } from './client';
-import type { SkynetDocument, SkynetBoardPost, SkynetDepartment, SkynetDashboard, SkynetPagedResult, SkynetSearchResult, SkynetBoardStats, SkynetDocStats, SkynetSourceDept } from '../../types/skynet';
+import type { SkynetDocument, SkynetBoardPost, SkynetDepartment, SkynetDashboard, SkynetPagedResult, SkynetSearchResult, SkynetBoardStats, SkynetDocStats, SkynetSourceDept, SkynetAlert, SkynetAlertDetail } from '../../types/skynet';
 
 export const skynetApi = {
   search: (params: { q: string; page?: number; size?: number; semantic?: boolean }) =>
@@ -113,4 +113,14 @@ export const skynetApi = {
 
   matchDocuments: (docIds: number[], keyword: string) =>
     apiClient.post<{ ok: boolean; matched: number }>('/skynet/documents/match', { doc_ids: docIds, keyword }).then(r => r.data),
+
+  // SkyNet 키워드 알림 (작업 040)
+  recentAlerts: () =>
+    apiClient.get<{ items: SkynetAlert[] }>('/skynet-alerts/recent').then(r => r.data.items),
+
+  alertDetail: (id: number) =>
+    apiClient.get<SkynetAlertDetail>(`/skynet-alerts/${id}`).then(r => r.data),
+
+  readAlerts: (alertIds: number[]) =>
+    apiClient.post<{ ok: boolean; read: number }>('/skynet-alerts/read', { alert_ids: alertIds }).then(r => r.data),
 };

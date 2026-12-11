@@ -1,6 +1,6 @@
 """적응자료 버전 모아 보기(2-6·2-13 G) — 그 버전에 들어간 건·변경 줄·베이스, 베이스 변경 건(제작사 수정본)의 PR 수."""
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.adapt_change import AdaptChangeRow, AdaptChangeSet, AdaptChangeSetDoc
 from app.models.pr_batch import PrBatch, PrBatchItem
@@ -51,7 +51,7 @@ def summary(db: Session, adapt_version: str) -> dict:
         raise AdaptNotFound("이 적응자료 버전에 들어간 변경 건이 없습니다.")
     by_id = {s.id: s for s in sets}
     rows = db.scalars(select(R).where(R.change_set_id.in_(list(by_id)), R.is_deleted.is_(False))
-                      .order_by(R.change_set_id, R.sort_order, R.id)).all()
+                      .order_by(R.change_set_id, R.sort_order, R.id).options(selectinload(R.files))).all()
     docs: dict[int, dict[str, list[int]]] = {i: {"원본": [], "결과문서": []} for i in by_id}
     for sid, td, role in db.execute(select(D.change_set_id, D.tech_doc_id, D.role)
                                     .where(D.change_set_id.in_(list(by_id)), D.role.in_(("원본", "결과문서")))

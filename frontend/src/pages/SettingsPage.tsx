@@ -18,8 +18,9 @@ import { VectorManager } from '../components/settings/VectorManager';
 import { DailyImportManager } from '../components/settings/DailyImportManager';
 import { DownloadSettingsManager } from '../components/settings/DownloadSettingsManager';
 import { BarFxSettingsManager } from '../components/settings/BarFxSettingsManager';
+import { SkynetAlertSettings } from '../components/settings/SkynetAlertSettings';
 
-type Tab = 'categories' | 'statuses' | 'users' | 'notices' | 'backup' | 'carryover' | 'vector' | 'system' | 'rotation' | 'dailyImport' | 'download' | 'barFx';
+type Tab = 'categories' | 'statuses' | 'users' | 'notices' | 'backup' | 'carryover' | 'vector' | 'system' | 'rotation' | 'dailyImport' | 'download' | 'barFx' | 'skynetAlert';
 
 export function SettingsPage() {
   const [tab, setTab] = useState<Tab>('categories');
@@ -74,6 +75,7 @@ export function SettingsPage() {
           {isAdmin && tabBtn('dailyImport', '업무일지 가져오기', 'v2:order-[13]')}
           {isAdmin && tabBtn('system', '시스템 관리', 'v2:order-[14]')}
           {tabBtn('barFx', '상단 바 효과', 'v2:order-[5]')}
+          {tabBtn('skynetAlert', 'SkyNet 알림', 'v2:order-[9]')}
           {group('사용자·공지', 'v2:order-[6]')}
           {isAdmin && group('시스템', 'v2:order-[10]')}
         </nav>
@@ -93,6 +95,7 @@ export function SettingsPage() {
           {tab === 'dailyImport' && isAdmin && <DailyImportManager />}
           {tab === 'system' && isAdmin && <SystemManager />}
           {tab === 'barFx' && <BarFxSettingsManager />}
+          {tab === 'skynetAlert' && <SkynetAlertSettings />}
         </div>
       </div>
     </div>

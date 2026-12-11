@@ -9,6 +9,7 @@ import { ReleaseNotesPopup } from './ReleaseNotesPopup';
 import { ToastContainer } from '../common/Toast';
 import { LogReferencePanelPopup } from '../logs/LogReferencePanelPopup';
 import { IdleFxLayer } from '../fx/IdleFxLayer';
+import { SkynetAlertDock } from '../skynet/SkynetAlertDock';
 import { useNotifInit } from '../../hooks/useNotifications';
 import { useUIStore } from '../../store/uiStore';
 
@@ -26,6 +27,8 @@ function ClassicShell() {
         {/* 메인 콘텐츠 */}
         <div className="flex-1 flex flex-col overflow-hidden">
           <TopBar />
+          {/* SkyNet 키워드 알림 상자 받침 — 높이 0, 상자만 오른쪽 위에 뜬다 (작업 040) */}
+          <div className="relative z-[45] h-0"><SkynetAlertDock /></div>
           <main className="flex-1 min-h-0 overflow-y-auto">
             <RouteOutlet />
           </main>

@@ -1,7 +1,7 @@
 """적응자료 대상(종류+이름) — 자동완성·대상 이력. 대상 목록은 저장하지 않고 변경 줄에서 계산한다.
 날짜는 건의 대표 날짜(수정일 → 적용일 → 회의일 → 요청일 → 만든 날)."""
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.adapt_change import AdaptChangeRow, AdaptChangeSet, AdaptChangeSetDoc
 from app.services.adapt_change_common import REP_DATE, rep_date, user_names
@@ -43,7 +43,7 @@ def history(db: Session, kind: str, name: str) -> dict:
     """대상 이력 — 최근 순. 줄마다 근거 건·원본/결과문서 TD 번호·적응자료/베이스 버전."""
     kind, name = (kind or "").strip() or "기타", norm_name(name)
     found = db.execute(
-        select(R, S).join(S, S.id == R.change_set_id)
+        select(R, S).join(S, S.id == R.change_set_id).options(selectinload(R.files))  # 줄마다 파일 조회 X
         .where(*_LIVE, R.target_kind == kind, R.target_name == name)
         .order_by(REP_DATE.desc(), S.id.desc(), R.sort_order.desc(), R.id.desc())
     ).all()

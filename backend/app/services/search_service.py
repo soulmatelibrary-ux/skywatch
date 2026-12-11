@@ -19,6 +19,7 @@ from app.models.log import CardCategory, Comment, Log, LogCard
 from app.models.schedule import Attachment
 from app.models.user import User
 from app.schemas.search import ParsedIntentOut, UnifiedSearchFacetsOut, UnifiedSearchItemOut, UnifiedSearchOut
+from app.services.search_text_match import card_candidates, card_text_ids, has_text
 from app.services.vector_service import search_logs_by_vector
 from app.services.card_vector_service import search_cards_by_vector
 from app.services.search_query_service import (
@@ -320,7 +321,7 @@ def _search_cards(
         or_(*[
             or_(
                 _contains(LogCard.title, t),
-                _contains(func.coalesce(LogCard.content, ""), t),
+                has_text(LogCard.content, t),
                 *([_contains(Attachment.original_name, t)] if _with_attach else []),
             )
             for t in group[:6]  # SQL 조건 수 제한
@@ -331,7 +332,7 @@ def _search_cards(
 
     if has_include_terms:
         _title_any = or_(*[_contains(LogCard.title, t) for t in include_terms])
-        _body_any = or_(*[_contains(func.coalesce(LogCard.content, ""), t) for t in include_terms])
+        _body_any = or_(*[has_text(LogCard.content, t) for t in include_terms])
         title_match = case((_title_any, 1.0), else_=0.0)
         body_match = case((_body_any, 1.0), else_=0.0)
         # Exact match boost: original search terms (not synonyms) appear in title
@@ -395,6 +396,12 @@ def _search_cards(
     # 엄격 모드: 모든 include 그룹이 title/content/attachment에 포함 (동의어 OR 확장)
     # 문장형 모드: IDF 가중 매칭 점수가 기준 이상 (exclude-only 검색이면 그룹 없음)
     stmt = _filter_groups(stmt, group_conds, match, term_weights)
+    if _groups:  # 같은 조건(의 필요조건)을 카드 칸만으로 먼저 걸어 후보를 줄임 (결과 동일, search_text_match)
+        cands = card_candidates(_groups, with_attach=_with_attach)
+        if match is None:  # 엄격: 모든 그룹
+            stmt = stmt.where(*cands)
+        else:  # 문장형: 가중치 있는 그룹 하나 이상은 맞아야 기준 점수를 넘는다
+            stmt = stmt.where(or_(*[c for c, w in zip(cands, term_weights) if w > 0]))
 
     # exclude_terms는 포함되면 안 됨
     for term in exclude_terms:
@@ -458,21 +465,8 @@ def _search_logs_keyword(
     has_include_terms = include_terms and any(include_terms)
 
     def _log_group_cond(kw: list[str]):
-        card_exists = (
-            select(LogCard.id)
-            .where(
-                LogCard.log_id == Log.id,
-                LogCard.is_deleted.is_(False),
-                or_(*[
-                    or_(
-                        _contains(LogCard.title, t),
-                        _contains(func.coalesce(LogCard.content, ""), t),
-                    )
-                    for t in kw
-                ])
-            )
-            .exists()
-        )
+        # 낱말이 제목·본문에 있는 (삭제 안 된) 카드를 가진 일지 — 칸·낱말마다 인덱스로 고른 UNION (search_text_match)
+        card_exists = Log.id.in_(card_text_ids(kw, "log_id"))
         return or_(
             or_(*[_contains(func.coalesce(Log.title, ""), t) for t in kw]),
             or_(*[_contains(func.array_to_string(Log.tags, ' '), t) for t in kw]),
@@ -541,7 +535,7 @@ def _search_logs_keyword(
             .where(
                 LogCard.log_id == Log.id,
                 LogCard.is_deleted.is_(False),
-                or_(_contains(LogCard.title, term), _contains(func.coalesce(LogCard.content, ""), term)),
+                or_(_contains(LogCard.title, term), has_text(LogCard.content, term)),
             )
             .exists()
         )

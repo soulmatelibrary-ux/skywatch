@@ -5,10 +5,11 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.log import CardCategory, CardLink, Log, LogCard
+from app.models.log import CardCategory, Log, LogCard
 from app.models.user import User
 from app.schemas.log import LogCardOut
 from app.services import inquiry_auto_service, work_thread_sync
+from app.services.card_chain_load import load_component_links
 
 
 class CardNotFoundError(Exception):
@@ -107,8 +108,8 @@ def _update_linked_cards(db: Session, root_card_id: int, status: str, user_id: i
     Returns:
         이번에 완료로 바뀐 카드 ID 목록 (문의사항 자동 등록용)
     """
-    # 모든 링크 조회
-    links = db.scalars(select(CardLink)).all()
+    # 루트 카드가 속한 묶음의 링크만 조회 (예전: 링크 표 전체)
+    links = load_component_links(db, root_card_id)
     if not links:
         return []
 
@@ -145,8 +146,9 @@ def _update_linked_cards(db: Session, root_card_id: int, status: str, user_id: i
     # 각 연결된 카드 상태 변경
     now = datetime.now(timezone.utc)
     newly_done: list[int] = []
+    cards = {c.id: c for c in db.scalars(select(LogCard).where(LogCard.id.in_(visited)))} if visited else {}
     for linked_card_id in visited:
-        card = db.get(LogCard, linked_card_id)
+        card = cards.get(linked_card_id)
         if card and not card.is_deleted:
             if status == "done" and card.status != "done":
                 newly_done.append(card.id)
