@@ -23,7 +23,9 @@ export function PrBatchDetailPanel({ batch, onChanged, onDeleted, focusItemId = 
   const [notesOpen, setNotesOpen] = useState(false);
   const defaultsText = `Skyline ${batch.skyline_version || batch.sw_version} · Adaptation ${batch.adaptation_version || '미입력'} · ${batch.test_segment || '시험평가시스템'}`;
   const addToast = useUIStore(s => s.addToast);
-  const verifiedCount = batch.items.filter(item => batch.verifications.some(v => v.item_id === item.id && v.report_original_name)).length;
+  const verifiedCount = batch.items.filter(item => !item.exclude_from_rate && batch.verifications.some(v => v.item_id === item.id && v.report_original_name)).length;
+  const excludedCount = batch.items.filter(item => item.exclude_from_rate).length;
+  const effectiveTotal = batch.items.length - excludedCount;
   // 안내문은 그 단계에 아직 내용이 없을 때만 보여 준다 (내용이 생기면 목록이 위로 올라오도록)
   const stepEmpty = tab === 'items' ? batch.items.length === 0 : tab === 'verifications' ? verifiedCount === 0 : batch.attachments.length === 0;
 
@@ -64,7 +66,7 @@ export function PrBatchDetailPanel({ batch, onChanged, onDeleted, focusItemId = 
           <span className="flex flex-wrap gap-x-3 text-[12px] text-slate-500 dark:text-slate-400">
             <span>수정일자 <b className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{batch.agreed_date}</b></span>
             {batch.previous_version && <span>이전 버전 <b className="font-semibold text-slate-700 dark:text-slate-200">{batch.previous_version}</b></span>}
-            <span>검증 보고 <b className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{verifiedCount}/{batch.items.length}</b></span>
+            <span>검증 보고 <b className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">{verifiedCount}/{effectiveTotal}</b>{excludedCount > 0 && <span className="text-slate-500 dark:text-slate-400"> ({excludedCount}건 제외)</span>}</span>
           </span>
           <span className="flex-1" />
           <div className="flex shrink-0 items-center gap-1.5">

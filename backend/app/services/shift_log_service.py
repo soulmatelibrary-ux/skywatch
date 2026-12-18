@@ -127,11 +127,11 @@ def get_view(db: Session, d: date, shift: str) -> ShiftViewOut:
 
 
 def append_card(db: Session, log: Log, user: User, title: str, content: str,
-                category_id: int | None) -> LogCard:
+                category_id: int | None, status: str = "done") -> LogCard:
     pos = db.scalar(select(func.coalesce(func.max(LogCard.position), -1))
                     .where(LogCard.log_id == log.id, LogCard.is_deleted.is_(False)))
     card = LogCard(log_id=log.id, category_id=category_id, position=pos + 1, title=title.strip()[:255],
-                   content=content, status="done", created_by=user.id)
+                   content=content, status=status, created_by=user.id)
     db.add(card)
     db.flush()
     if not (log.title or "").strip():
@@ -157,7 +157,7 @@ def add_card(db: Session, user: User, data: ShiftCardCreate) -> tuple[LogCard, l
         thread = db.get(WorkThread, data.thread_id)
         if thread is None or thread.is_deleted:
             raise ShiftLogError("연결할 과제를 찾을 수 없습니다.")
-    card = append_card(db, log, user, data.title, _card_html(data), data.category_id)
+    card = append_card(db, log, user, data.title, _card_html(data), data.category_id, data.status or "done")
     log_write_service.sync_card_links(db, card.id, card.content, user.id)
     if thread is not None:
         sync.link_card(db, thread, card.id, "new", user.id)

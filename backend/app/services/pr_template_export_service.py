@@ -4,6 +4,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, Border, Side, Alignment
 from sqlalchemy.orm import Session
 from app.models.pr_batch import PrBatch, PrBatchItem
+from app.services.pr_workbook_parser import COMMON_TESTS
 
 _T = Side(style="thin")
 _BOX = Border(left=_T, right=_T, top=_T, bottom=_T)
@@ -32,7 +33,7 @@ def _mg(ws, r1, c1, r2, c2, v=None, f=_R12, a=_LC):
 
 
 def _build_sheet(ws, batch: PrBatch, item: PrBatchItem):
-    pr = item.kac_pr_no or item.lm_pr_no or f"PR{item.id}"
+    pr = COMMON_TESTS.get(item.item_kind) or item.kac_pr_no or item.lm_pr_no or f"PR{item.id}"
     tt = item.title or ""
     sky = batch.skyline_version or batch.sw_version or ""
     adp, seg = batch.adaptation_version or "", batch.test_segment or "시험평가시스템"
@@ -104,7 +105,8 @@ def build_template_workbook(
     ).first()
     if batch is None:
         raise LookupError("버전을 찾을 수 없습니다")
-    q = db.query(PrBatchItem).filter(PrBatchItem.batch_id == batch_id)
+    # 기본기능·수정사항 연동은 근무자가 결과서 PDF 를 따로 올리므로 양식에 넣지 않는다.
+    q = db.query(PrBatchItem).filter(PrBatchItem.batch_id == batch_id, PrBatchItem.item_kind == "개별 PR")
     if item_ids:
         q = q.filter(PrBatchItem.id.in_(item_ids))
     items = q.order_by(PrBatchItem.sort_order, PrBatchItem.id).all()
@@ -114,7 +116,7 @@ def build_template_workbook(
     wb.remove(wb.active)  # type: ignore[arg-type]
     for item in items:
         pr_no = item.kac_pr_no or item.lm_pr_no or f"PR{item.id}"
-        ws = wb.create_sheet(title=pr_no[:31])
+        ws = wb.create_sheet(title=(pr_no if item.item_kind == "개별 PR" else item.item_kind)[:31])
         _build_sheet(ws, batch, item)
     buf = io.BytesIO()
     wb.save(buf)

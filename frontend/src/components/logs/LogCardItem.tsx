@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { formatDateTimeISO } from '../../utils/dateUtils';
 import { createPortal } from 'react-dom';
 import type { LogCard, CardCategory, CardStatusItem, CardChainNode } from '../../types/log';
+import { pickableStatuses } from '../../utils/cardPickers';
 import { CardInlineEdit } from './CardInlineEdit';
 import { LinkViewDialog } from './LinkViewDialog';
 import { CardAttachSection } from './CardAttachSection';
@@ -246,7 +247,7 @@ export function LogCardItem({
               className={`h-[28px] min-w-[84px] text-[12.5px] font-medium px-2.5 border border-slate-200 rounded-md bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400/40 disabled:bg-slate-100 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:disabled:bg-slate-800 dark:disabled:text-slate-400 dark:focus:ring-cyan-400/40 ${V2_INPUT} v2:text-[var(--v2-text)]`}
               title="카드 상태 변경"
             >
-              {statuses.map(s => (
+              {pickableStatuses(statuses, card.status).map(s => (
                 <option key={s.key} value={s.key}>{s.label}</option>
               ))}
             </select>

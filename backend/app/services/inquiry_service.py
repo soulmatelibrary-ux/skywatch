@@ -11,9 +11,11 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy import Integer, and_, cast, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.constants import INQUIRY_STATUS_LABELS, INQUIRY_STATUS_LEGACY
 from app.models.inquiry import Inquiry
 from app.models.user import User
 from app.schemas.inquiry import InquiryCreate, InquiryUpdate
+from app.services import inquiry_category
 
 
 def _next_inquiry_no(db: Session) -> str:
@@ -169,7 +171,7 @@ def list_inquiries(
         except (ValueError, TypeError):
             pass
     if category:
-        stmt = stmt.where(Inquiry.category == category)
+        stmt = stmt.where(inquiry_category.matches(category))  # 대소문자·띄어쓰기만 다른 표기도 함께
     if status:
         stmt = stmt.where(Inquiry.status == status)
     if q:
@@ -304,13 +306,7 @@ def export_excel(
         per_page=10000,
     )
 
-    status_map = {
-        "completed": "완료",
-        "in_progress": "진행중",
-        "pr_registered": "PR등록",
-        "pr_duplicate": "PR중복",
-        "tracking": "추적관찰",
-    }
+    status_map = {**INQUIRY_STATUS_LABELS, **INQUIRY_STATUS_LEGACY}
 
     if year and month:
         sheet_title = f"{year}년 {month:02d}월"
@@ -371,12 +367,8 @@ def export_excel(
 
 
 def get_categories(db: Session) -> list[str]:
-    stmt = (
-        select(Inquiry.category.distinct())
-        .where(and_(Inquiry.is_deleted.is_(False), Inquiry.category.isnot(None)))
-        .order_by(Inquiry.category)
-    )
-    return [row[0] for row in db.execute(stmt).all()]
+    """표기만 다른 카테고리는 하나로 묶어 많이 쓴 순으로 (inquiry_category)."""
+    return inquiry_category.grouped_categories(db)
 
 
 def import_inquiries(db: Session, uid: int, file_content: bytes, file_type: str) -> dict:
@@ -449,13 +441,7 @@ def import_inquiries(db: Session, uid: int, file_content: bytes, file_type: str)
                         received_by = user.id
 
                 status_raw = _get_text(row_data, "진행상태", "처리상태", "status")
-                status_map = {
-                    "완료": "completed",
-                    "진행중": "in_progress",
-                    "pr등록": "pr_registered",
-                    "pr중복": "pr_duplicate",
-                    "추적관찰": "tracking",
-                }
+                status_map = {label.lower(): key for key, label in INQUIRY_STATUS_LABELS.items()}
                 status = status_map.get(status_raw.lower() if status_raw else "", "in_progress")
 
                 occurred_time_raw = _get_text(row_data, "발생시간", "시간(z)", "시간", "occurred_time")

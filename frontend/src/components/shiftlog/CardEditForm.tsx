@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Editor } from '@tiptap/core';
 import { useShiftCardEdit } from '../../hooks/useShiftCardEdit';
-import type { CardCategory } from '../../types/log';
+import type { CardCategory, CardStatusItem } from '../../types/log';
 import type { ShiftCard } from '../../types/shiftLog';
+import { pickableCategories, pickableStatuses } from '../../utils/cardPickers';
 import { textToHtml } from '../../utils/shiftText';
 import { V2_EDIT_BOX, V2_PRIMARY } from '../common/v2Styles';
 import { CardEditor } from '../logs/CardEditor';
@@ -18,6 +19,7 @@ interface Props {
   card: ShiftCard;
   meId: number;
   categories: CardCategory[];
+  statuses: CardStatusItem[];
   deleted?: boolean;   // 다른 곳에서 이미 삭제된 카드
   stale?: boolean;     // 카드 목록을 다시 불러오지 못한 상태 (입력은 그대로, 저장은 막지 않는다)
   onClose: (saved: boolean) => void;
@@ -30,11 +32,12 @@ interface Props {
 const SAVE_FAIL = '저장하지 못했습니다. 고친 내용은 그대로 있습니다. 다시 저장해 주세요.';
 
 /** 카드 제자리 수정 상자 — 제목·분류·본문(표·이미지 포함)·이어짐 전환·삭제. 첨부는 여기서 바꾸지 않는다. */
-export function CardEditForm({ card, meId, categories, deleted, stale, onClose, onDeleted, onDirty, onChanged, onOpenThread }: Props) {
+export function CardEditForm({ card, meId, categories, statuses, deleted, stale, onClose, onDeleted, onDirty, onChanged, onOpenThread }: Props) {
   const { busy, update, remove } = useShiftCardEdit(onChanged);
   const wasChain = card.kind === 'thread';
   const [title, setTitle] = useState(card.title);
   const [cat, setCat] = useState(card.category_id);
+  const [cardStatus, setCardStatus] = useState(card.status);
   const [chain, setChain] = useState(wasChain);
   const [html, setHtml] = useState<string | null>(null);   // 편집기에서 고친 HTML (고치지 않았으면 null)
   const [base, setBase] = useState<string | null>(null);   // 열 때 편집기가 만든 HTML — 서버 원본과 비교하지 않는다
@@ -52,8 +55,8 @@ export function CardEditForm({ card, meId, categories, deleted, stale, onClose, 
   const other = card.author_id !== meId;
   const writer = card.author_name ?? '다른 근무자';
   const bodyChanged = html !== null && html !== base;
-  const dirty = title !== card.title || cat !== card.category_id || chain !== wasChain || bodyChanged;
-  const options = categories.filter(c => c.is_active && c.name !== '전달사항');
+  const dirty = title !== card.title || cat !== card.category_id || cardStatus !== card.status || chain !== wasChain || bodyChanged;
+  const options = pickableCategories(categories);
 
   useEffect(() => { titleRef.current?.focus(); }, []);
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
@@ -70,7 +73,8 @@ export function CardEditForm({ card, meId, categories, deleted, stale, onClose, 
     if (other && !confirmed && !sure) { setAsk(true); return; }
     setAsk(false); setConflict(null); setErr(null);
     const r = await update(card.id, {
-      title: title.trim(), category_id: cat, thread_mode: chain === wasChain ? 'keep' : chain ? 'thread' : 'single',
+      title: title.trim(), category_id: cat, status: cardStatus !== card.status ? cardStatus : undefined,
+      thread_mode: chain === wasChain ? 'keep' : chain ? 'thread' : 'single',
       ...(bodyChanged && editor ? { content: editor.getHTML() } : {}),
       // 수정 시작 시점의 값을 함께 보내, 상태 변경 등으로 updated_at 만 바뀐 경우는 충돌로 보지 않게 한다
       ...(overwrite ? {} : { expected_updated_at: card.updated_at, base_title: card.title, base_content: card.content ?? null, base_category_id: card.category_id }),
@@ -111,6 +115,9 @@ export function CardEditForm({ card, meId, categories, deleted, stale, onClose, 
           {cat === null && <option value="">미분류</option>}
           {cat !== null && !options.some(c => c.id === cat) && <option value={cat}>{card.category_name ?? '분류'}</option>}
           {options.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <select value={cardStatus} aria-label="진행상태" disabled={busy} onChange={e => setCardStatus(e.target.value)} className={INPUT}>
+          {pickableStatuses(statuses, cardStatus).map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
         </select>
         <input ref={titleRef} value={title} maxLength={255} disabled={busy} aria-label="카드 제목" aria-invalid={titleErr}
           onChange={e => { setTitle(e.target.value); if (e.target.value.trim()) setTitleErr(false); }}

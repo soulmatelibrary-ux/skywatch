@@ -9,16 +9,7 @@ import { PrBatchIssuePicker } from './PrBatchIssuePicker';
 import { PrBatchItemActions, PrBatchItemEmpty } from './PrBatchItemActions';
 import { PrBatchItemDetail } from './PrBatchItemDetail';
 
-const ITEM_STATUSES: PrBatchItemStatus[] = ['대기', '수정완료', '반환', '보류'];
-const ITEM_KINDS: PrBatchItemKind[] = ['기본기능', '수정사항 연동', '개별 PR'];
-
-const STATUS_CLS: Record<PrBatchItemStatus, string> = {
-  대기: 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-500/15 dark:bg-slate-700/75 dark:text-slate-300 dark:ring-slate-500/25',
-  수정완료: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25',
-  반환: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-400/25',
-  보류: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25',
-};
-
+// 작업 042: 직접 추가는 항상 개별 PR(기본기능·연동은 결과서 PDF 를 올리면 생김), 항목 '수정 상태'는 쓰지 않아 숨김(검증 판정 사용).
 const EMPTY: PrBatchItemCreate = {
   item_kind: '개별 PR', kac_pr_no: '', lm_pr_no: '', title: '',
   agreed_content: '', actual_fix: '', verify_method: '', item_status: '대기',
@@ -119,23 +110,13 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
       {newRow && (
         <div className="grid grid-cols-12 items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50/60 p-2.5 dark:border-sky-400/40 dark:bg-sky-500/10 v2:rounded-md v2:border-[var(--v2-accent)] v2:bg-[var(--v2-accent-soft)]">
           <div className="col-span-2">
-            <select className={cellInput} value={newRow.item_kind} onChange={e => setNewRow(r => ({ ...r!, item_kind: e.target.value as PrBatchItemKind }))}>
-              {ITEM_KINDS.map(k => <option key={k}>{k}</option>)}
-            </select>
-          </div>
-          <div className="col-span-2">
             <input className={cellInput} placeholder="KAC PR번호" value={newRow.kac_pr_no ?? ''} onChange={e => setNewRow(r => ({ ...r!, kac_pr_no: e.target.value }))} />
           </div>
           <div className="col-span-2">
             <input className={cellInput} placeholder="제작사 PR번호" value={newRow.lm_pr_no ?? ''} onChange={e => setNewRow(r => ({ ...r!, lm_pr_no: e.target.value }))} />
           </div>
-          <div className="col-span-3">
+          <div className="col-span-6">
             <input className={cellInput} placeholder="제목 *" value={newRow.title} onChange={e => setNewRow(r => ({ ...r!, title: e.target.value }))} />
-          </div>
-          <div className="col-span-1">
-            <select className={cellInput} value={newRow.item_status} onChange={e => setNewRow(r => ({ ...r!, item_status: e.target.value as PrBatchItemStatus }))}>
-              {ITEM_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
           </div>
           <div className="col-span-2 flex justify-end gap-1">
             <button type="button" onClick={() => setNewRow(null)} className={PR_BTN_SM.replace('px-2.5 ', 'px-2 ')}>취소</button>
@@ -153,8 +134,7 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
           <div className="grid grid-cols-12 gap-2 border-b border-slate-200/90 bg-slate-50/90 px-3.5 py-2 text-[11.5px] font-semibold text-slate-600 dark:border-slate-700/85 dark:bg-slate-800/80 dark:text-slate-300 v2:border-[var(--v2-line)] v2:bg-[var(--v2-panel)]">
             <div className="col-span-2">KAC PR번호</div>
             <div className="col-span-2">제작사 PR번호</div>
-            <div className="col-span-4">제목</div>
-            <div className="col-span-2">수정 상태</div>
+            <div className="col-span-6">제목</div>
             <div className="col-span-2 text-right">작업</div>
           </div>
 
@@ -173,7 +153,7 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
                       : (item.lm_pr_no || '-')}
                   </div>
                   <div
-                    className="col-span-4 cursor-pointer truncate text-[12.5px] font-medium text-slate-800 dark:text-slate-100"
+                    className="col-span-6 cursor-pointer truncate text-[12.5px] font-medium text-slate-800 dark:text-slate-100"
                     role={editId === item.id ? undefined : 'button'}
                     tabIndex={editId === item.id ? undefined : 0}
                     aria-expanded={editId === item.id ? undefined : expandedId === item.id}
@@ -183,18 +163,6 @@ export function PrBatchItemTable({ batchId, version, items, verificationCount, o
                     {editId === item.id
                       ? <input className={cellInput} value={editData.title ?? item.title} onChange={e => setEditData(d => ({ ...d, title: e.target.value }))} />
                       : item.title}
-                  </div>
-                  <div className="col-span-2">
-                    {editId === item.id ? (
-                      <select className={cellInput} value={editData.item_status ?? item.item_status}
-                        onChange={e => setEditData(d => ({ ...d, item_status: e.target.value as PrBatchItemStatus }))}>
-                        {ITEM_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                    ) : (
-                      <span className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold ${STATUS_CLS[item.item_status]}`}>
-                        {item.item_status}
-                      </span>
-                    )}
                   </div>
                   <div className="col-span-2 flex justify-end gap-1.5 whitespace-nowrap text-[12px]">
                     {!readOnly && (editId === item.id ? (

@@ -122,6 +122,7 @@ class ShiftCardCreate(BaseModel):
     body: str = ""
     content: Optional[str] = None   # 편집기 HTML(표·이미지 포함). 있으면 body 대신 그대로 저장
     category_id: Optional[int] = None
+    status: Optional[str] = None   # 진행상태 (None이면 기본값 "done" 적용)
     thread_id: Optional[int] = None
     new_thread: bool = False
     inquiry: Optional[ShiftInquiryDraft] = None   # 문의 분류일 때만 화면이 보낸다 (없으면 예전처럼 완료 시 자동 등록)
@@ -132,6 +133,7 @@ class ShiftCardUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=255)
     content: Optional[str] = None
     category_id: Optional[int] = None
+    status: Optional[str] = None   # 진행상태 변경 (None이면 변경 안 함)
     thread_mode: Literal["keep", "single", "thread"] = "keep"
     expected_updated_at: Optional[datetime] = None
     # 수정을 시작할 때의 값. 보내면 updated_at 이 달라도 제목·본문·분류가 실제로 달라졌을 때만 충돌로 본다 (상태 변경 등 오탐 방지)

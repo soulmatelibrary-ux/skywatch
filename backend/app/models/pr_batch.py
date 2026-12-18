@@ -47,6 +47,8 @@ class PrBatchItem(Base):
     verify_method  = Column(Text, nullable=True)
     item_status    = Column(String(20), nullable=False, default="대기")
     sort_order     = Column(Integer, nullable=False, default=0)
+    exclude_from_rate = Column(Boolean, nullable=False, default=False)  # 검증률 계산에서 제외 (운영검증 전환 등)
+    exclude_reason    = Column(String(200), nullable=True)
     created_at     = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at     = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 

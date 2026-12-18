@@ -12,6 +12,7 @@ import { LinkSearchModal } from './LinkSearchModal';
 import { LogDetailModal } from './LogDetailModal';
 import type { CardChainNode, CardLinkResult, LogCard } from '../../types/log';
 import type { CardStatusItem } from '../../types/log';
+import { pickableStatuses } from '../../utils/cardPickers';
 
 const INITIAL_SIZE = { width: 1100, height: 760 };
 const STORAGE_KEY = 'sw-chain-modal-size';
@@ -387,7 +388,7 @@ export function LinkChainModal({ cardId, cardTitle, onClose, onChainUpdated, isF
                     onChange={e => setPendingStatus(prev => ({ ...prev, [node.card_id]: e.target.value }))}
                     className="flex-1 border border-slate-300 rounded-md px-2 py-1 text-[12px] bg-white focus:outline-none focus:ring-2 focus:ring-blue-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:focus:ring-blue-400"
                   >
-                    {statuses.map(st => (
+                    {pickableStatuses(statuses, current).map(st => (
                       <option key={st.key} value={st.key}>{st.label}</option>
                     ))}
                   </select>

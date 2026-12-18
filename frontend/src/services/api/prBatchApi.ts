@@ -63,6 +63,15 @@ export const prBatchApi = {
     );
   },
 
+  // 기본기능(basic)·수정사항 연동(integration) 결과서 PDF 를 내 기록으로 올린다.
+  uploadCommonReport: (batchId: number, kind: 'basic' | 'integration', file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return apiClient.post<ApiResponse<{ id: number; item_id: number; kind: string; filename: string }>>(
+      `/pr-batches/${batchId}/common-reports/${kind}`, form, { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+  },
+
   // dryRun=true: 저장하지 않고 새로 등록될 개별 PR(new_issues)만 돌려받는다.
   importCatalogWorkbook: (batchId: number, file: File, dryRun = false) => {
     const form = new FormData();

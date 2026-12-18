@@ -26,6 +26,8 @@ class PrBatchItemUpdate(BaseModel):
     verify_method: str | None = None
     item_status: str | None = Field(None, max_length=20)
     sort_order: int | None = None
+    exclude_from_rate: bool | None = None
+    exclude_reason: str | None = Field(None, max_length=200)
 
 
 class PrBatchItemsBulkCreate(BaseModel):

@@ -1,6 +1,7 @@
 // 문의사항 테이블 셀별 렌더러 (더블클릭 편집)
 import type { Inquiry } from '../../types/inquiry';
 import type { UserSimple } from '../../services/api/usersApi';
+import { inquiryStatusColor, inquiryStatusLabel, inquiryStatusOptions } from '../../constants/inquiryStatus';
 
 interface Props {
   field: keyof Inquiry;
@@ -17,23 +18,8 @@ interface Props {
   className?: string;
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  completed: 'green',
-  in_progress: 'blue',
-  pr_registered: 'purple',
-  pr_duplicate: 'orange',
-  tracking: 'yellow',
-};
 
-const STATUS_LABELS: Record<string, string> = {
-  completed: '완료',
-  in_progress: '진행중',
-  pr_registered: 'PR등록',
-  pr_duplicate: 'PR중복',
-  tracking: '추적관찰',
-};
-
-const editCls = 'w-full px-2 py-0.5 text-[12px] border border-blue-400 rounded bg-white dark:bg-slate-950 disabled:opacity-50';
+const editCls = 'w-full px-1.5 py-0.5 text-[12px] text-slate-900 dark:text-slate-100 border border-sky-500 rounded bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-sky-500/20 disabled:opacity-50';
 
 export function InquiryTableCell({
   field,
@@ -60,8 +46,8 @@ export function InquiryTableCell({
       editor = (
         <select value={editValue} onChange={e => onEditValueChange(e.target.value)}
           onBlur={onSave} onKeyDown={onKeyDown} autoFocus disabled={isSaving} className={editCls}>
-          {Object.entries(STATUS_LABELS).map(([k, label]) => (
-            <option key={k} value={k}>{label}</option>
+          {inquiryStatusOptions(editValue).map(s => (
+            <option key={s.value} value={s.value}>{s.label}</option>
           ))}
         </select>
       );
@@ -87,8 +73,8 @@ export function InquiryTableCell({
 
   const content = (() => {
     if (field === 'status') {
-      const statusLabel = STATUS_LABELS[String(value)] || String(value);
-      const color = STATUS_COLORS[String(value)] || 'gray';
+      const statusLabel = inquiryStatusLabel(String(value));
+      const color = inquiryStatusColor(String(value));
       const colorMap: Record<string, { pill: string; dot: string }> = {
         green: { pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/90 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/35', dot: 'bg-emerald-500 dark:bg-emerald-400' },
         blue: { pill: 'bg-sky-50 text-sky-800 border-sky-200/90 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-400/35', dot: 'bg-sky-500 dark:bg-sky-400' },
@@ -116,11 +102,21 @@ export function InquiryTableCell({
   })();
 
   const empty = content === '-';
+  const fieldStyle =
+    field === 'keyword' && !empty
+      ? 'font-medium text-slate-900 dark:text-slate-100'
+      : field === 'pr_no' && !empty
+        ? 'font-mono text-[11.5px] text-slate-700 dark:text-slate-300'
+        : empty
+          ? 'text-slate-300 dark:text-slate-600'
+          : 'text-slate-700 dark:text-slate-300';
+  const tabular = field === 'occurred_date' || field === 'completed_date' || field === 'occurred_time' ? 'tabular-nums' : '';
+
   return (
     <td
       onDoubleClick={() => onStartEdit(field)}
       title={typeof content === 'string' && !empty ? `${content} (두 번 눌러 고치기)` : '두 번 눌러 고치기'}
-      className={`${className} cursor-text truncate px-2 py-2.5 text-[12px] transition hover:bg-slate-100/70 dark:hover:bg-slate-800 ${empty ? 'text-slate-300 dark:text-slate-600' : 'text-slate-700 dark:text-slate-300'} ${field === 'occurred_date' || field === 'completed_date' || field === 'occurred_time' ? 'tabular-nums' : ''}`}
+      className={`${className} cursor-text truncate px-2 py-2.5 text-[12px] transition hover:bg-slate-100/70 dark:hover:bg-slate-800 ${fieldStyle} ${tabular}`}
     >
       {content}
     </td>

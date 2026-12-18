@@ -27,6 +27,7 @@ export interface PrBatchListItem extends PrReportDefaults {
   status: PrBatchStatus;
   summary: string | null;
   item_count: number;
+  excluded_count: number;
   done_count: number;
   attachment_count: number;
   verification_count: number;
@@ -47,6 +48,8 @@ export interface PrBatchItem {
   verify_method: string | null;
   issue_content?: string | null;  // 연결된 개별 PR 의 상세 내용 (조회 전용)
   item_status: PrBatchItemStatus;
+  exclude_from_rate: boolean;
+  exclude_reason: string | null;
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -95,6 +98,7 @@ export interface PrVerification {
   report_uploaded_at: string | null;
   submitted_at: string | null;
   source_import_id: number | null;
+  report_uploaded?: boolean; // 근무자가 직접 올린 결과서 PDF (기본기능·수정사항 연동)
   created_by: number | null;
   created_at: string;
 }
@@ -170,7 +174,10 @@ export interface PrBatchItemCreate {
   issue_id?: number | null;
 }
 
-export type PrBatchItemUpdate = Partial<PrBatchItemCreate>;
+export type PrBatchItemUpdate = Partial<PrBatchItemCreate> & {
+  exclude_from_rate?: boolean;
+  exclude_reason?: string | null;
+};
 
 export interface PrBatchListResponse {
   items: PrBatchListItem[];

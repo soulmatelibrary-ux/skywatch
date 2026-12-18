@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { CardCategory } from '../../types/log';
+import type { CardCategory, CardStatusItem } from '../../types/log';
 import type { ShiftCard } from '../../types/shiftLog';
 import { dayLabel } from '../../utils/shiftText';
 import { CardEditForm } from './CardEditForm';
@@ -16,6 +16,7 @@ interface Props {
   /** 수정·삭제를 쓰려면 아래를 모두 넘긴다 (안 넘기면 보기 전용). onEditingDirty 는 바뀌지 않는 함수여야 한다 */
   meId?: number;
   categories?: CardCategory[];
+  statuses?: CardStatusItem[];
   onChanged?: () => void;
   onEditingDirty?: (dirty: boolean) => void;
   /** 지난 근무를 보고 있으면 어느 근무인지 머리글에 표시 */
@@ -28,7 +29,7 @@ const noDirty = () => {};
 const focusSoon = (id: string) => window.setTimeout(() => document.getElementById(id)?.focus(), 0);
 
 /** 이 근무의 카드 — 분류별로 한 줄씩 접어서 보여준다. 전달·메모는 제외. 카드 하나를 제자리에서 수정·삭제할 수 있다. */
-export function ShiftCardsPanel({ cards, onOpenThread, extra, meId, categories = [], onChanged, onEditingDirty, pastLabel, loadFailed }: Props) {
+export function ShiftCardsPanel({ cards, onOpenThread, extra, meId, categories = [], statuses = [], onChanged, onEditingDirty, pastLabel, loadFailed }: Props) {
   const [openAll, setOpenAll] = useState<{ open: boolean; n: number }>({ open: false, n: 0 });
   const [editing, setEditing] = useState<ShiftCard | null>(null);   // 수정을 시작할 때의 카드 (목록이 다시 불러와져도 수정 중 내용 기준은 그대로)
   const [linkCard, setLinkCard] = useState<ShiftCard | null>(null); // 과제 연결 대화상자용
@@ -49,7 +50,7 @@ export function ShiftCardsPanel({ cards, onOpenThread, extra, meId, categories =
   });
   const toggle = (open: boolean) => { setKeepOpen(null); setOpenAll(s => ({ open, n: s.n + 1 })); };
   const editForm = (card: ShiftCard) => (
-    <CardEditForm key={`edit-${card.id}`} card={card} meId={meId!} categories={categories} deleted={gone && !loadFailed} stale={gone && !!loadFailed} onChanged={onChanged!}
+    <CardEditForm key={`edit-${card.id}`} card={card} meId={meId!} categories={categories} statuses={statuses} deleted={gone && !loadFailed} stale={gone && !!loadFailed} onChanged={onChanged!}
       onDirty={onEditingDirty ?? noDirty} onClose={saved => closeEdit(card.id, saved)} onDeleted={afterDelete} onOpenThread={onOpenThread} />
   );
 

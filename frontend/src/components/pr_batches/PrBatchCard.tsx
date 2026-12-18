@@ -13,9 +13,10 @@ const MUTED = 'text-slate-500 dark:text-slate-400';
 const MUTED_SEL = 'text-slate-700 dark:text-slate-200 v2:text-[var(--v2-text)]';
 
 export function PrBatchCard({ batch, selected, onClick }: Props) {
-  // 진행률 = 보고서가 있는 PR / 등록 PR (근무자 수와 무관)
-  const pct = batch.item_count > 0
-    ? Math.round((batch.verified_item_count / batch.item_count) * 100)
+  // 진행률 = 보고서가 있는 PR / (등록 PR - 제외) (근무자 수와 무관)
+  const effective = batch.item_count - (batch.excluded_count ?? 0);
+  const pct = effective > 0
+    ? Math.round((batch.verified_item_count / effective) * 100)
     : 0;
   const done = Boolean(batch.verified_date) || (batch.item_count > 0 && pct === 100);
   const dotCls = done
@@ -60,7 +61,7 @@ export function PrBatchCard({ batch, selected, onClick }: Props) {
       {/* 검증 진행률 */}
       <div className="mb-2">
         <div className="mb-1 flex items-center gap-2 text-[11.5px] text-slate-600 dark:text-slate-300">
-          <span>PR {batch.item_count}건 중 {batch.verified_item_count}건 검증</span>
+          <span>PR {batch.item_count}건 중 {batch.verified_item_count}건 검증{batch.excluded_count ? ` (${batch.excluded_count}건 제외)` : ''}</span>
           <span className="ml-auto font-semibold tabular-nums">{pct}%</span>
         </div>
         <div className={`h-1.5 w-full overflow-hidden rounded-full ${selected ? 'bg-white/80 dark:bg-slate-900/60' : 'bg-slate-200/85 dark:bg-slate-700'}`}>

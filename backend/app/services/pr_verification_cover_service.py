@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models.pr_batch import PrBatchItem, PrVerification
 from app.models.user import User
-from app.services.pr_verification_service import MAX_BODY_CHARS, _write_pdf, remove_files, report_root
+from app.services.pr_verification_service import MAX_BODY_CHARS, _write_pdf, is_uploaded_pdf, remove_files, report_root
 
 
 def set_cover_result(db: Session, verification_id: int, actor: User, html: str | None) -> None:
@@ -18,6 +18,8 @@ def set_cover_result(db: Session, verification_id: int, actor: User, html: str |
         raise ValueError("본문이 너무 큽니다. 붙여넣은 이미지 수나 크기를 줄여 주세요.")
     if v.user_id != actor.id and actor.role != "admin":
         raise PermissionError("본인 검증 기록만 고칠 수 있습니다.")
+    if is_uploaded_pdf(v):
+        raise ValueError("직접 올린 결과서 PDF는 고칠 수 없습니다. 고친 PDF를 다시 올려 주세요.")
     item = db.get(PrBatchItem, v.item_id)
     if item is None:
         raise LookupError("PR 항목을 찾을 수 없습니다.")

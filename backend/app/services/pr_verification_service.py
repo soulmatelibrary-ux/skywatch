@@ -23,6 +23,11 @@ FIELD_LIMITS = {  # DB 컬럼 길이
     "test_segment": ("시험 세그먼트", 100), "attendees": ("시험 참석자", 200),
 }
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
+UPLOAD_PREFIX = "upload_"  # 근무자가 직접 올린 결과서 PDF(공통 검증) — 다시 만들지 않는다
+
+
+def is_uploaded_pdf(v: PrVerification) -> bool:
+    return bool(v.report_stored_name and v.report_stored_name.startswith(UPLOAD_PREFIX))
 
 
 def report_root() -> Path:
@@ -146,6 +151,9 @@ def set_result(db: Session, verification_id: int, actor: User, result: str) -> N
     if v.user_id != actor.id and actor.role != "admin":
         raise PermissionError("본인 검증 기록만 판정을 변경할 수 있습니다.")
     v.result = result
+    if is_uploaded_pdf(v):  # 올린 결과서는 그대로 두고 판정만 바꾼다
+        db.commit()
+        return
     owner = db.get(User, v.user_id)
     old = _write_pdf(v, db.get(PrBatchItem, v.item_id), owner.name if owner else "근무자")
     new = report_root() / v.report_stored_name

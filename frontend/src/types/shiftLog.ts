@@ -183,6 +183,7 @@ export interface ShiftCardInput {
   body: string;
   content?: string;   // 편집기 HTML (표·이미지 포함)
   category_id: number | null;
+  status?: string;   // 진행상태 (미지정 시 서버 기본값 "done")
   thread_id: number | null;
   new_thread: boolean;
   inquiry?: ShiftInquiryDraft;   // 문의 분류일 때만 — 카드와 함께 문의사항 한 건 (작업 038)
@@ -204,6 +205,7 @@ export interface ShiftCardUpdateInput {
   title: string;
   content?: string;   // 안 보내면 본문은 그대로
   category_id: number | null;
+  status?: string;   // 진행상태 변경
   thread_mode: 'keep' | 'single' | 'thread';
   expected_updated_at?: string | null;
   /** 수정을 시작할 때의 값 — 서버가 updated_at 이 달라도 이 값이 그대로면 충돌로 보지 않는다 */

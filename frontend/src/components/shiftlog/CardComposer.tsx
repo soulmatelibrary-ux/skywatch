@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
-import type { CardCategory } from '../../types/log';
+import type { CardCategory, CardStatusItem } from '../../types/log';
 import type { ShiftCardInput, WorkThread } from '../../types/shiftLog';
 import { useUIStore } from '../../store/uiStore';
+import { pickableCategories, pickableStatuses } from '../../utils/cardPickers';
 import { textToHtml } from '../../utils/shiftText';
 import { CardEditor } from '../logs/CardEditor';
 import { useInquiryDraft } from '../../hooks/useInquiryDraft';
@@ -21,6 +22,7 @@ export interface ComposerPrefill {
 
 interface Props {
   categories: CardCategory[];
+  statuses: CardStatusItem[];
   threads: WorkThread[];
   prefill: ComposerPrefill | null;
   busy: boolean;
@@ -29,12 +31,13 @@ interface Props {
 }
 
 /** 새 카드 — 본문은 기존 업무일지와 같은 편집기(한글·엑셀 표 붙여넣기, 이미지 붙여넣기). */
-export function CardComposer({ categories, threads, prefill, busy, disabled, onSubmit }: Props) {
+export function CardComposer({ categories, statuses, threads, prefill, busy, disabled, onSubmit }: Props) {
   const defaultCat = categories.find(c => c.name === '기타')?.id ?? null;
   const [threadId, setThreadId] = useState<number | null>(null);
   const [title, setTitle] = useState('');
   const [html, setHtml] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [status, setStatus] = useState<string>('done');
   const [newThread, setNewThread] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -85,11 +88,11 @@ export function CardComposer({ categories, threads, prefill, busy, disabled, onS
     const text = editor?.getText({ blockSeparator: '\n' }) ?? '';
     const ok = await onSubmit({
       title: title.trim(), body: text, content: editor?.getHTML() ?? html,
-      category_id: categoryId ?? defaultCat, thread_id: threadId, new_thread: !threadId && newThread,
+      category_id: categoryId ?? defaultCat, status, thread_id: threadId, new_thread: !threadId && newThread,
       inquiry: isInquiry ? inquiry.draft : undefined,
     }, files);
     if (ok) {
-      setTitle(''); setThreadId(null); setNewThread(false); setCategoryId(null); setFiles([]);
+      setTitle(''); setThreadId(null); setNewThread(false); setCategoryId(null); setStatus('done'); setFiles([]);
       setTitleError(false); inquiry.reset();
       editor?.commands.clearContent(); setHtml('');
     }
@@ -124,7 +127,10 @@ export function CardComposer({ categories, threads, prefill, busy, disabled, onS
       )}
       <div className="flex flex-wrap items-center gap-2">
         <select value={categoryId ?? defaultCat ?? ''} aria-label="카드 분류" onChange={e => setCategoryId(e.target.value ? Number(e.target.value) : null)} className={INPUT}>
-          {categories.filter(c => c.is_active && c.name !== '전달사항').map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {pickableCategories(categories).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <select value={status} aria-label="진행상태" onChange={e => setStatus(e.target.value)} className={INPUT}>
+          {pickableStatuses(statuses, status).map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
         </select>
         {!threadId && (
           <label className="flex items-center gap-1.5 text-[12px] font-bold text-slate-600 dark:text-slate-300">

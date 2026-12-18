@@ -44,13 +44,13 @@ export function PrVerificationToolbar({ batch, working, onUpload, workers, worke
           <div className="min-w-48 flex-1">
             <p className="text-[13px] font-bold text-slate-800 dark:text-slate-100">시험확인서 엑셀로 한꺼번에 올리기</p>
             <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
-              PR별 시트가 있는 엑셀을 올리거나 여기로 끌어 놓으세요. 다시 올리면 내 기록만 덮어쓰고, PR 목록에 없는 시트는 건너뜁니다. PR 하나만 쓸 때는 아래 목록의 [내 검증 입력]을 누르세요.
+              개별 PR 시험확인서 엑셀을 올리세요. 다시 올리면 해당 PR의 내 기록을 갱신합니다. 기본기능·수정사항 연동은 아래 공통 검증보고서에서 PDF로 올립니다.
             </p>
           </div>
           <a
             href={prBatchApi.templateUrl(batch.id, selectedIds.length ? selectedIds : undefined)}
             className={`h-[30px] px-3 ${PR_BTN_SM}`}
-            title={selectedIds.length ? `체크한 PR ${selectedIds.length}건의 양식` : '전체 PR 양식'}
+            title={selectedIds.length ? `선택한 항목 ${selectedIds.length}건의 양식` : '개별 PR 시험확인서 양식'}
           >
             양식 받기
           </a>
@@ -72,12 +72,12 @@ export function PrVerificationToolbar({ batch, working, onUpload, workers, worke
                 <span className="font-semibold text-slate-700 dark:text-slate-200">{w.user_name}</span>
                 <a
                   href={prBatchApi.workerWorkbookUrl(batch.id, w.user_id)}
-                  title="올린 엑셀 원본 받기"
+                  title="이 근무자가 최근에 올린 엑셀 원본 받기"
                   className="min-w-0 truncate font-medium text-blue-700 hover:underline dark:text-sky-300"
                 >
                   {w.original_name}
                 </a>
-                <span>PR {w.imported_items}건, {new Date(w.uploaded_at).toLocaleString()}</span>
+                <span>검증 {w.imported_items}건, {new Date(w.uploaded_at).toLocaleString()}</span>
               </div>
             ))}
           </div>
@@ -87,7 +87,7 @@ export function PrVerificationToolbar({ batch, working, onUpload, workers, worke
       <div className={`${PR_CARD} p-3.5`}>
         <p className="text-[13px] font-bold text-slate-800 dark:text-slate-100">보고서를 PDF 한 파일로 받기</p>
         <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
-          PR 순서대로 묶고 PR별 책갈피를 넣습니다. 아래 목록에서 체크한 PR이 있으면 그 PR만 묶습니다.
+          공통 검증과 개별 PR 보고서를 묶습니다. 아래 목록에서 항목을 체크하면 선택한 보고서만 묶습니다.
         </p>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <select
@@ -100,7 +100,7 @@ export function PrVerificationToolbar({ batch, working, onUpload, workers, worke
             {workers.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
           </select>
           <span className="text-[11.5px] text-slate-500 dark:text-slate-400">
-            {selectedIds.length ? `체크한 PR ${selectedIds.length}건` : '전체 PR'}, 보고서 <b className="font-semibold text-slate-700 dark:text-slate-200">{reportCount}</b>건
+            {selectedIds.length ? `선택한 항목 ${selectedIds.length}건` : '전체 항목'}, 보고서 <b className="font-semibold text-slate-700 dark:text-slate-200">{reportCount}</b>건
           </span>
           {reportCount > 0 ? (
             <a href={href} className={`ml-auto h-[30px] px-3 ${PR_PRIMARY_SM}`}>PDF 받기</a>

@@ -11,6 +11,7 @@ import { ThreadDrawer } from '../../components/shiftlog/ThreadDrawer';
 import { ThreadResumeDialog } from '../../components/shiftlog/ThreadResumeDialog';
 import { MissingPanel, OpenThreadsPanel } from '../../components/shiftlog/WriteLeftPanels';
 import { HandoverPanel, InboxPanel, RoutinePanel } from '../../components/shiftlog/WriteRightPanels';
+import { useCardStatuses } from '../../hooks/useCardStatuses';
 import { useCategories } from '../../hooks/useCategories';
 import { useEditGuard } from '../../hooks/useEditGuard';
 import { useLogChannel } from '../../hooks/useLogChannel';
@@ -32,6 +33,7 @@ export function ShiftWritePage() {
   const meId = useAuthStore(s => s.currentUser?.id ?? 0);
   const { date, shift, setShift, step } = useShiftParams();
   const { categories } = useCategories();
+  const statuses = useCardStatuses();
   const view = useShiftView(date, shift);
   const inbox = useShiftInbox(date, shift);
   const missing = useMissingShifts(7);
@@ -97,12 +99,12 @@ export function ShiftWritePage() {
           </div>
           <div className="v2:order-1">
             <Panel title="새 카드 작성" extra={<span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">저장 대상 · {date} {shift}</span>}>
-              <CardComposer categories={categories} threads={resumed.threads} prefill={prefill} busy={actions.busy} disabled={blocked}
+              <CardComposer categories={categories} statuses={statuses} threads={resumed.threads} prefill={prefill} busy={actions.busy} disabled={blocked}
                 onSubmit={(body, files) => actions.addCard({ ...body, date, shift_type: shift }, !!v?.is_past, files)} />
             </Panel>
           </div>
           <div className="v2:order-3">
-          <ShiftCardsPanel key={`${date}-${shift}`} cards={v?.cards ?? []} onOpenThread={setDrawerId} meId={meId} categories={categories}
+          <ShiftCardsPanel key={`${date}-${shift}`} cards={v?.cards ?? []} onOpenThread={setDrawerId} meId={meId} categories={categories} statuses={statuses}
             onChanged={reloadAll} onEditingDirty={edit.setDirty} loadFailed={!!view.error} pastLabel={v?.is_past ? { date, shift } : null}
             extra={<button type="button" onClick={() => openRead(date, shift)} className={SL_BTN_SM}>읽기 화면 ›</button>} />
           </div>

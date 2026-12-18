@@ -136,6 +136,20 @@ def _parse_catalog(rows: list[tuple]) -> dict[str, str]:
     return catalog
 
 
+COMMON_TESTS = {"기본기능": "TEST-BASIC", "수정사항 연동": "TEST-INTEGRATION"}
+
+
+def _common_kind(title: str, code: str) -> str | None:
+    for kind, common_code in COMMON_TESTS.items():
+        if code.strip().upper() == common_code or title.upper() == common_code:
+            return kind
+    if "기본" in title or "basic" in title.lower():
+        return "기본기능"
+    if "연동" in title or "integration" in title.lower():
+        return "수정사항 연동"
+    return None
+
+
 def _parse_sheet(title: str, rows: list[tuple]) -> SheetRecord | None:
     g = _Grid(rows)
     code = _text(g.right("관련 PR번호")) or ""
@@ -143,12 +157,11 @@ def _parse_sheet(title: str, rows: list[tuple]) -> SheetRecord | None:
     kind = "개별 PR"
     if match:
         pr_no = match.group(0).upper()
-    elif "기본" in title or "basic" in title.lower():
-        pr_no, kind = "TEST-BASIC", "기본기능"
-    elif "연동" in title or "integration" in title.lower():
-        pr_no, kind = "TEST-INTEGRATION", "수정사항 연동"
     else:
-        return None
+        kind = _common_kind(title, code)
+        if kind is None:
+            return None
+        pr_no = COMMON_TESTS[kind]
     tested = to_datetime(g.right("시험 일자"))
     result, cover = g.block("시험결과", last=True), _cover_block(g)
     return SheetRecord(
@@ -180,7 +193,11 @@ def parse_workbook(content: bytes, keep_vba: bool) -> ParsedWorkbook:
         raise ValueError("엑셀에 시트가 없습니다.")
     parsed = ParsedWorkbook(catalog=_parse_catalog(sheets[0][1]), issues=parse_issue_table(sheets[0][1]))
     # 보통 첫 시트는 PR 목록이지만, 단일 시험확인서나 첫 시트부터 검증자료가 시작되는 파일도 허용한다.
-    first_is_report = _Grid(sheets[0][1])._find("관련 PR번호") is not None
+    first_title, first_rows = sheets[0]
+    first_grid = _Grid(first_rows)
+    first_is_report = first_grid._find("관련 PR번호") is not None or (
+        _common_kind(first_title, "") is not None and first_grid._find("시험결과") is not None
+    )
     for title, rows in sheets[0 if first_is_report else 1:]:
         record = _parse_sheet(title, rows)
         if record:

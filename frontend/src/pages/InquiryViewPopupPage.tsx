@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuthInit } from '../hooks/useAuth';
 import { useAuthStore } from '../store/authStore';
+import { useActiveUsers } from '../hooks/useShiftWriteData';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { InquiryDetailPanel } from '../components/inquiry/InquiryDetailPanel';
 import { inquiryApi } from '../services/api/inquiryApi';
@@ -12,8 +13,10 @@ export function InquiryViewPopupPage() {
   useAuthInit();
   usePopupGeometrySave('popup_inquiry_view');
   const { currentUser, isLoading: authLoading } = useAuthStore();
+  const { data: users } = useActiveUsers();
   const inquiryId = Number(new URLSearchParams(window.location.search).get('id')) || null;
   const [inquiry, setInquiry] = useState<Inquiry | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState(false);
 
@@ -29,6 +32,12 @@ export function InquiryViewPopupPage() {
       .catch(() => setFetchError(true))
       .finally(() => setFetching(false));
   }, [inquiryId]);
+
+  useEffect(() => {
+    inquiryApi.categories()
+      .then(res => setCategories(res.data.data || []))
+      .catch(() => { /* ignore */ });
+  }, []);
 
   // 창 제목 "문의 H19155 · 내용 앞부분" — 여러 창을 띄웠을 때 작업표시줄에서 구분
   useEffect(() => {
@@ -71,6 +80,8 @@ export function InquiryViewPopupPage() {
       isFullPage
       inquiry={inquiry}
       isOpen={true}
+      users={users}
+      categories={categories}
       onClose={() => window.close()}
       onSave={handleSave}
     />

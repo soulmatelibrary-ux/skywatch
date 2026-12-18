@@ -1,5 +1,5 @@
 // 일지 작성/수정 모달의 오렌지 헤더 바 — LogDetailHeader와 동일 스타일, 날짜·근무유형 인라인 편집
-const SHIFT_TYPES = ['주간', '야간', '주야', '공지'];
+import { logShiftOptions } from '../../utils/logShiftTypes';
 
 const SHIFT_BADGE: Record<string, string> = {
   주간: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300',
@@ -75,7 +75,7 @@ export function LogWriteHeader({
           onMouseDown={e => e.stopPropagation()}
           className={`text-[13px] px-2 py-0.5 rounded font-semibold border-none focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 ${SHIFT_BADGE[shiftType] ?? 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}
         >
-          {SHIFT_TYPES.map(s => <option key={s} value={s} style={{ color: '#1e293b', background: '#fff' }}>{s}</option>)}
+          {logShiftOptions(shiftType).map(s => <option key={s} value={s} style={{ color: '#1e293b', background: '#fff' }}>{s}</option>)}
         </select>
         {teamLabel && (
           <span className={`text-[13px] font-bold px-2 py-0.5 rounded shrink-0 ${teamBg}`}>

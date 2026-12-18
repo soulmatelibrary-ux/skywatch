@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ThreadCreateBody } from '../../services/api/workThreadApi';
 import type { CardCategory } from '../../types/log';
 import type { Phase } from '../../types/shiftLog';
+import { pickableCategories } from '../../utils/cardPickers';
 import { kstToday } from '../../utils/shiftText';
 
 interface Props {
@@ -40,7 +41,7 @@ export function ProjectCreateModal({ categories, busy, onClose, onSubmit }: Prop
             분류
             <select value={categoryId ?? ''} onChange={e => setCategoryId(e.target.value ? Number(e.target.value) : null)} className={INPUT}>
               <option value="">선택 안 함</option>
-              {categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {pickableCategories(categories).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             매년 반복
             <select value={recur ?? ''} onChange={e => setRecur(e.target.value ? Number(e.target.value) : null)} className={INPUT}>

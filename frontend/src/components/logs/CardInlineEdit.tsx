@@ -3,6 +3,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import type { CardCategory, LogCard } from '../../types/log';
+import { pickableCategories } from '../../utils/cardPickers';
 import { LinkSearchModal } from './LinkSearchModal';
 import type { CardLinkResult } from '../../types/log';
 import { TextStyle, FontSize, Underline, Color, Highlight, TextAlign, Table, TableRow, TableHeader, TableCell, SwContrast, SwCodeBlock } from '../../lib/editorExtensions';
@@ -134,7 +135,7 @@ export function CardInlineEdit({ card, categories, isSubmitting, onSave, onCance
             className="text-[12px] border border-slate-200 rounded-lg px-2 py-1 bg-white focus:outline-none max-w-[120px] text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
           >
             <option value="">카테고리 없음</option>
-            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {pickableCategories(categories, categoryId).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
 

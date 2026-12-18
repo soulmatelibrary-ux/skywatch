@@ -20,7 +20,7 @@ MAX_FILE_SIZE = 20 * 1024 * 1024
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
 # NOT NULL 컬럼: 수정 요청에 명시적 null 이 와도 무시한다 (DB 오류 대신)
 _BATCH_REQUIRED = {"batch_no", "sw_version", "agreed_date", "status"}
-_ITEM_REQUIRED = {"title", "item_kind", "item_status", "sort_order"}
+_ITEM_REQUIRED = {"title", "item_kind", "item_status", "sort_order", "exclude_from_rate"}
 
 
 def _changes(body, required: set[str]) -> dict:

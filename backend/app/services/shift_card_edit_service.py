@@ -102,11 +102,23 @@ def update_card(db: Session, user: User, card_id: int, data: ShiftCardUpdate) ->
     fields = {k: v for k, v in {"title": title, "content": data.content, "category_id": data.category_id}.items()
               if k in data.model_fields_set}
     old_category = card.category_id
+    old_status = card.status
     try:
         card_edit_service.apply_card_edit(db, card, user.id, CardUpdate(**fields),
                                           sync=log_write_service.sync_card_links)
+        if "status" in data.model_fields_set and data.status is not None and data.status != old_status:
+            now = datetime.now(timezone.utc)
+            card.status = data.status
+            card.status_changed_by = user.id
+            card.status_changed_at = now
+            if data.status == "done":
+                card.completed_by = user.id
+                card.completed_at = now
+            elif old_status == "done":
+                card.completed_by = None
+                card.completed_at = None
         _change_thread_mode(db, card, data.thread_mode, user.id)
-        if card.category_id != old_category:  # 완료 카드를 문의 분류로 바꾸면 문의사항 한 건
+        if card.category_id != old_category or (card.status == "done" and old_status != "done"):
             inquiry_auto_service.on_cards_done(db, [card.id], user.id)
     except (CardEditInvalid, link_service.ThreadLinkError):
         db.rollback()

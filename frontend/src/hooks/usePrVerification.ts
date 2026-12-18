@@ -50,6 +50,11 @@ export function usePrVerification(batchId: number, onChanged: () => void) {
     return [data.message || `엑셀 PR 시트 ${data.data?.imported_items ?? 0}건을 반영했습니다`, skipped ? 'warning' : 'success'];
   }, '엑셀을 읽지 못했습니다');
 
+  const uploadCommon = (kind: 'basic' | 'integration', file: File) => run(async () => {
+    const { data } = await prBatchApi.uploadCommonReport(batchId, kind, file);
+    return data.message || '결과서를 올렸습니다';
+  }, 'PDF를 올리지 못했습니다');
+
   const loadDetail = useCallback(async (verificationId: number) => {
     try {
       return (await prBatchApi.getVerification(verificationId)).data.data ?? null;
@@ -59,5 +64,5 @@ export function usePrVerification(batchId: number, onChanged: () => void) {
     }
   }, [addToast]);
 
-  return { working, save, saveCover, remove, uploadWorkbook, loadDetail };
+  return { working, save, saveCover, remove, uploadWorkbook, uploadCommon, loadDetail };
 }

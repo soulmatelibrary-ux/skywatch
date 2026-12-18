@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.models.issue import Issue
 from app.models.pr_batch import PrBatch, PrBatchAttachment, PrBatchItem, PrVerification, PrWorkbookImport
 from app.models.user import User
+from app.services.pr_verification_service import is_uploaded_pdf
 
 
 def _user_name(db: Session, user_id: int | None) -> str | None:
@@ -45,6 +46,11 @@ def list_batches(
     item_counts = dict(db.execute(
         select(PrBatchItem.batch_id, func.count().label("cnt"))
         .where(PrBatchItem.batch_id.in_(ids))
+        .group_by(PrBatchItem.batch_id)
+    ).all())
+    excluded_counts = dict(db.execute(
+        select(PrBatchItem.batch_id, func.count().label("cnt"))
+        .where(PrBatchItem.batch_id.in_(ids), PrBatchItem.exclude_from_rate.is_(True))
         .group_by(PrBatchItem.batch_id)
     ).all())
     done_counts = dict(db.execute(
@@ -93,6 +99,7 @@ def list_batches(
             "delivery_date": b.delivery_date, "verified_date": b.verified_date,
             "status": b.status, "summary": b.summary,
             "item_count": item_counts.get(b.id, 0),
+            "excluded_count": excluded_counts.get(b.id, 0),
             "done_count": done_counts.get(b.id, 0),
             "attachment_count": att_counts.get(b.id, 0),
             "verification_count": verification_counts.get(b.id, 0),
@@ -177,6 +184,7 @@ def get_batch(db: Session, batch_id: int) -> dict | None:
                 "kac_pr_no": it.kac_pr_no, "lm_pr_no": it.lm_pr_no, "title": it.title,
                 "agreed_content": it.agreed_content, "actual_fix": it.actual_fix,
                 "verify_method": it.verify_method, "item_status": it.item_status,
+                "exclude_from_rate": it.exclude_from_rate, "exclude_reason": it.exclude_reason,
                 "issue_content": issue_contents.get(it.issue_id),
                 "sort_order": it.sort_order, "created_at": it.created_at, "updated_at": it.updated_at,
             }
@@ -201,6 +209,7 @@ def get_batch(db: Session, batch_id: int) -> dict | None:
                 "report_original_name": v.report_original_name, "report_file_size": v.report_file_size,
                 "report_uploaded_at": v.report_uploaded_at, "submitted_by": v.submitted_by,
                 "submitted_at": v.submitted_at, "source_import_id": v.source_import_id,
+                "report_uploaded": is_uploaded_pdf(v),
                 "created_by": v.created_by, "created_at": v.created_at, "updated_at": v.updated_at,
             }
             for v, user_name, user_team in verification_rows

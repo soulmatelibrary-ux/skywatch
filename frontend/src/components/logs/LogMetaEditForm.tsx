@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { LogDetail, ParticipantIn } from '../../types/log';
 import type { UserSimple } from '../../services/api/usersApi';
 
-const SHIFT_OPTIONS = ['주간', '야간', '주야', '비번', '휴가'] as const;
+import { logShiftOptions } from '../../utils/logShiftTypes';
+
 const ROLE_LABELS: Record<string, string> = { primary: '주근무', sub: '부근무', support: '지원', overtime: '초과' };
 
 interface SaveData {
@@ -65,7 +66,7 @@ export function LogMetaEditForm({ detail, users, isSaving, onSave, onCancel }: P
         <div className="flex items-center gap-1.5">
           <span className="text-[12px] text-slate-400 dark:text-slate-500">주야</span>
           <select value={shiftType} onChange={e => setShiftType(e.target.value)} className={inputCls}>
-            {SHIFT_OPTIONS.map(s => <option key={s} value={s} style={{ color: '#1e293b', background: '#fff' }}>{s}</option>)}
+            {logShiftOptions(detail.shift_type).map(s => <option key={s} value={s} style={{ color: '#1e293b', background: '#fff' }}>{s}</option>)}
           </select>
         </div>
         <div className="flex flex-1 items-center gap-1.5 min-w-[180px]">

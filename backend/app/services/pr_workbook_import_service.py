@@ -33,8 +33,9 @@ async def _read(file: UploadFile) -> tuple[bytes, str, str]:
 
 
 def _check_batch(db: Session, batch_id: int) -> PrBatch:
-    batch = db.get(PrBatch, batch_id)
-    if batch is None or batch.is_deleted:
+    # 같은 버전의 엑셀 반영은 순서대로 처리해 공통 항목과 근무자 원본의 중복 저장을 막는다.
+    batch = db.scalar(select(PrBatch).where(PrBatch.id == batch_id, PrBatch.is_deleted.is_(False)).with_for_update())
+    if batch is None:
         raise ValueError("버전 배치를 찾을 수 없습니다.")
     return batch
 
@@ -56,23 +57,24 @@ class _Items:
         self.db, self.batch_id, self.can_create, self.created = db, batch_id, can_create, 0
         self.new_issue = new_issue
         self.index: dict[str, PrBatchItem] = {}
-        items = db.scalars(select(PrBatchItem).where(PrBatchItem.batch_id == batch_id)).all()
+        items = db.scalars(select(PrBatchItem).where(PrBatchItem.batch_id == batch_id).order_by(PrBatchItem.id)).all()
         for item in items:
             self._remember(item)
         # 새 항목은 기존 순서의 맨 뒤에 붙인다 (수동 추가 항목과 순서가 겹치거나 뒤바뀌지 않게)
         self.next_order = max((item.sort_order for item in items), default=-1) + 1
 
     def _remember(self, item: PrBatchItem) -> None:
+        if item.item_kind != "개별 PR":
+            self.index.setdefault(f"kind:{item.item_kind}", item)
+            return
         for code in (item.kac_pr_no, item.lm_pr_no):
             if code:
                 self.index.setdefault(code.strip().upper(), item)
-        if item.item_kind != "개별 PR":
-            self.index.setdefault(f"kind:{item.item_kind}", item)
 
     def _existing_for(self, issue: Issue) -> PrBatchItem | None:
         """이 배치에 이미 있는 같은 개별 PR 의 항목 (issue_id 연결, 없으면 개별 PR 의 KAC/제작사 번호와 같은 항목)."""
         for item in self.index.values():
-            if item.issue_id == issue.id:
+            if item.item_kind == "개별 PR" and item.issue_id == issue.id:
                 return item
         for code in (issue.kac_pr_no, issue.lm_pr_no):
             if code and code.strip().upper() in self.index:
@@ -86,8 +88,9 @@ class _Items:
         ).order_by(Issue.id).limit(1))  # 같은 번호가 여러 개여도 항상 가장 먼저 등록된 PR 로 정한다
 
     def ensure(self, pr_no: str, title: str, kind: str = "개별 PR") -> PrBatchItem | None:
-        item = self.index.get(pr_no) or (self.index.get(f"kind:{kind}") if kind != "개별 PR" else None)
-        if item is None and (not self.can_create or len(pr_no) > MAX_PR_NO):
+        is_pr = kind == "개별 PR"
+        item = self.index.get(pr_no if is_pr else f"kind:{kind}")
+        if item is None and ((is_pr and not self.can_create) or len(pr_no) > MAX_PR_NO):
             return None
         issue = self._issue(pr_no) if kind == "개별 PR" else None
         if issue is None and kind == "개별 PR" and self.new_issue is not None:
@@ -163,10 +166,15 @@ async def import_catalog(db: Session, batch_id: int, file: UploadFile, actor: Us
 
 async def import_worker_workbook(db: Session, batch_id: int, actor: User, file: UploadFile) -> dict:
     content, name, suffix = await _read(file)
-    defaults = report_defaults(_check_batch(db, batch_id))
     parsed = parse_workbook(content, keep_vba=suffix == ".xlsm")
-    if not parsed.records:
-        raise ValueError("PR 번호가 있는 시트를 찾지 못했습니다. 시트의 '관련 PR번호' 칸을 확인해 주세요.")
+    # 공통 양식에서 아직 작성하지 않은 시트는 제출로 처리하지 않는다.
+    has_common = any(row.item_kind != "개별 PR" for row in parsed.records)
+    records = [row for row in parsed.records if row.result_summary or row.cover_result or (
+        row.item_kind == "개별 PR" and (not has_common or row.verify_method or row.tested_on or row.attendees)
+    )]
+    if not records:
+        raise ValueError("올릴 시험확인서 시트가 없습니다. 개별 PR의 '관련 PR번호' 또는 기본기능·연동기능 시트의 '시험결과'를 확인해 주세요.")
+    defaults = report_defaults(_check_batch(db, batch_id))
     root = report_root()
     root.mkdir(parents=True, exist_ok=True)
     stored = f"workbook_{batch_id}_{actor.id}_{uuid.uuid4().hex}{suffix}"
@@ -183,14 +191,14 @@ async def import_worker_workbook(db: Session, batch_id: int, actor: User, file: 
     imported.file_size, imported.file_hash = len(content), hashlib.sha256(content).hexdigest()
     imported.uploaded_at = datetime.now(timezone.utc)
 
-    # 검증 엑셀은 확정된 PR 목록에 결과만 연결한다. 새 PR 등록은 'PR 목록' 단계에서만 한다.
+    # 개별 PR은 확정 목록과 연결하고, 공통 검증 항목은 최초 제출 시 자동 등록한다.
     items = _Items(db, batch_id, can_create=False)
     saved: set[int] = set()
     new_pdfs: list[Path] = []
     skipped, duplicated = [], []
     try:
         db.flush()
-        for record in parsed.records:
+        for record in records:
             item = items.ensure(record.pr_no, record.title or record.sheet_name, record.item_kind)
             if item is None:
                 skipped.append(record.sheet_name)

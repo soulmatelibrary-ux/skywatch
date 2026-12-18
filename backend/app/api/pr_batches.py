@@ -17,6 +17,7 @@ from app.schemas.pr_batch import (
     PrVerificationCoverUpdate, PrVerificationResultUpdate, PrVerificationSave,
 )
 from app.services import pr_batch_list_service as list_svc
+from app.services import pr_common_report_service as common_report_svc
 from app.services import pr_batch_write_service as write_svc
 from app.services import pr_verification_cover_service as cover_svc
 from app.services import pr_verification_service as verification_svc
@@ -245,6 +246,22 @@ async def import_worker_workbook(
     if result["duplicate_sheets"]:
         message += f". 같은 PR이 중복된 시트(뒤 시트로 저장): {', '.join(result['duplicate_sheets'])}"
     return ApiResponse.ok(data=result, message=message)
+
+
+@router.post("/{batch_id}/common-reports/{kind}", response_model=ApiResponse[dict])
+async def upload_common_report(
+    batch_id: int,
+    kind: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """기본기능(basic)·수정사항 연동(integration) 결과서 PDF 를 내 기록으로 올린다 (다시 올리면 바꿈)."""
+    try:
+        result = await common_report_svc.upload_common_report(db, batch_id, kind, current_user, file)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return ApiResponse.ok(data=result, message=f"{result['kind']} 결과서를 올렸습니다")
 
 
 @router.post("/{batch_id}/imports/catalog", response_model=ApiResponse[dict])

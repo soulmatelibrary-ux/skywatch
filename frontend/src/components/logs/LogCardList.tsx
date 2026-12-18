@@ -7,6 +7,7 @@ import { LinkViewDialog } from './LinkViewDialog';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { CardInquiryDraft } from '../inquiry/CardInquiryDraft';
 import type { CardCategory, CardStatusItem, LogDetail } from '../../types/log';
+import { pickableCategories, pickableStatuses } from '../../utils/cardPickers';
 import type { WriteCard } from '../../hooks/useLogWrite';
 import type { Editor } from '@tiptap/core';
 
@@ -143,7 +144,7 @@ export function LogCardList({
                 disabled={isReadMode}
                 className="border border-slate-200 rounded-lg px-2 py-0.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white shrink-0 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:focus:ring-cyan-400"
               >
-                {categories.filter(c => c.is_active).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {pickableCategories(categories, displayCategoryId).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <input
                 type="text"
@@ -168,7 +169,7 @@ export function LogCardList({
                 disabled={isReadMode}
                 className="border border-slate-200 rounded-lg px-2 py-0.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-400 bg-white shrink-0 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:focus:ring-cyan-400"
               >
-                {statuses.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+                {pickableStatuses(statuses, card.status ?? 'in_progress').map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
               </select>
               <span className={`text-[12px] font-medium rounded-full px-3 py-0.5 shrink-0 border ${charCountColor}`}>
                 {charCount} / 1000
